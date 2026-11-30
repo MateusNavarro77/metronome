@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart'
     hide CornerRounding, RoundedPolygon;
@@ -72,6 +73,7 @@ class _AdaptiveNavigationShellState extends State<AdaptiveNavigationShell>
   }
 
   void _onDestinationSelected(int index) {
+    HapticFeedback.selectionClick();
     if (_currentIndex == index) return;
     setState(() {
       _currentIndex = index;
