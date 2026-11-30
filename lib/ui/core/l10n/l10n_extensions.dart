@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 
 import '../../../domain/models/app_language.dart';
 import '../../../domain/models/app_theme_mode.dart';
+import '../../../domain/models/bpm_slider_position.dart';
 import '../../../domain/models/metronome_sound.dart';
 import '../../../domain/models/preset.dart';
 import '../../../domain/models/setlist.dart';
@@ -43,6 +44,16 @@ extension AppLanguageL10n on AppLanguage {
       AppLanguage.system => l10n.languageSystem,
       AppLanguage.english => l10n.languageEnglish,
       AppLanguage.portuguese => l10n.languagePortuguese,
+    };
+  }
+}
+
+/// Localized display labels for [BpmSliderPosition].
+extension BpmSliderPositionL10n on BpmSliderPosition {
+  String localizedLabel(AppLocalizations l10n) {
+    return switch (this) {
+      BpmSliderPosition.left => l10n.bpmSliderPositionLeft,
+      BpmSliderPosition.right => l10n.bpmSliderPositionRight,
     };
   }
 }

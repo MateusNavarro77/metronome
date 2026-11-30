@@ -9,6 +9,7 @@ import 'package:metronome/data/services/simulated_metronome_engine.dart';
 import 'package:metronome/data/services/url_launcher_service.dart';
 import 'package:metronome/domain/models/app_language.dart';
 import 'package:metronome/domain/models/app_theme_mode.dart';
+import 'package:metronome/domain/models/bpm_slider_position.dart';
 import 'package:metronome/domain/models/metronome_sound.dart';
 import 'package:metronome/l10n/app_localizations.dart';
 import 'package:metronome/ui/core/l10n/l10n_extensions.dart';
@@ -110,6 +111,55 @@ void main() {
         await tester.pumpAndSettle();
         check(viewModel.themeMode).equals(AppThemeMode.dark);
         expect(find.text('Dark'), findsOneWidget);
+
+        // Physical metronome style switch defaults to OFF and hides slider position
+        final styleSwitch = find.byKey(
+          const Key('physical_metronome_style_switch'),
+        );
+        expect(find.text('Physical metronome style'), findsOneWidget);
+        expect(styleSwitch, findsOneWidget);
+        check(viewModel.usePhysicalMetronomeStyle).isFalse();
+        expect(find.text('BPM slider position'), findsNothing);
+        expect(find.byKey(const Key('bpm_slider_position_left')), findsNothing);
+
+        // Enable physical metronome style -> reveals Left/Right position tiles
+        await tester.tap(styleSwitch);
+        await tester.pumpAndSettle();
+        check(viewModel.usePhysicalMetronomeStyle).isTrue();
+        check(repo.getUsePhysicalMetronomeStyle()).isTrue();
+
+        expect(find.text('BPM slider position'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('appearance_section_card')),
+            matching: find.byKey(const Key('bpm_slider_position_left')),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('appearance_section_card')),
+            matching: find.byKey(const Key('bpm_slider_position_right')),
+          ),
+          findsOneWidget,
+        );
+        check(viewModel.bpmSliderPosition).equals(BpmSliderPosition.right);
+
+        await tester.tap(find.byKey(const Key('bpm_slider_position_left')));
+        await tester.pumpAndSettle();
+        check(viewModel.bpmSliderPosition).equals(BpmSliderPosition.left);
+        check(repo.getBpmSliderPosition()).equals(BpmSliderPosition.left);
+
+        await tester.tap(find.byKey(const Key('bpm_slider_position_right')));
+        await tester.pumpAndSettle();
+        check(viewModel.bpmSliderPosition).equals(BpmSliderPosition.right);
+        check(repo.getBpmSliderPosition()).equals(BpmSliderPosition.right);
+
+        // Disabling physical metronome style collapses position tiles again
+        await tester.tap(styleSwitch);
+        await tester.pumpAndSettle();
+        check(viewModel.usePhysicalMetronomeStyle).isFalse();
+        expect(find.byKey(const Key('bpm_slider_position_left')), findsNothing);
 
         // Switch language mode via M3EDropdownMenu
         final languageDropdown = find.byKey(const Key('language_dropdown'));

@@ -412,6 +412,26 @@
   "@appearanceDescription": {
     "description": "Description text in the Appearance card"
   },
+  "physicalMetronomeStyleTitle": "Physical metronome style",
+  "@physicalMetronomeStyleTitle": {
+    "description": "Toggle title switching between the classic horizontal BPM control and the physical vertical metronome slider"
+  },
+  "bpmSliderPositionTitle": "BPM slider position",
+  "@bpmSliderPositionTitle": {
+    "description": "Title for the left/right vertical BPM slider handedness preference"
+  },
+  "bpmSliderPositionSubtitle": "Place the vertical tempo slider on the left or right side for left- or right-handed comfort.",
+  "@bpmSliderPositionSubtitle": {
+    "description": "Subtitle explaining the left/right vertical BPM slider position preference"
+  },
+  "bpmSliderPositionLeft": "Left",
+  "@bpmSliderPositionLeft": {
+    "description": "Option label placing the vertical BPM slider on the left side"
+  },
+  "bpmSliderPositionRight": "Right",
+  "@bpmSliderPositionRight": {
+    "description": "Option label placing the vertical BPM slider on the right side"
+  },
   "languageSectionHeader": "Language",
   "@languageSectionHeader": {
     "description": "Section header for language settings"

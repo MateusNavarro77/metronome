@@ -289,6 +289,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'Choose between dark mode, light mode, or match your device system appearance.';
 
   @override
+  String get physicalMetronomeStyleTitle => 'Physical metronome style';
+
+  @override
+  String get bpmSliderPositionTitle => 'BPM slider position';
+
+  @override
+  String get bpmSliderPositionSubtitle =>
+      'Place the vertical tempo slider on the left or right side for left- or right-handed comfort.';
+
+  @override
+  String get bpmSliderPositionLeft => 'Left';
+
+  @override
+  String get bpmSliderPositionRight => 'Right';
+
+  @override
   String get languageSectionHeader => 'Language';
 
   @override

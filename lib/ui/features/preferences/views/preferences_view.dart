@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../domain/models/app_language.dart';
 import '../../../../domain/models/app_theme_mode.dart';
+import '../../../../domain/models/bpm_slider_position.dart';
 import '../../../../domain/models/metronome_sound.dart';
 import '../../../../domain/models/sound_settings.dart';
 import '../../../core/l10n/l10n_extensions.dart';
@@ -64,28 +65,7 @@ class PreferencesView extends StatelessWidget {
                             title: l10n.appearanceSectionHeader,
                           ),
                           SizedBox(height: context.dimens.spaceSm),
-                          _DropdownSectionCard<AppThemeMode>(
-                            cardKey: const Key('appearance_section_card'),
-                            dropdownKey: const Key('theme_mode_dropdown'),
-                            description: l10n.appearanceDescription,
-                            prefixIcon: Icon(switch (viewModel.themeMode) {
-                              AppThemeMode.system =>
-                                Icons.brightness_auto_rounded,
-                              AppThemeMode.light => Icons.light_mode_rounded,
-                              AppThemeMode.dark => Icons.dark_mode_rounded,
-                            }),
-                            value: viewModel.themeMode,
-                            items: AppThemeMode.values
-                                .map(
-                                  (mode) => M3EDropdownItem<AppThemeMode>(
-                                    label: mode.localizedLabel(l10n),
-                                    value: mode,
-                                    selected: mode == viewModel.themeMode,
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: viewModel.setThemeMode,
-                          ),
+                          _AppearanceSectionCard(viewModel: viewModel),
                           SizedBox(height: context.dimens.spaceLg),
                           _SectionHeader(
                             key: const Key('language_section_header'),
@@ -212,6 +192,286 @@ class _SectionHeader extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AppearanceSectionCard extends StatelessWidget {
+  const _AppearanceSectionCard({required this.viewModel});
+
+  final PreferencesViewModel viewModel;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final usePhysicalStyle = viewModel.usePhysicalMetronomeStyle;
+    final selectedPosition = viewModel.bpmSliderPosition;
+
+    return M3ECard(
+      key: const Key('appearance_section_card'),
+      variant: M3ECardVariant.elevated,
+      padding: EdgeInsets.all(context.dimens.spaceMd),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.appearanceDescription,
+            style: context.textTheme.bodyMedium?.copyWith(
+              color: context.colorScheme.onSurfaceVariant,
+              fontSize: 13,
+            ),
+          ),
+          SizedBox(height: context.dimens.spaceMd),
+          _SingleSelectDropdown<AppThemeMode>(
+            dropdownKey: const Key('theme_mode_dropdown'),
+            prefixIcon: Icon(switch (viewModel.themeMode) {
+              AppThemeMode.system => Icons.brightness_auto_rounded,
+              AppThemeMode.light => Icons.light_mode_rounded,
+              AppThemeMode.dark => Icons.dark_mode_rounded,
+            }),
+            value: viewModel.themeMode,
+            items: AppThemeMode.values
+                .map(
+                  (mode) => M3EDropdownItem<AppThemeMode>(
+                    label: mode.localizedLabel(l10n),
+                    value: mode,
+                    selected: mode == viewModel.themeMode,
+                  ),
+                )
+                .toList(),
+            onChanged: viewModel.setThemeMode,
+          ),
+          SizedBox(height: context.dimens.spaceMd),
+          const Divider(height: 1),
+          SizedBox(height: context.dimens.spaceSmPlus4),
+          Row(
+            children: [
+              Icon(
+                Icons.tune_rounded,
+                size: 20,
+                color: usePhysicalStyle
+                    ? context.colorScheme.primary
+                    : context.colorScheme.onSurfaceVariant,
+              ),
+              SizedBox(width: context.dimens.spaceSmPlus4),
+              Expanded(
+                child: Text(
+                  l10n.physicalMetronomeStyleTitle,
+                  style: context.textTheme.titleSmall?.copyWith(
+                    color: context.colorScheme.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              SizedBox(width: context.dimens.spaceSm),
+              M3ESwitch(
+                key: const Key('physical_metronome_style_switch'),
+                value: usePhysicalStyle,
+                onChanged: viewModel.setUsePhysicalMetronomeStyle,
+                semanticLabel: l10n.physicalMetronomeStyleTitle,
+              ),
+            ],
+          ),
+          AnimatedSize(
+            duration: M3EMotion.medium1,
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: usePhysicalStyle
+                ? Column(
+                    key: const Key('bpm_slider_position_section'),
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(height: context.dimens.spaceSmPlus4),
+                      const Divider(height: 1),
+                      SizedBox(height: context.dimens.spaceMd),
+                      Text(
+                        l10n.bpmSliderPositionTitle,
+                        style: context.textTheme.titleSmall?.copyWith(
+                          color: context.colorScheme.onSurface,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      SizedBox(height: context.dimens.spaceXs),
+                      Text(
+                        l10n.bpmSliderPositionSubtitle,
+                        style: context.textTheme.bodySmall?.copyWith(
+                          color: context.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      SizedBox(height: context.dimens.spaceSmPlus4),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _SliderPositionTile(
+                              position: BpmSliderPosition.left,
+                              isSelected:
+                                  selectedPosition == BpmSliderPosition.left,
+                              onTap: () => viewModel.setBpmSliderPosition(
+                                BpmSliderPosition.left,
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: context.dimens.spaceSm),
+                          Expanded(
+                            child: _SliderPositionTile(
+                              position: BpmSliderPosition.right,
+                              isSelected:
+                                  selectedPosition == BpmSliderPosition.right,
+                              onTap: () => viewModel.setBpmSliderPosition(
+                                BpmSliderPosition.right,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SliderPositionTile extends StatelessWidget {
+  const _SliderPositionTile({
+    required this.position,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final BpmSliderPosition position;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final label = position.localizedLabel(l10n);
+    final foreground = isSelected
+        ? context.colorScheme.onSecondaryContainer
+        : context.colorScheme.onSurface;
+    final subtleForeground = isSelected
+        ? context.colorScheme.onSecondaryContainer.withValues(alpha: 0.78)
+        : context.colorScheme.onSurfaceVariant;
+
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: '${l10n.bpmSliderPositionTitle}: $label',
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: context.dimens.minTouchTarget),
+        child: M3ECard(
+          key: Key('bpm_slider_position_${position.code}'),
+          variant: isSelected ? M3ECardVariant.filled : M3ECardVariant.outlined,
+          color: isSelected ? context.colorScheme.secondaryContainer : null,
+          padding: EdgeInsets.symmetric(
+            horizontal: context.dimens.spaceSmPlus4,
+            vertical: context.dimens.spaceSmPlus2,
+          ),
+          onPressed: onTap,
+          child: Row(
+            children: [
+              _SliderSideGlyph(
+                position: position,
+                color: foreground,
+                accentColor: isSelected
+                    ? context.colorScheme.primary
+                    : subtleForeground,
+              ),
+              SizedBox(width: context.dimens.spaceSm),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.textTheme.labelLarge?.copyWith(
+                    color: foreground,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+              ),
+              SizedBox(width: context.dimens.spaceXs),
+              if (isSelected)
+                Icon(
+                  Icons.check_circle_rounded,
+                  size: 18,
+                  color: context.colorScheme.primary,
+                )
+              else
+                Icon(
+                  Icons.circle_outlined,
+                  size: 18,
+                  color: subtleForeground.withValues(alpha: 0.45),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Compact visual preview showing the vertical pendulum slider on either the
+/// left or right edge beside the BPM display placeholder.
+class _SliderSideGlyph extends StatelessWidget {
+  const _SliderSideGlyph({
+    required this.position,
+    required this.color,
+    required this.accentColor,
+  });
+
+  final BpmSliderPosition position;
+  final Color color;
+  final Color accentColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final sliderBar = SizedBox(
+      width: 6,
+      height: 18,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: 2,
+            height: 16,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.45),
+              borderRadius: BorderRadius.circular(1),
+            ),
+          ),
+          Container(
+            width: 6,
+            height: 7,
+            decoration: BoxDecoration(
+              color: accentColor,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final bpmPlaceholder = Container(
+      width: 11,
+      height: 10,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.22),
+        borderRadius: BorderRadius.circular(3),
+      ),
+    );
+
+    return SizedBox(
+      width: 22,
+      height: 20,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: position == BpmSliderPosition.left
+            ? [sliderBar, const SizedBox(width: 3), bpmPlaceholder]
+            : [bpmPlaceholder, const SizedBox(width: 3), sliderBar],
       ),
     );
   }

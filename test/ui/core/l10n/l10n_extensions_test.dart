@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:metronome/domain/models/app_language.dart';
 import 'package:metronome/domain/models/app_theme_mode.dart';
 import 'package:metronome/domain/models/bpm.dart';
+import 'package:metronome/domain/models/bpm_slider_position.dart';
 import 'package:metronome/domain/models/metronome_sound.dart';
 import 'package:metronome/domain/models/preset.dart';
 import 'package:metronome/domain/models/setlist.dart';
@@ -40,6 +41,14 @@ void main() {
       check(AppLanguage.system.localizedLabel(pt)).equals('Sistema');
       check(AppLanguage.english.localizedLabel(pt)).equals('English');
       check(AppLanguage.portuguese.localizedLabel(pt)).equals('Português');
+    });
+
+    test('localizes BpmSliderPosition labels', () {
+      check(BpmSliderPosition.left.localizedLabel(en)).equals('Left');
+      check(BpmSliderPosition.right.localizedLabel(en)).equals('Right');
+
+      check(BpmSliderPosition.left.localizedLabel(pt)).equals('Esquerda');
+      check(BpmSliderPosition.right.localizedLabel(pt)).equals('Direita');
     });
 
     test('localizes MetronomeSound labels and descriptions', () {

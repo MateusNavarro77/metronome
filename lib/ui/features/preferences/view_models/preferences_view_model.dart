@@ -10,6 +10,7 @@ import '../../../../data/services/url_launcher_service.dart';
 import '../../../../data/services/wakelock_coordinator.dart';
 import '../../../../domain/models/app_language.dart';
 import '../../../../domain/models/app_theme_mode.dart';
+import '../../../../domain/models/bpm_slider_position.dart';
 import '../../../../domain/models/metronome_sound.dart';
 import '../../../../domain/models/sound_settings.dart';
 import '../../../../domain/models/time_signature.dart';
@@ -58,6 +59,8 @@ class PreferencesViewModel extends ChangeNotifier {
            urlLauncherService ?? const ExternalUrlLauncherService(),
        _themeMode = repository.getThemeMode(),
        _language = repository.getLanguage(),
+       _bpmSliderPosition = repository.getBpmSliderPosition(),
+       _usePhysicalMetronomeStyle = repository.getUsePhysicalMetronomeStyle(),
        _soundSettings = repository.getSoundSettings(),
        _isBackgroundPlaybackEnabled = repository.getBackgroundPlaybackEnabled(),
        _isKeepScreenAwakeEnabled = repository.getKeepScreenAwake() {
@@ -88,6 +91,8 @@ class PreferencesViewModel extends ChangeNotifier {
   final UrlLauncherService _urlLauncherService;
   AppThemeMode _themeMode;
   AppLanguage _language;
+  BpmSliderPosition _bpmSliderPosition;
+  bool _usePhysicalMetronomeStyle;
   SoundSettings _soundSettings;
   bool _isBackgroundPlaybackEnabled;
   bool _isKeepScreenAwakeEnabled;
@@ -105,6 +110,14 @@ class PreferencesViewModel extends ChangeNotifier {
 
   /// Current active [Locale] override for `MaterialApp`, or `null` for system.
   Locale? get materialLocale => _language.toMaterialLocale;
+
+  /// Horizontal side where the vertical BPM slider is placed on the Metronome
+  /// screen ([BpmSliderPosition.right] by default).
+  BpmSliderPosition get bpmSliderPosition => _bpmSliderPosition;
+
+  /// Whether the Metronome screen uses the physical vertical pendulum slider
+  /// (`true`) instead of the classic horizontal BPM controls (`false`, default).
+  bool get usePhysicalMetronomeStyle => _usePhysicalMetronomeStyle;
 
   /// Current [SoundSettings] snapshot.
   SoundSettings get soundSettings => _soundSettings;
@@ -163,6 +176,25 @@ class PreferencesViewModel extends ChangeNotifier {
     _language = language;
     notifyListeners();
     await _repository.setLanguage(language);
+  }
+
+  /// Updates the vertical BPM slider position (left or right), notifies
+  /// listeners, and persists the choice.
+  Future<void> setBpmSliderPosition(BpmSliderPosition position) async {
+    if (_bpmSliderPosition == position) return;
+    _bpmSliderPosition = position;
+    notifyListeners();
+    await _repository.setBpmSliderPosition(position);
+  }
+
+  /// Toggles between the physical vertical metronome BPM control style (`true`)
+  /// and the classic horizontal style (`false`), notifying listeners and
+  /// persisting the choice.
+  Future<void> setUsePhysicalMetronomeStyle(bool enabled) async {
+    if (_usePhysicalMetronomeStyle == enabled) return;
+    _usePhysicalMetronomeStyle = enabled;
+    notifyListeners();
+    await _repository.setUsePhysicalMetronomeStyle(enabled);
   }
 
   /// Selects a [MetronomeSound], persists it, applies it to the engine, and

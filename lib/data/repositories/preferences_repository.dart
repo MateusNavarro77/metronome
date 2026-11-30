@@ -2,6 +2,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../domain/models/app_language.dart';
 import '../../domain/models/app_theme_mode.dart';
+import '../../domain/models/bpm_slider_position.dart';
 import '../../domain/models/metronome_sound.dart';
 import '../../domain/models/sound_settings.dart';
 
@@ -18,6 +19,8 @@ class PreferencesRepository {
   final SharedPreferences? _preferences;
   AppThemeMode _inMemoryThemeMode = AppThemeMode.system;
   AppLanguage _inMemoryLanguage = AppLanguage.system;
+  BpmSliderPosition _inMemoryBpmSliderPosition = BpmSliderPosition.right;
+  bool _inMemoryUsePhysicalMetronomeStyle = false;
   bool _inMemoryAccentEnabled = true;
   bool _inMemoryBackgroundPlaybackEnabled = true;
   bool _inMemoryKeepScreenAwake = true;
@@ -25,6 +28,9 @@ class PreferencesRepository {
 
   static const String _keyThemeMode = 'app_theme_mode';
   static const String _keyLanguage = 'app_language';
+  static const String _keyBpmSliderPosition = 'bpm_slider_position';
+  static const String _keyUsePhysicalMetronomeStyle =
+      'use_physical_metronome_style';
   static const String _keyAccentEnabled = 'accent_enabled';
   static const String _keyBackgroundPlaybackEnabled =
       'background_playback_enabled';
@@ -88,6 +94,41 @@ class PreferencesRepository {
     if (prefs == null) return;
 
     await prefs.setString(_keyLanguage, language.code);
+  }
+
+  /// Loads the persisted [BpmSliderPosition], defaulting to
+  /// [BpmSliderPosition.right].
+  BpmSliderPosition getBpmSliderPosition() {
+    final prefs = _preferences;
+    if (prefs == null) return _inMemoryBpmSliderPosition;
+
+    return BpmSliderPosition.fromCode(prefs.getString(_keyBpmSliderPosition));
+  }
+
+  /// Persists the selected [BpmSliderPosition].
+  Future<void> setBpmSliderPosition(BpmSliderPosition position) async {
+    _inMemoryBpmSliderPosition = position;
+    final prefs = _preferences;
+    if (prefs == null) return;
+
+    await prefs.setString(_keyBpmSliderPosition, position.code);
+  }
+
+  /// Loads whether the physical vertical metronome BPM control style is
+  /// enabled, defaulting to `false` (classic horizontal style).
+  bool getUsePhysicalMetronomeStyle() {
+    final prefs = _preferences;
+    if (prefs == null) return _inMemoryUsePhysicalMetronomeStyle;
+    return prefs.getBool(_keyUsePhysicalMetronomeStyle) ?? false;
+  }
+
+  /// Persists whether the physical vertical metronome BPM control style is
+  /// enabled.
+  Future<void> setUsePhysicalMetronomeStyle(bool enabled) async {
+    _inMemoryUsePhysicalMetronomeStyle = enabled;
+    final prefs = _preferences;
+    if (prefs == null) return;
+    await prefs.setBool(_keyUsePhysicalMetronomeStyle, enabled);
   }
 
   /// Loads whether the accented beat is enabled, defaulting to true.
