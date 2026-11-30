@@ -1,11 +1,15 @@
+import 'package:flutter/services.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart'
     hide CornerRounding, RoundedPolygon;
+import 'package:provider/provider.dart';
 
+import '../../../../domain/models/bpm_slider_position.dart';
 import '../../../core/l10n/l10n_extensions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../metronome/view_models/metronome_view_model.dart';
 import '../../metronome/views/metronome_view.dart';
+import '../../preferences/view_models/preferences_view_model.dart';
 import '../../preferences/views/preferences_view.dart';
 import '../../presets/views/presets_view.dart';
 import '../../setlists/views/setlists_view.dart';
@@ -69,6 +73,7 @@ class _AdaptiveNavigationShellState extends State<AdaptiveNavigationShell>
   }
 
   void _onDestinationSelected(int index) {
+    HapticFeedback.selectionClick();
     if (_currentIndex == index) return;
     setState(() {
       _currentIndex = index;
@@ -118,6 +123,15 @@ class _AdaptiveNavigationShellState extends State<AdaptiveNavigationShell>
           ),
         ];
 
+        final usePhysicalMetronomeStyle = context
+            .select<PreferencesViewModel, bool>(
+              (vm) => vm.usePhysicalMetronomeStyle,
+            );
+        final bpmSliderPosition = context
+            .select<PreferencesViewModel, BpmSliderPosition>(
+              (vm) => vm.bpmSliderPosition,
+            );
+
         final content = FadeTransition(
           opacity: _fadeAnimation,
           child: SlideTransition(
@@ -127,6 +141,8 @@ class _AdaptiveNavigationShellState extends State<AdaptiveNavigationShell>
               children: [
                 MetronomeView(
                   viewModel: widget.metronomeViewModel,
+                  usePhysicalMetronomeStyle: usePhysicalMetronomeStyle,
+                  bpmSliderPosition: bpmSliderPosition,
                   onOpenSettings: () => _onDestinationSelected(3),
                 ),
                 PresetsView(
@@ -260,9 +276,9 @@ class _AdaptiveNavigationShellState extends State<AdaptiveNavigationShell>
                         final isSelected = item.index == _currentIndex;
                         return M3EToolbarAction(
                           icon: isSelected ? item.selectedIcon : item.icon,
-                          label: item.label,
                           tooltip: item.label,
                           semanticLabel: item.label,
+
                           onPressed: () => _onDestinationSelected(item.index),
                         );
                       }).toList(),

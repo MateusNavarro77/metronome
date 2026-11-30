@@ -578,6 +578,36 @@ abstract class AppLocalizations {
   /// **'Choose between dark mode, light mode, or match your device system appearance.'**
   String get appearanceDescription;
 
+  /// Toggle title switching between the classic horizontal BPM control and the physical vertical metronome slider
+  ///
+  /// In en, this message translates to:
+  /// **'Physical metronome style'**
+  String get physicalMetronomeStyleTitle;
+
+  /// Title for the left/right vertical BPM slider handedness preference
+  ///
+  /// In en, this message translates to:
+  /// **'BPM slider position'**
+  String get bpmSliderPositionTitle;
+
+  /// Subtitle explaining the left/right vertical BPM slider position preference
+  ///
+  /// In en, this message translates to:
+  /// **'Place the vertical tempo slider on the left or right side for left- or right-handed comfort.'**
+  String get bpmSliderPositionSubtitle;
+
+  /// Option label placing the vertical BPM slider on the left side
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get bpmSliderPositionLeft;
+
+  /// Option label placing the vertical BPM slider on the right side
+  ///
+  /// In en, this message translates to:
+  /// **'Right'**
+  String get bpmSliderPositionRight;
+
   /// Section header for language settings
   ///
   /// In en, this message translates to:

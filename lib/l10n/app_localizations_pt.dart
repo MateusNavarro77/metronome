@@ -291,6 +291,22 @@ class AppLocalizationsPt extends AppLocalizations {
       'Escolha entre modo escuro, modo claro ou siga a aparência do sistema.';
 
   @override
+  String get physicalMetronomeStyleTitle => 'Estilo de metrônomo físico';
+
+  @override
+  String get bpmSliderPositionTitle => 'Posição do controle de BPM';
+
+  @override
+  String get bpmSliderPositionSubtitle =>
+      'Posicione o controle vertical de andamento à esquerda ou à direita para maior conforto.';
+
+  @override
+  String get bpmSliderPositionLeft => 'Esquerda';
+
+  @override
+  String get bpmSliderPositionRight => 'Direita';
+
+  @override
   String get languageSectionHeader => 'Idioma';
 
   @override

@@ -3,13 +3,16 @@ import 'package:material_ui/material_ui.dart'
     hide CornerRounding, RoundedPolygon;
 
 import '../../../../../domain/models/bpm.dart';
+import '../../../../../domain/models/bpm_slider_position.dart';
 import '../../../../../domain/models/tempo_marking.dart';
 import '../../../../core/l10n/l10n_extensions.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/metronome_vertical_slider.dart';
 
-/// Hero BPM display with tactile `-`/`+` step buttons and quick-adjust slider
-/// (FR-BPM-01..03, FR-AND-01..02).
-class BpmControlSection extends StatelessWidget {
+/// Hero BPM control section supporting both the classic horizontal layout
+/// (`usePhysicalStyle == false`, default) and the physical vertical pendulum
+/// slider layout (`usePhysicalStyle == true`) (FR-BPM-01..03, FR-AND-01..02).
+class BpmControlSection extends StatefulWidget {
   const BpmControlSection({
     super.key,
     required this.bpm,
@@ -17,6 +20,147 @@ class BpmControlSection extends StatelessWidget {
     required this.isPlaying,
     this.isDownbeatActive = false,
     this.isCompact = false,
+    this.usePhysicalStyle = false,
+    this.sliderPosition = BpmSliderPosition.right,
+    required this.onAdjustBpm,
+    required this.onStartHoldAdjust,
+    required this.onStopHoldAdjust,
+    required this.onSliderChanged,
+    this.onSliderFocusChanged,
+  });
+
+  final int bpm;
+  final TempoMarking tempoMarking;
+  final bool isPlaying;
+  final bool isDownbeatActive;
+  final bool isCompact;
+  final bool usePhysicalStyle;
+  final BpmSliderPosition sliderPosition;
+  final ValueChanged<int> onAdjustBpm;
+  final ValueChanged<int> onStartHoldAdjust;
+  final VoidCallback onStopHoldAdjust;
+  final ValueChanged<int> onSliderChanged;
+  final ValueChanged<bool>? onSliderFocusChanged;
+
+  static const Key heroDisplayKey = Key('bpm_hero_display');
+  static const Key verticalSliderKey = Key('bpm_vertical_slider');
+  static const Key classicSectionKey = Key('bpm_classic_section');
+
+  @override
+  State<BpmControlSection> createState() => _BpmControlSectionState();
+}
+
+class _BpmControlSectionState extends State<BpmControlSection> {
+  final GlobalKey _bpmSpotlightKey = GlobalKey();
+  bool _isSliderFocused = false;
+
+  void _handleSliderFocusChanged(bool focused) {
+    if (_isSliderFocused != focused) {
+      setState(() {
+        _isSliderFocused = focused;
+      });
+    }
+    widget.onSliderFocusChanged?.call(focused);
+  }
+
+  @override
+  void didUpdateWidget(covariant BpmControlSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.usePhysicalStyle &&
+        !widget.usePhysicalStyle &&
+        _isSliderFocused) {
+      _isSliderFocused = false;
+      widget.onSliderFocusChanged?.call(false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.usePhysicalStyle) {
+      return _ClassicBpmControl(
+        bpm: widget.bpm,
+        tempoMarking: widget.tempoMarking,
+        isCompact: widget.isCompact,
+        onAdjustBpm: widget.onAdjustBpm,
+        onStartHoldAdjust: widget.onStartHoldAdjust,
+        onStopHoldAdjust: widget.onStopHoldAdjust,
+        onSliderChanged: widget.onSliderChanged,
+      );
+    }
+
+    final l10n = context.l10n;
+    final verticalPad = widget.isCompact
+        ? context.dimens.spaceXs
+        : context.dimens.spaceSm;
+
+    final heroDisplay = Expanded(
+      child: Opacity(
+        opacity: _isSliderFocused ? 0.0 : 1.0,
+        child: KeyedSubtree(
+          key: _bpmSpotlightKey,
+          child: Center(
+            key: BpmControlSection.heroDisplayKey,
+            child: _BpmHeroDisplay(
+              bpm: widget.bpm,
+              tempoMarking: widget.tempoMarking,
+              isCompact: widget.isCompact,
+              isOverlayCopy: false,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final verticalSlider = MetronomeVerticalSlider(
+      key: BpmControlSection.verticalSliderKey,
+      value: widget.bpm,
+      min: Bpm.min,
+      max: Bpm.max,
+      compact: widget.isCompact,
+      decrementSemanticLabel: l10n.decreaseBpmSemantics,
+      incrementSemanticLabel: l10n.increaseBpmSemantics,
+      sliderSemanticLabel: l10n.bpmSliderSemantics,
+      sliderSemanticValue: l10n.bpmWithUnit(widget.bpm),
+      onChanged: widget.onSliderChanged,
+      onAdjust: widget.onAdjustBpm,
+      onStartHoldAdjust: widget.onStartHoldAdjust,
+      onStopHoldAdjust: widget.onStopHoldAdjust,
+      spotlightKey: _bpmSpotlightKey,
+      spotlightBuilder: (_, liveBpm, _) => Center(
+        child: _BpmHeroDisplay(
+          bpm: liveBpm,
+          tempoMarking: TempoMarking.fromBpm(liveBpm),
+          isCompact: widget.isCompact,
+          isOverlayCopy: true,
+        ),
+      ),
+      onFocusChanged: _handleSliderFocusChanged,
+    );
+
+    final spacer = SizedBox(width: context.dimens.spaceSm);
+
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: context.dimens.spaceXs,
+        vertical: verticalPad,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: widget.sliderPosition == BpmSliderPosition.left
+            ? [verticalSlider, spacer, heroDisplay]
+            : [heroDisplay, spacer, verticalSlider],
+      ),
+    );
+  }
+}
+
+/// Classic horizontal BPM layout with `-`/`+` flanking the numeric display and
+/// a horizontal [M3ESlider] covering `30..300` BPM.
+class _ClassicBpmControl extends StatelessWidget {
+  const _ClassicBpmControl({
+    required this.bpm,
+    required this.tempoMarking,
+    required this.isCompact,
     required this.onAdjustBpm,
     required this.onStartHoldAdjust,
     required this.onStopHoldAdjust,
@@ -25,8 +169,6 @@ class BpmControlSection extends StatelessWidget {
 
   final int bpm;
   final TempoMarking tempoMarking;
-  final bool isPlaying;
-  final bool isDownbeatActive;
   final bool isCompact;
   final ValueChanged<int> onAdjustBpm;
   final ValueChanged<int> onStartHoldAdjust;
@@ -41,6 +183,7 @@ class BpmControlSection extends StatelessWidget {
         : context.dimens.spaceMd;
 
     return Padding(
+      key: BpmControlSection.classicSectionKey,
       padding: EdgeInsets.symmetric(
         horizontal: context.dimens.spaceMd,
         vertical: verticalPad,
@@ -73,7 +216,7 @@ class BpmControlSection extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _StepperButton(
+              _ClassicStepperButton(
                 buttonKey: const Key('bpm_decrement_button'),
                 icon: Icons.remove_rounded,
                 semanticLabel: l10n.decreaseBpmSemantics,
@@ -116,7 +259,7 @@ class BpmControlSection extends StatelessWidget {
                   ],
                 ),
               ),
-              _StepperButton(
+              _ClassicStepperButton(
                 buttonKey: const Key('bpm_increment_button'),
                 icon: Icons.add_rounded,
                 semanticLabel: l10n.increaseBpmSemantics,
@@ -127,7 +270,7 @@ class BpmControlSection extends StatelessWidget {
               ),
             ],
           ),
-          // Quick-adjust slider covering 30..300 BPM (FR-BPM-03)
+          // Quick-adjust horizontal slider covering 30..300 BPM (FR-BPM-03)
           Semantics(
             label: l10n.bpmSliderSemantics,
             value: l10n.bpmWithUnit(bpm),
@@ -167,8 +310,8 @@ class BpmControlSection extends StatelessWidget {
   }
 }
 
-class _StepperButton extends StatelessWidget {
-  const _StepperButton({
+class _ClassicStepperButton extends StatelessWidget {
+  const _ClassicStepperButton({
     required this.buttonKey,
     required this.icon,
     required this.semanticLabel,
@@ -202,6 +345,84 @@ class _StepperButton extends StatelessWidget {
         semanticLabel: semanticLabel,
         onPressed: enabled ? onTap : null,
       ),
+    );
+  }
+}
+
+class _BpmHeroDisplay extends StatelessWidget {
+  const _BpmHeroDisplay({
+    required this.bpm,
+    required this.tempoMarking,
+    required this.isCompact,
+    required this.isOverlayCopy,
+  });
+
+  final int bpm;
+  final TempoMarking tempoMarking;
+  final bool isCompact;
+  final bool isOverlayCopy;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final numberFontSize = isCompact ? 72.0 : 96.0;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Tempo marking pill (FR-AND-01)
+        Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: context.dimens.spaceMd,
+            vertical: context.dimens.spaceXs,
+          ),
+          decoration: BoxDecoration(
+            color: context.colorScheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(context.dimens.radiusFull),
+          ),
+          child: Text(
+            tempoMarking.label,
+            key: isOverlayCopy ? null : const Key('tempo_marking_text'),
+            style: context.textTheme.labelMedium?.copyWith(
+              color: context.colorScheme.secondary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        SizedBox(
+          height: isCompact ? context.dimens.spaceXs : context.dimens.spaceSm,
+        ),
+        // Prominent BPM readout with tabular figures to avoid digit jitter
+        Semantics(
+          excludeSemantics: isOverlayCopy,
+          label: l10n.bpmValueSemantics(bpm, tempoMarking.label),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '$bpm',
+              key: isOverlayCopy ? null : const Key('bpm_value_text'),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              style: context.textTheme.displayLarge?.copyWith(
+                fontSize: numberFontSize,
+                fontWeight: FontWeight.w700,
+                height: 1.0,
+                letterSpacing: -2.0,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: context.colorScheme.onSurface,
+              ),
+            ),
+          ),
+        ),
+        SizedBox(height: context.dimens.spaceXs),
+        Text(
+          l10n.bpmUnit,
+          style: context.textTheme.labelMedium?.copyWith(
+            color: context.colorScheme.onSurfaceVariant,
+            letterSpacing: 1.2,
+          ),
+        ),
+      ],
     );
   }
 }

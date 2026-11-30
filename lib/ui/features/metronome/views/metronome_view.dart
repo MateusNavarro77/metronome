@@ -2,6 +2,7 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart'
     hide CornerRounding, RoundedPolygon;
 
+import '../../../../domain/models/bpm_slider_position.dart';
 import '../../../core/l10n/l10n_extensions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_snackbar.dart';
@@ -15,27 +16,45 @@ import 'widgets/transport_controls_bar.dart';
 
 /// Main Metronome screen implementing Material 3 Expressive theming
 /// and all must-have single-screen requirements (UI-01..UI-04, UI-08, UI-09, UI-13, UI-14).
-class MetronomeView extends StatelessWidget {
+class MetronomeView extends StatefulWidget {
   const MetronomeView({
     super.key,
     required this.viewModel,
+    this.usePhysicalMetronomeStyle = false,
+    this.bpmSliderPosition = BpmSliderPosition.right,
     this.onOpenSettings,
   });
 
   final MetronomeViewModel viewModel;
+  final bool usePhysicalMetronomeStyle;
+  final BpmSliderPosition bpmSliderPosition;
   final VoidCallback? onOpenSettings;
+
+  @override
+  State<MetronomeView> createState() => _MetronomeViewState();
+}
+
+class _MetronomeViewState extends State<MetronomeView> {
+  bool _isSliderFocused = false;
+
+  void _handleSliderFocusChanged(bool focused) {
+    if (_isSliderFocused == focused) return;
+    setState(() {
+      _isSliderFocused = focused;
+    });
+  }
 
   Future<void> _onSavePreset(BuildContext context) async {
     final result = await showPresetEditorSheet(
       context,
-      initialBpm: viewModel.state.bpm,
-      initialTimeSignature: viewModel.state.timeSignature,
-      initialSubdivision: viewModel.state.subdivision,
-      initialAccentEnabled: viewModel.isAccentEnabled,
+      initialBpm: widget.viewModel.state.bpm,
+      initialTimeSignature: widget.viewModel.state.timeSignature,
+      initialSubdivision: widget.viewModel.state.subdivision,
+      initialAccentEnabled: widget.viewModel.isAccentEnabled,
     );
     if (result == null) return;
 
-    final saved = await viewModel.saveCurrentAsPreset(
+    final saved = await widget.viewModel.saveCurrentAsPreset(
       name: result.name,
       note: result.note,
       isFavorite: result.isFavorite,
@@ -57,6 +76,7 @@ class MetronomeView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final viewModel = widget.viewModel;
 
     return Scaffold(
       backgroundColor: context.colorScheme.surface,
@@ -95,7 +115,9 @@ class MetronomeView extends StatelessWidget {
                       maxWidth: context.dimens.maxContentWidth,
                     ),
                     child: SingleChildScrollView(
-                      physics: const ClampingScrollPhysics(),
+                      physics: _isSliderFocused
+                          ? const NeverScrollableScrollPhysics()
+                          : const ClampingScrollPhysics(),
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
                           minHeight: constraints.maxHeight,
@@ -111,7 +133,7 @@ class MetronomeView extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              // Top Section: Header + Visual Pulse Indicator (FR-VIS-01)
+                              // Top Section: Header + Visual Pulse Indicator + Compact Rhythm Pill (FR-VIS-01, UI-09)
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 mainAxisSize: MainAxisSize.min,
@@ -120,7 +142,7 @@ class MetronomeView extends StatelessWidget {
                                     isPlaying: viewModel.isPlaying,
                                     canSavePresets: viewModel.canSavePresets,
                                     onSavePreset: () => _onSavePreset(context),
-                                    onOpenSettings: onOpenSettings,
+                                    onOpenSettings: widget.onOpenSettings,
                                   ),
                                   SizedBox(height: gap),
                                   BeatIndicatorBar(
@@ -133,6 +155,19 @@ class MetronomeView extends StatelessWidget {
                                         viewModel.currentSubdivision,
                                     isCompact: isCompactHeight,
                                   ),
+                                  SizedBox(height: context.dimens.spaceSm),
+                                  MeterAndSubdivisionSection(
+                                    selectedTimeSignature:
+                                        viewModel.timeSignature,
+                                    selectedSubdivision: viewModel.subdivision,
+                                    isAccentEnabled: viewModel.isAccentEnabled,
+                                    isCompact: isCompactHeight,
+                                    onTimeSignatureSelected:
+                                        viewModel.selectTimeSignature,
+                                    onSubdivisionSelected:
+                                        viewModel.selectSubdivision,
+                                    onToggleAccent: viewModel.toggleAccent,
+                                  ),
                                 ],
                               ),
                               SizedBox(height: gap),
@@ -143,12 +178,16 @@ class MetronomeView extends StatelessWidget {
                                 isPlaying: viewModel.isPlaying,
                                 isDownbeatActive: isDownbeatActive,
                                 isCompact: isCompactHeight,
+                                usePhysicalStyle:
+                                    widget.usePhysicalMetronomeStyle,
+                                sliderPosition: widget.bpmSliderPosition,
                                 onAdjustBpm: viewModel.adjustBpm,
                                 onStartHoldAdjust:
                                     viewModel.startContinuousBpmAdjustment,
                                 onStopHoldAdjust:
                                     viewModel.stopContinuousBpmAdjustment,
                                 onSliderChanged: viewModel.setBpm,
+                                onSliderFocusChanged: _handleSliderFocusChanged,
                               ),
                               SizedBox(height: gap),
                               // Transport Controls (Tap tempo + Circular Play/Stop Pulse CTA)
@@ -159,19 +198,6 @@ class MetronomeView extends StatelessWidget {
                                 onTogglePlayStop: viewModel.togglePlayStop,
                                 onTapTempo: (timestamp) => viewModel
                                     .registerTapTempo(timestamp: timestamp),
-                              ),
-                              SizedBox(height: gap),
-                              // Lower Section: Time Signature, Subdivisions & Accent (UI-09)
-                              MeterAndSubdivisionSection(
-                                selectedTimeSignature: viewModel.timeSignature,
-                                selectedSubdivision: viewModel.subdivision,
-                                isAccentEnabled: viewModel.isAccentEnabled,
-                                isCompact: isCompactHeight,
-                                onTimeSignatureSelected:
-                                    viewModel.selectTimeSignature,
-                                onSubdivisionSelected:
-                                    viewModel.selectSubdivision,
-                                onToggleAccent: viewModel.toggleAccent,
                               ),
                               if (viewModel.activeSetlist != null &&
                                   viewModel.currentSetlistPreset != null) ...[

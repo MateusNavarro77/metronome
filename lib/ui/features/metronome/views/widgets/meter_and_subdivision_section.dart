@@ -7,8 +7,8 @@ import '../../../../../domain/models/time_signature.dart';
 import '../../../../core/l10n/l10n_extensions.dart';
 import '../../../../core/theme/app_theme.dart';
 
-/// Compact horizontal bar containing the Time Signature modal trigger,
-/// Subdivision modal trigger, and dedicated Accent toggle button
+/// Compact centered single-row connected button group housing the Time Signature
+/// modal trigger, Subdivision modal trigger, and Accent toggle button
 /// (FR-CMP-01, FR-CMP-03, FR-SUB-01, FR-SUB-04, UI-01).
 class MeterAndSubdivisionSection extends StatelessWidget {
   const MeterAndSubdivisionSection({
@@ -60,169 +60,89 @@ class MeterAndSubdivisionSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final subdivisionLabel = selectedSubdivision.localizedLabel(l10n);
-    final verticalPadding = isCompact
-        ? context.dimens.spaceSm
-        : context.dimens.spaceSmPlus4;
+    final buttonSize = M3EButtonSize.sm;
+    final segmentGap = context.m3e.buttonGroupTheme
+        .metricsFor(
+          buttonSize,
+          M3EButtonGroupDensity.regular,
+          isConnected: true,
+        )
+        .spacing;
+    final labelStyle = context.textTheme.labelLarge?.copyWith(
+      fontWeight: FontWeight.w700,
+    );
+    final hasAccentToggle = onToggleAccent != null;
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        // 1. Time Signature trigger card
-        Expanded(
-          child: _SummaryTriggerCard(
-            cardKey: const Key('time_signature_selector_button'),
-            caption: l10n.timeSignatureCaption,
+    return Center(
+      child: Row(
+        key: const Key('meter_and_subdivision_pill_bar'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // 1. Time Signature trigger segment
+          M3EButton.tonal(
+            key: const Key('time_signature_selector_button'),
+            size: buttonSize,
+            shape: M3EButtonShape.round,
+            isGroupConnected: true,
+            isFirstInGroup: true,
+            isLastInGroup: false,
+            tooltip: l10n.timeSignatureCaption,
             semanticLabel: l10n.timeSignatureSelectorSemantics(
               selectedTimeSignature.label,
             ),
-            verticalPadding: verticalPadding,
-            onTap: () => _openTimeSignatureSheet(context),
-            valueWidget: Text(
+            onPressed: () => _openTimeSignatureSheet(context),
+            child: Text(
               selectedTimeSignature.label,
               key: const Key('active_time_signature_label'),
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.textTheme.titleSmall?.copyWith(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: context.colorScheme.onSurface,
-              ),
+              style: labelStyle,
             ),
           ),
-        ),
-        SizedBox(width: context.dimens.spaceSm),
-        // 2. Subdivision trigger card
-        Expanded(
-          child: _SummaryTriggerCard(
-            cardKey: const Key('subdivision_selector_button'),
-            caption: l10n.subdivisionCaption,
+          SizedBox(width: segmentGap),
+          // 2. Subdivision trigger segment (symbol + compact multiplier)
+          M3EButton.tonal(
+            key: const Key('subdivision_selector_button'),
+            size: buttonSize,
+            shape: M3EButtonShape.round,
+            isGroupConnected: true,
+            isFirstInGroup: false,
+            isLastInGroup: !hasAccentToggle,
+            tooltip: l10n.subdivisionCaption,
             semanticLabel: l10n.subdivisionSelectorSemantics(subdivisionLabel),
-            verticalPadding: verticalPadding,
-            onTap: () => _openSubdivisionSheet(context),
-            valueWidget: Text(
-              '${selectedSubdivision.symbol} $subdivisionLabel',
+            onPressed: () => _openSubdivisionSheet(context),
+            child: Text(
+              '${selectedSubdivision.symbol} ${selectedSubdivision.shortLabel}',
               key: const Key('active_subdivision_label'),
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.textTheme.titleSmall?.copyWith(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: context.colorScheme.secondary,
+              style: labelStyle,
+            ),
+          ),
+          if (hasAccentToggle) ...[
+            SizedBox(width: segmentGap),
+            // 3. Accent toggle segment (filled highlight when enabled, subtle when disabled)
+            M3EButton.tonal(
+              key: const Key('accent_toggle_button'),
+              size: buttonSize.copyWith(hPadding: 0, width: 44),
+              shape: M3EButtonShape.round,
+              isGroupConnected: true,
+              isFirstInGroup: false,
+              isLastInGroup: true,
+              isSelected: isAccentEnabled,
+              tooltip: isAccentEnabled
+                  ? l10n.downbeatAccentOnTooltip
+                  : l10n.downbeatAccentOffTooltip,
+              semanticLabel: isAccentEnabled
+                  ? l10n.downbeatAccentOnSemantics
+                  : l10n.downbeatAccentOffSemantics,
+              icon: Icon(
+                Icons.volume_mute_rounded,
+                color: context.colorScheme.onSurfaceVariant,
               ),
+              selectedIcon: const Icon(Icons.volume_up_rounded),
+              onPressed: onToggleAccent,
             ),
-          ),
-        ),
-        if (onToggleAccent != null) ...[
-          SizedBox(width: context.dimens.spaceSm),
-          // 3. Dedicated Accent toggle button
-          _AccentToggleCard(
-            isAccentEnabled: isAccentEnabled,
-            verticalPadding: verticalPadding,
-            onToggle: onToggleAccent!,
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _SummaryTriggerCard extends StatelessWidget {
-  const _SummaryTriggerCard({
-    required this.cardKey,
-    required this.caption,
-    required this.semanticLabel,
-    required this.verticalPadding,
-    required this.onTap,
-    required this.valueWidget,
-  });
-
-  final Key cardKey;
-  final String caption;
-  final String semanticLabel;
-  final double verticalPadding;
-  final VoidCallback onTap;
-  final Widget valueWidget;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: semanticLabel,
-      child: M3ECard(
-        key: cardKey,
-        variant: M3ECardVariant.elevated,
-        onPressed: onTap,
-        padding: EdgeInsets.symmetric(
-          horizontal: context.dimens.spaceSmPlus4,
-          vertical: verticalPadding,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: Text(
-                    caption,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.textTheme.labelMedium?.copyWith(
-                      fontSize: 11,
-                      color: context.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  size: 16,
-                  color: context.colorScheme.onSurfaceVariant,
-                ),
-              ],
-            ),
-            SizedBox(height: context.dimens.spaceXs),
-            valueWidget,
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AccentToggleCard extends StatelessWidget {
-  const _AccentToggleCard({
-    required this.isAccentEnabled,
-    this.verticalPadding = 0,
-    required this.onToggle,
-  });
-
-  final bool isAccentEnabled;
-  final double verticalPadding;
-  final VoidCallback onToggle;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return Center(
-      child: M3EIconButton(
-        key: const Key('accent_toggle_button'),
-        variant: isAccentEnabled
-            ? M3EIconButtonVariant.tonal
-            : M3EIconButtonVariant.outlined,
-        size: M3EIconButtonSize.md,
-        shape: M3EIconButtonShapeVariant.round,
-        isSelected: isAccentEnabled,
-        tooltip: isAccentEnabled
-            ? l10n.downbeatAccentOnTooltip
-            : l10n.downbeatAccentOffTooltip,
-        semanticLabel: isAccentEnabled
-            ? l10n.downbeatAccentOnSemantics
-            : l10n.downbeatAccentOffSemantics,
-        icon: const Icon(Icons.volume_mute_rounded),
-        selectedIcon: const Icon(Icons.volume_up_rounded),
-        onPressed: onToggle,
+        ],
       ),
     );
   }

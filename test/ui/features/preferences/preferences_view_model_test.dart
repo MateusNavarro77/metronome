@@ -10,6 +10,7 @@ import 'package:metronome/data/services/wakelock_coordinator.dart';
 import 'package:metronome/data/services/wakelock_service.dart';
 import 'package:metronome/domain/models/app_language.dart';
 import 'package:metronome/domain/models/app_theme_mode.dart';
+import 'package:metronome/domain/models/bpm_slider_position.dart';
 import 'package:metronome/domain/models/metronome_sound.dart';
 import 'package:metronome/domain/models/sound_settings.dart';
 import 'package:metronome/domain/models/time_signature.dart';
@@ -30,6 +31,8 @@ void main() {
       check(vm.materialThemeMode).equals(ThemeMode.system);
       check(vm.language).equals(AppLanguage.system);
       check(vm.materialLocale).isNull();
+      check(vm.bpmSliderPosition).equals(BpmSliderPosition.right);
+      check(vm.usePhysicalMetronomeStyle).isFalse();
       check(vm.soundSettings).equals(const SoundSettings());
       check(vm.isKeepScreenAwakeEnabled).isTrue();
       check(metronomeRepo.state.soundSettings).equals(const SoundSettings());
@@ -118,6 +121,60 @@ void main() {
       await vm.setLanguage(AppLanguage.system);
       check(vm.materialLocale).isNull();
     });
+
+    test(
+      'updates BPM slider position, persists, and notifies listeners',
+      () async {
+        final repo = PreferencesRepository(preferences: null);
+        final vm = PreferencesViewModel(repository: repo);
+
+        var notified = 0;
+        vm.addListener(() => notified++);
+
+        check(vm.bpmSliderPosition).equals(BpmSliderPosition.right);
+
+        await vm.setBpmSliderPosition(BpmSliderPosition.left);
+        check(vm.bpmSliderPosition).equals(BpmSliderPosition.left);
+        check(repo.getBpmSliderPosition()).equals(BpmSliderPosition.left);
+        check(notified).equals(1);
+
+        // Setting the same position does not re-notify
+        await vm.setBpmSliderPosition(BpmSliderPosition.left);
+        check(notified).equals(1);
+
+        await vm.setBpmSliderPosition(BpmSliderPosition.right);
+        check(vm.bpmSliderPosition).equals(BpmSliderPosition.right);
+        check(repo.getBpmSliderPosition()).equals(BpmSliderPosition.right);
+        check(notified).equals(2);
+      },
+    );
+
+    test(
+      'updates physical metronome style, persists, and notifies listeners',
+      () async {
+        final repo = PreferencesRepository(preferences: null);
+        final vm = PreferencesViewModel(repository: repo);
+
+        var notified = 0;
+        vm.addListener(() => notified++);
+
+        check(vm.usePhysicalMetronomeStyle).isFalse();
+
+        await vm.setUsePhysicalMetronomeStyle(true);
+        check(vm.usePhysicalMetronomeStyle).isTrue();
+        check(repo.getUsePhysicalMetronomeStyle()).isTrue();
+        check(notified).equals(1);
+
+        // Setting the same value does not re-notify
+        await vm.setUsePhysicalMetronomeStyle(true);
+        check(notified).equals(1);
+
+        await vm.setUsePhysicalMetronomeStyle(false);
+        check(vm.usePhysicalMetronomeStyle).isFalse();
+        check(repo.getUsePhysicalMetronomeStyle()).isFalse();
+        check(notified).equals(2);
+      },
+    );
 
     test('selects sound, syncs to engine, and plays preview when stopped & unmuted', () async {
       final repo = PreferencesRepository(preferences: null);

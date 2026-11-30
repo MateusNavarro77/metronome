@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:metronome/data/repositories/preferences_repository.dart';
 import 'package:metronome/domain/models/app_language.dart';
 import 'package:metronome/domain/models/app_theme_mode.dart';
+import 'package:metronome/domain/models/bpm_slider_position.dart';
 import 'package:metronome/domain/models/metronome_sound.dart';
 import 'package:metronome/domain/models/sound_settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -48,6 +49,14 @@ void main() {
       check(repo.getLanguage()).equals(AppLanguage.system);
       await repo.setLanguage(AppLanguage.portuguese);
       check(repo.getLanguage()).equals(AppLanguage.portuguese);
+
+      check(repo.getBpmSliderPosition()).equals(BpmSliderPosition.right);
+      await repo.setBpmSliderPosition(BpmSliderPosition.left);
+      check(repo.getBpmSliderPosition()).equals(BpmSliderPosition.left);
+
+      check(repo.getUsePhysicalMetronomeStyle()).isFalse();
+      await repo.setUsePhysicalMetronomeStyle(true);
+      check(repo.getUsePhysicalMetronomeStyle()).isTrue();
 
       check(repo.getAccentEnabled()).isTrue();
       await repo.setAccentEnabled(false);
@@ -158,6 +167,46 @@ void main() {
 
         await repo2.setLanguage(AppLanguage.english);
         check(repo2.getLanguage()).equals(AppLanguage.english);
+      },
+    );
+
+    test(
+      'defaults to BpmSliderPosition.right and persists left/right choice',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final repo = PreferencesRepository(preferences: prefs);
+
+        check(repo.getBpmSliderPosition()).equals(BpmSliderPosition.right);
+
+        await repo.setBpmSliderPosition(BpmSliderPosition.left);
+        check(repo.getBpmSliderPosition()).equals(BpmSliderPosition.left);
+
+        final repo2 = PreferencesRepository(preferences: prefs);
+        check(repo2.getBpmSliderPosition()).equals(BpmSliderPosition.left);
+
+        await repo2.setBpmSliderPosition(BpmSliderPosition.right);
+        check(repo2.getBpmSliderPosition()).equals(BpmSliderPosition.right);
+      },
+    );
+
+    test(
+      'defaults to classic style (false) and persists physical metronome style',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final repo = PreferencesRepository(preferences: prefs);
+
+        check(repo.getUsePhysicalMetronomeStyle()).isFalse();
+
+        await repo.setUsePhysicalMetronomeStyle(true);
+        check(repo.getUsePhysicalMetronomeStyle()).isTrue();
+
+        final repo2 = PreferencesRepository(preferences: prefs);
+        check(repo2.getUsePhysicalMetronomeStyle()).isTrue();
+
+        await repo2.setUsePhysicalMetronomeStyle(false);
+        check(repo2.getUsePhysicalMetronomeStyle()).isFalse();
       },
     );
 
