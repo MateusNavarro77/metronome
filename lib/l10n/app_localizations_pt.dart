@@ -476,6 +476,26 @@ class AppLocalizationsPt extends AppLocalizations {
   String get presetNameLabel => 'Nome do preset';
 
   @override
+  String get presetNameOptionalLabel => 'Nome do preset (opcional)';
+
+  @override
+  String presetAutoNameFormat(int bpm, String timeSignature) {
+    return '$bpm BPM · $timeSignature';
+  }
+
+  @override
+  String get closeSheetTooltip => 'Fechar';
+
+  @override
+  String get presetSettingsSummaryLabel => 'Configurações do metrônomo';
+
+  @override
+  String get customizeParametersButton => 'Personalizar';
+
+  @override
+  String get hideParametersButton => 'Ocultar ajustes';
+
+  @override
   String get presetNamePlaceholder => 'ex: Levada de Abertura';
 
   @override
@@ -764,7 +784,7 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get searchPresetsInPickerPlaceholder => 'Buscar presets...';
+  String get searchPresetsInPickerPlaceholder => 'Buscar';
 
   @override
   String get activateSetlistActiveButton => 'Ativa · Reiniciar';

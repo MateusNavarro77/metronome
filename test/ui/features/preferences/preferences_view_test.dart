@@ -14,6 +14,7 @@ import 'package:metronome/domain/models/metronome_sound.dart';
 import 'package:metronome/l10n/app_localizations.dart';
 import 'package:metronome/ui/core/l10n/l10n_extensions.dart';
 import 'package:metronome/ui/core/theme/app_theme.dart';
+import 'package:metronome/ui/core/widgets/metronome_logo.dart';
 import 'package:metronome/ui/features/preferences/view_models/preferences_view_model.dart';
 import 'package:metronome/ui/features/preferences/views/preferences_view.dart';
 import 'package:provider/provider.dart';
@@ -404,6 +405,24 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('About'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: aboutCardFinder,
+          matching: find.byKey(const Key('about_app_logo')),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: aboutCardFinder,
+          matching: find.byType(MetronomeLogo),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: aboutCardFinder, matching: find.text('Metronome')),
+        findsOneWidget,
+      );
       expect(find.text('App version'), findsOneWidget);
       expect(find.text('1.3.0-alpha.2+7'), findsOneWidget);
       expect(find.text('Source code'), findsOneWidget);

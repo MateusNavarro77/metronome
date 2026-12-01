@@ -613,24 +613,26 @@ class _AddPresetPickerSheetState extends State<_AddPresetPickerSheet> {
                   ),
                 )
               else ...[
-                M3ETextField(
+                M3ESearchBar(
                   key: const Key('add_preset_picker_search_field'),
                   controller: _searchController,
-                  variant: M3ETextFieldVariant.outlined,
-                  placeholder: l10n.searchPresetsInPickerPlaceholder,
-                  density: -1,
-                  leading: const Icon(Icons.search_rounded, size: 20),
+                  hintText: l10n.searchPresetsInPickerPlaceholder,
+                  expandOnFocus: false,
+                  margin: 0,
+                  leading: const Icon(Icons.search_rounded),
                   trailing: _query.isNotEmpty
-                      ? M3EIconButton(
-                          variant: M3EIconButtonVariant.standard,
-                          size: M3EIconButtonSize.sm,
-                          tooltip: l10n.clearSearchTooltip,
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() => _query = '');
-                          },
-                          icon: const Icon(Icons.close_rounded, size: 18),
-                        )
+                      ? [
+                          M3EIconButton(
+                            variant: M3EIconButtonVariant.standard,
+                            size: M3EIconButtonSize.sm,
+                            tooltip: l10n.clearSearchTooltip,
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _query = '');
+                            },
+                            icon: const Icon(Icons.close_rounded, size: 18),
+                          ),
+                        ]
                       : null,
                   onChanged: (value) => setState(() => _query = value),
                 ),

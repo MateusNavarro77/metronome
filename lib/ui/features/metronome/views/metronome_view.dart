@@ -51,6 +51,7 @@ class _MetronomeViewState extends State<MetronomeView> {
       initialTimeSignature: widget.viewModel.state.timeSignature,
       initialSubdivision: widget.viewModel.state.subdivision,
       initialAccentEnabled: widget.viewModel.isAccentEnabled,
+      initiallyExpandedParameters: false,
     );
     if (result == null) return;
 

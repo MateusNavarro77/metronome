@@ -872,6 +872,42 @@ abstract class AppLocalizations {
   /// **'Preset name'**
   String get presetNameLabel;
 
+  /// Input label for optional preset name in preset editor sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Preset name (optional)'**
+  String get presetNameOptionalLabel;
+
+  /// Automatic preset name generated when the user leaves the name blank
+  ///
+  /// In en, this message translates to:
+  /// **'{bpm} BPM · {timeSignature}'**
+  String presetAutoNameFormat(int bpm, String timeSignature);
+
+  /// Tooltip for closing a modal bottom sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get closeSheetTooltip;
+
+  /// Label for the compact summary of metronome settings in the preset editor
+  ///
+  /// In en, this message translates to:
+  /// **'Metronome settings'**
+  String get presetSettingsSummaryLabel;
+
+  /// Button label to expand detailed musical parameter editors in the preset sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Customize'**
+  String get customizeParametersButton;
+
+  /// Button label to collapse detailed musical parameter editors in the preset sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Hide options'**
+  String get hideParametersButton;
+
   /// Input placeholder for preset name
   ///
   /// In en, this message translates to:
@@ -1289,7 +1325,7 @@ abstract class AppLocalizations {
   /// Search input placeholder inside the add-preset picker sheet
   ///
   /// In en, this message translates to:
-  /// **'Search presets...'**
+  /// **'Search'**
   String get searchPresetsInPickerPlaceholder;
 
   /// Prominent button label on an already active setlist card

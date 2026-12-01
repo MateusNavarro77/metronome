@@ -11,6 +11,7 @@ import '../../../../domain/models/sound_settings.dart';
 import '../../../core/l10n/l10n_extensions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/metronome_logo.dart';
 import '../view_models/preferences_view_model.dart';
 
 /// Preferences and settings screen using Material 3 Expressive theming
@@ -1079,6 +1080,37 @@ class _AboutSectionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: context.colorScheme.surfaceContainer,
+                  borderRadius: BorderRadius.circular(
+                    context.dimens.radiusDefault,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: const MetronomeLogo(
+                  key: Key('about_app_logo'),
+                  size: 40,
+                ),
+              ),
+              SizedBox(width: context.dimens.spaceSmPlus4),
+              Expanded(
+                child: Text(
+                  l10n.appTitle,
+                  style: context.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: context.dimens.spaceSmPlus4),
+          const Divider(height: 1),
+          SizedBox(height: context.dimens.spaceSmPlus4),
           _AboutInfoRow(
             rowKey: const Key('about_version_row'),
             icon: Icons.tag_rounded,
