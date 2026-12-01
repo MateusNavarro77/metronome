@@ -7,4 +7,6 @@
     <color name="metronome_notif_primary_bg">#8BE08E</color>
     <color name="metronome_notif_primary_icon">#00390F</color>
     <color name="metronome_notif_close_icon">#A7B5A3</color>
+    <color name="metronome_notif_button_ripple">#26E2E8DF</color>
+    <color name="metronome_notif_primary_ripple">#2600390F</color>
 </resources>

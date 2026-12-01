@@ -510,7 +510,7 @@
   "@newPresetButton": {
     "description": "Primary button label to create a new preset"
   },
-  "searchPresetsPlaceholder": "Search presets by name...",
+  "searchPresetsPlaceholder": "Search",
   "@searchPresetsPlaceholder": {
     "description": "Placeholder text in the presets search field"
   },
@@ -676,6 +676,38 @@
   "presetNameLabel": "Preset name",
   "@presetNameLabel": {
     "description": "Input label for preset name"
+  },
+  "presetNameOptionalLabel": "Preset name (optional)",
+  "@presetNameOptionalLabel": {
+    "description": "Input label for optional preset name in preset editor sheet"
+  },
+  "presetAutoNameFormat": "{bpm} BPM · {timeSignature}",
+  "@presetAutoNameFormat": {
+    "description": "Automatic preset name generated when the user leaves the name blank",
+    "placeholders": {
+      "bpm": {
+        "type": "int"
+      },
+      "timeSignature": {
+        "type": "String"
+      }
+    }
+  },
+  "closeSheetTooltip": "Close",
+  "@closeSheetTooltip": {
+    "description": "Tooltip for closing a modal bottom sheet"
+  },
+  "presetSettingsSummaryLabel": "Metronome settings",
+  "@presetSettingsSummaryLabel": {
+    "description": "Label for the compact summary of metronome settings in the preset editor"
+  },
+  "customizeParametersButton": "Customize",
+  "@customizeParametersButton": {
+    "description": "Button label to expand detailed musical parameter editors in the preset sheet"
+  },
+  "hideParametersButton": "Hide options",
+  "@hideParametersButton": {
+    "description": "Button label to collapse detailed musical parameter editors in the preset sheet"
   },
   "presetNamePlaceholder": "e.g. Opening Groove",
   "@presetNamePlaceholder": {
@@ -1097,7 +1129,7 @@
       }
     }
   },
-  "searchPresetsInPickerPlaceholder": "Search presets...",
+  "searchPresetsInPickerPlaceholder": "Search",
   "@searchPresetsInPickerPlaceholder": {
     "description": "Search input placeholder inside the add-preset picker sheet"
   },

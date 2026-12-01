@@ -208,19 +208,23 @@ class _SwipeBackdrop extends StatelessWidget {
       color: bgColor,
       alignment: alignment,
       padding: EdgeInsets.symmetric(horizontal: context.dimens.spaceLg),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: isStart
-            ? [
-                iconWidget,
-                SizedBox(width: context.dimens.spaceSmPlus2),
-                labelWidget,
-              ]
-            : [
-                labelWidget,
-                SizedBox(width: context.dimens.spaceSmPlus2),
-                iconWidget,
-              ],
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: alignment,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: isStart
+              ? [
+                  iconWidget,
+                  SizedBox(width: context.dimens.spaceSmPlus2),
+                  labelWidget,
+                ]
+              : [
+                  labelWidget,
+                  SizedBox(width: context.dimens.spaceSmPlus2),
+                  iconWidget,
+                ],
+        ),
       ),
     );
   }

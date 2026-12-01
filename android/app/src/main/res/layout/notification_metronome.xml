@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
-    android:minHeight="52dp"
+    android:minHeight="48dp"
     android:orientation="horizontal"
     android:paddingTop="4dp"
     android:paddingBottom="4dp">
@@ -48,29 +48,9 @@
         android:orientation="horizontal">
 
         <ImageButton
-            android:id="@+id/notif_btn_minus"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="@drawable/bg_notif_stepper"
-            android:contentDescription="-1 BPM"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_notification_minus" />
-
-        <ImageButton
-            android:id="@+id/notif_btn_plus"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="6dp"
-            android:background="@drawable/bg_notif_stepper"
-            android:contentDescription="+1 BPM"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_notification_plus" />
-
-        <ImageButton
             android:id="@+id/notif_btn_play_pause"
-            android:layout_width="48dp"
+            android:layout_width="64dp"
             android:layout_height="40dp"
-            android:layout_marginStart="8dp"
             android:background="@drawable/bg_notif_play_pause"
             android:contentDescription="Play / Pause"
             android:scaleType="centerInside"
@@ -78,11 +58,15 @@
 
         <ImageButton
             android:id="@+id/notif_btn_close"
-            android:layout_width="36dp"
+            android:layout_width="40dp"
             android:layout_height="40dp"
             android:layout_marginStart="4dp"
             android:background="@android:color/transparent"
             android:contentDescription="Close"
+            android:paddingStart="18dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="4dp"
+            android:paddingBottom="10dp"
             android:scaleType="centerInside"
             android:src="@drawable/ic_notification_close" />
     </LinearLayout>

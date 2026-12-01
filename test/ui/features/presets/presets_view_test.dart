@@ -69,7 +69,7 @@ void main() {
     }
 
     testWidgets(
-      'creates a preset via editor sheet with validation, note, and favorite toggle',
+      'creates a preset via editor sheet with name, note, and favorite toggle',
       (WidgetTester tester) async {
         await tester.pumpWidget(buildTestApp());
         await tester.pumpAndSettle();
@@ -79,14 +79,6 @@ void main() {
         await tester.tap(find.byKey(const Key('create_preset_button')));
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('preset_editor_sheet')), findsOneWidget);
-
-        // Saving with blank name shows validation error (UI-07)
-        await tester.ensureVisible(
-          find.byKey(const Key('preset_editor_save_button')),
-        );
-        await tester.tap(find.byKey(const Key('preset_editor_save_button')));
-        await tester.pumpAndSettle();
-        expect(find.text('Enter a preset name to save.'), findsOneWidget);
 
         // Fill name, note, favorite, BPM, time signature, subdivision
         await tester.ensureVisible(find.byKey(const Key('preset_name_input')));
@@ -445,6 +437,182 @@ void main() {
 
         expect(find.text('Alpha Rock (Cópia)'), findsOneWidget);
         expect(libraryRepo.getPresetById(untitled.id)?.name, '');
+      },
+    );
+
+    testWidgets(
+      'plays favorite star animation before smoothly reordering preset to top and cancels on quick double-tap',
+      (WidgetTester tester) async {
+        final alpha = await libraryRepo.createPreset(
+          name: 'Alpha Rock',
+          bpm: const Bpm(120),
+          timeSignature: TimeSignature.fourFour,
+          subdivision: Subdivision.none,
+          isAccentEnabled: true,
+        );
+        final beta = await libraryRepo.createPreset(
+          name: 'Beta Jazz',
+          bpm: const Bpm(140),
+          timeSignature: TimeSignature.threeFour,
+          subdivision: Subdivision.eighth,
+          isAccentEnabled: true,
+        );
+
+        await tester.pumpWidget(buildTestApp());
+        await tester.pumpAndSettle();
+
+        // Initially Alpha is above Beta.
+        check(
+          tester.getTopLeft(find.byKey(Key('preset_card_${alpha.id}'))).dy <
+              tester.getTopLeft(find.byKey(Key('preset_card_${beta.id}'))).dy,
+        ).isTrue();
+
+        // Tap Beta's star button: star updates immediately while card stays
+        // in place during the 280ms star bounce animation.
+        await tester.tap(find.byKey(Key('preset_favorite_button_${beta.id}')));
+        await tester.pump(const Duration(milliseconds: 120));
+
+        expect(
+          find.descendant(
+            of: find.byKey(Key('preset_favorite_button_${beta.id}')),
+            matching: find.byIcon(Icons.star_rounded),
+          ),
+          findsOneWidget,
+        );
+        check(
+          tester.getTopLeft(find.byKey(Key('preset_card_${alpha.id}'))).dy <
+              tester.getTopLeft(find.byKey(Key('preset_card_${beta.id}'))).dy,
+        ).isTrue();
+        check(libraryRepo.getPresetById(beta.id)?.isFavorite).equals(false);
+
+        // Quick double-tap before 280ms reverts star and cancels reorder.
+        await tester.tap(find.byKey(Key('preset_favorite_button_${beta.id}')));
+        await tester.pumpAndSettle();
+        check(libraryRepo.getPresetById(beta.id)?.isFavorite).equals(false);
+        check(
+          tester.getTopLeft(find.byKey(Key('preset_card_${alpha.id}'))).dy <
+              tester.getTopLeft(find.byKey(Key('preset_card_${beta.id}'))).dy,
+        ).isTrue();
+
+        // Tap once and settle -> Beta moves smoothly to the top.
+        await tester.tap(find.byKey(Key('preset_favorite_button_${beta.id}')));
+        await tester.pumpAndSettle();
+        check(libraryRepo.getPresetById(beta.id)?.isFavorite).equals(true);
+        check(
+          tester.getTopLeft(find.byKey(Key('preset_card_${beta.id}'))).dy <
+              tester.getTopLeft(find.byKey(Key('preset_card_${alpha.id}'))).dy,
+        ).isTrue();
+
+        // In Favorites-only filter, unfavoriting plays star animation first,
+        // then smoothly removes the card.
+        await tester.tap(
+          find.byKey(const Key('presets_filter_favorites_chip')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(Key('preset_favorite_button_${beta.id}')));
+        await tester.pump(const Duration(milliseconds: 120));
+        expect(find.byKey(Key('preset_card_${beta.id}')), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(Key('preset_favorite_button_${beta.id}')),
+            matching: find.byIcon(Icons.star_outline_rounded),
+          ),
+          findsOneWidget,
+        );
+
+        await tester.pumpAndSettle();
+        expect(find.byKey(Key('preset_card_${beta.id}')), findsNothing);
+        expect(find.text('No favorite presets yet'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'animates list reorganization when filtering and clearing search query',
+      (WidgetTester tester) async {
+        final alpha = await libraryRepo.createPreset(
+          name: 'Alpha Rock',
+          bpm: const Bpm(120),
+          timeSignature: TimeSignature.fourFour,
+          subdivision: Subdivision.none,
+          isAccentEnabled: true,
+        );
+        final beta = await libraryRepo.createPreset(
+          name: 'Beta Jazz',
+          bpm: const Bpm(140),
+          timeSignature: TimeSignature.threeFour,
+          subdivision: Subdivision.eighth,
+          isAccentEnabled: true,
+        );
+
+        await tester.pumpWidget(buildTestApp());
+        await tester.pumpAndSettle();
+
+        // Search for 'alpha': Beta animates out over 260ms instead of snapping.
+        await tester.enterText(
+          find.byKey(const Key('presets_search_field')),
+          'alpha',
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.text('Beta Jazz'), findsOneWidget);
+        expect(find.byKey(Key('preset_card_${beta.id}')), findsNothing);
+
+        await tester.pumpAndSettle();
+        expect(find.text('Beta Jazz'), findsNothing);
+        expect(find.byKey(Key('preset_card_${alpha.id}')), findsOneWidget);
+
+        // Clear search: Beta animates back in.
+        await tester.tap(find.byKey(const Key('presets_search_clear_button')));
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.byKey(Key('preset_card_${beta.id}')), findsOneWidget);
+
+        await tester.pumpAndSettle();
+        expect(find.byKey(Key('preset_card_${alpha.id}')), findsOneWidget);
+        expect(find.byKey(Key('preset_card_${beta.id}')), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'swipe-to-delete removes preset immediately after dismiss without reappearing',
+      (WidgetTester tester) async {
+        final alpha = await libraryRepo.createPreset(
+          name: 'Alpha Rock',
+          bpm: const Bpm(120),
+          timeSignature: TimeSignature.fourFour,
+          subdivision: Subdivision.none,
+          isAccentEnabled: true,
+        );
+        final beta = await libraryRepo.createPreset(
+          name: 'Beta Jazz',
+          bpm: const Bpm(140),
+          timeSignature: TimeSignature.threeFour,
+          subdivision: Subdivision.eighth,
+          isAccentEnabled: true,
+        );
+
+        await tester.pumpWidget(buildTestApp());
+        await tester.pumpAndSettle();
+
+        // Swipe Beta left to dismiss.
+        await tester.drag(
+          find.byKey(Key('preset_card_${beta.id}')),
+          const Offset(-360, 0),
+        );
+        // Pump past Dismissible movementDuration (220ms) + resizeDuration (200ms).
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 230));
+        await tester.pump(const Duration(milliseconds: 230));
+
+        // Immediately after Dismissible completes, Beta must NOT reappear as a
+        // second removing card in the list (check multiple frames).
+        expect(find.text('Beta Jazz'), findsNothing);
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.text('Beta Jazz'), findsNothing);
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.text('Beta Jazz'), findsNothing);
+
+        await tester.pumpAndSettle();
+        expect(find.byKey(Key('preset_card_${alpha.id}')), findsOneWidget);
+        expect(find.text('Beta Jazz'), findsNothing);
       },
     );
   });

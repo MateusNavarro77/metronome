@@ -57,7 +57,7 @@ class MainActivity : AudioServiceActivity() {
                         putExtra(MetronomeNotificationService.EXTRA_BPM, bpm)
                         putExtra(MetronomeNotificationService.EXTRA_IS_PLAYING, isPlaying)
                     }
-                    if (isPlaying) {
+                    if (isPlaying && !MetronomeNotificationService.isRunningInForeground) {
                         ContextCompat.startForegroundService(this, intent)
                     } else {
                         startService(intent)

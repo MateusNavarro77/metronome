@@ -19,6 +19,12 @@ class MetronomeNotificationService : Service() {
     private var currentBpm: Int = 120
     private var currentIsPlaying: Boolean = false
     private var isInForeground: Boolean = false
+        set(value) {
+            field = value
+            isRunningInForeground = value
+        }
+    private var hasRendered: Boolean = false
+    private var pendingBpmSyncs: Int = 0
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -27,24 +33,59 @@ class MetronomeNotificationService : Service() {
         ensureNotificationChannel()
     }
 
+    override fun onDestroy() {
+        isInForeground = false
+        hasRendered = false
+        pendingBpmSyncs = 0
+        super.onDestroy()
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_UPDATE -> {
-                currentBpm = intent.getIntExtra(EXTRA_BPM, currentBpm)
-                currentIsPlaying = intent.getBooleanExtra(EXTRA_IS_PLAYING, currentIsPlaying)
-                renderNotification()
+                val newBpm = intent.getIntExtra(EXTRA_BPM, currentBpm).coerceIn(MIN_BPM, MAX_BPM)
+                val newIsPlaying = intent.getBooleanExtra(EXTRA_IS_PLAYING, currentIsPlaying)
+                if (pendingBpmSyncs > 0) {
+                    pendingBpmSyncs -= 1
+                }
+                val resolvedBpm = if (pendingBpmSyncs > 0) currentBpm else newBpm
+                val changed = !hasRendered || resolvedBpm != currentBpm || newIsPlaying != currentIsPlaying
+                currentBpm = resolvedBpm
+                currentIsPlaying = newIsPlaying
+                if (changed) {
+                    renderNotification()
+                }
             }
 
             ACTION_DECREASE_BPM -> {
+                val nextBpm = (currentBpm - 1).coerceIn(MIN_BPM, MAX_BPM)
+                if (nextBpm != currentBpm) {
+                    currentBpm = nextBpm
+                    if (actionListener != null) {
+                        pendingBpmSyncs += 1
+                    }
+                    renderNotification()
+                }
                 actionListener?.invoke("decreaseBpm")
             }
 
             ACTION_INCREASE_BPM -> {
+                val nextBpm = (currentBpm + 1).coerceIn(MIN_BPM, MAX_BPM)
+                if (nextBpm != currentBpm) {
+                    currentBpm = nextBpm
+                    if (actionListener != null) {
+                        pendingBpmSyncs += 1
+                    }
+                    renderNotification()
+                }
                 actionListener?.invoke("increaseBpm")
             }
 
             ACTION_TOGGLE_PLAY_PAUSE -> {
-                actionListener?.invoke(if (currentIsPlaying) "pause" else "play")
+                val command = if (currentIsPlaying) "pause" else "play"
+                currentIsPlaying = !currentIsPlaying
+                renderNotification()
+                actionListener?.invoke(command)
             }
 
             ACTION_CLOSE_APP -> {
@@ -57,6 +98,8 @@ class MetronomeNotificationService : Service() {
             ACTION_SWIPED_DISMISS -> {
                 currentIsPlaying = false
                 isInForeground = false
+                hasRendered = false
+                pendingBpmSyncs = 0
                 actionListener?.invoke("stop")
                 stopSelf()
             }
@@ -78,26 +121,33 @@ class MetronomeNotificationService : Service() {
 
     private fun renderNotification() {
         val notification = buildNotification(currentBpm, currentIsPlaying)
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (currentIsPlaying) {
-            val foregroundType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+            if (!isInForeground) {
+                val foregroundType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                } else {
+                    0
+                }
+                ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, foregroundType)
+                isInForeground = true
             } else {
-                0
+                manager.notify(NOTIFICATION_ID, notification)
             }
-            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, foregroundType)
-            isInForeground = true
         } else {
             if (isInForeground) {
                 ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_DETACH)
                 isInForeground = false
             }
-            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.notify(NOTIFICATION_ID, notification)
         }
+        hasRendered = true
     }
 
     private fun stopAndRemoveNotification() {
         isInForeground = false
+        hasRendered = false
+        pendingBpmSyncs = 0
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.cancel(NOTIFICATION_ID)
@@ -105,29 +155,34 @@ class MetronomeNotificationService : Service() {
     }
 
     private fun buildNotification(bpm: Int, isPlaying: Boolean): Notification {
-        val remoteViews = RemoteViews(packageName, R.layout.notification_metronome).apply {
+        val playPauseIcon =
+            if (isPlaying) R.drawable.ic_notification_pause else R.drawable.ic_notification_play
+        val playPausePendingIntent =
+            serviceActionPendingIntent(ACTION_TOGGLE_PLAY_PAUSE, REQUEST_PLAY_PAUSE)
+        val closePendingIntent = serviceActionPendingIntent(ACTION_CLOSE_APP, REQUEST_CLOSE)
+
+        val collapsedViews = RemoteViews(packageName, R.layout.notification_metronome).apply {
             setTextViewText(R.id.notif_bpm_value, bpm.toString())
-            setImageViewResource(
-                R.id.notif_btn_play_pause,
-                if (isPlaying) R.drawable.ic_notification_pause else R.drawable.ic_notification_play,
-            )
-            setOnClickPendingIntent(
-                R.id.notif_btn_minus,
-                serviceActionPendingIntent(ACTION_DECREASE_BPM, REQUEST_MINUS),
-            )
-            setOnClickPendingIntent(
-                R.id.notif_btn_plus,
-                serviceActionPendingIntent(ACTION_INCREASE_BPM, REQUEST_PLUS),
-            )
-            setOnClickPendingIntent(
-                R.id.notif_btn_play_pause,
-                serviceActionPendingIntent(ACTION_TOGGLE_PLAY_PAUSE, REQUEST_PLAY_PAUSE),
-            )
-            setOnClickPendingIntent(
-                R.id.notif_btn_close,
-                serviceActionPendingIntent(ACTION_CLOSE_APP, REQUEST_CLOSE),
-            )
+            setImageViewResource(R.id.notif_btn_play_pause, playPauseIcon)
+            setOnClickPendingIntent(R.id.notif_btn_play_pause, playPausePendingIntent)
+            setOnClickPendingIntent(R.id.notif_btn_close, closePendingIntent)
         }
+
+        val expandedViews =
+            RemoteViews(packageName, R.layout.notification_metronome_expanded).apply {
+                setTextViewText(R.id.notif_bpm_value, bpm.toString())
+                setImageViewResource(R.id.notif_btn_play_pause, playPauseIcon)
+                setOnClickPendingIntent(
+                    R.id.notif_btn_minus,
+                    serviceActionPendingIntent(ACTION_DECREASE_BPM, REQUEST_MINUS),
+                )
+                setOnClickPendingIntent(
+                    R.id.notif_btn_plus,
+                    serviceActionPendingIntent(ACTION_INCREASE_BPM, REQUEST_PLUS),
+                )
+                setOnClickPendingIntent(R.id.notif_btn_play_pause, playPausePendingIntent)
+                setOnClickPendingIntent(R.id.notif_btn_close, closePendingIntent)
+            }
 
         val launchIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -142,8 +197,8 @@ class MetronomeNotificationService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_metronome)
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
-            .setCustomContentView(remoteViews)
-            .setCustomBigContentView(remoteViews)
+            .setCustomContentView(collapsedViews)
+            .setCustomBigContentView(expandedViews)
             .setContentIntent(contentPendingIntent)
             .setDeleteIntent(serviceActionPendingIntent(ACTION_SWIPED_DISMISS, REQUEST_SWIPE))
             .setOngoing(isPlaying)
@@ -205,6 +260,12 @@ class MetronomeNotificationService : Service() {
         private const val REQUEST_PLAY_PAUSE = 103
         private const val REQUEST_CLOSE = 104
         private const val REQUEST_SWIPE = 105
+
+        private const val MIN_BPM = 30
+        private const val MAX_BPM = 300
+
+        @Volatile
+        var isRunningInForeground: Boolean = false
 
         @Volatile
         var actionListener: ((String) -> Unit)? = null

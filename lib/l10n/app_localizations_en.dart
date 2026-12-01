@@ -366,7 +366,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newPresetButton => 'New Preset';
 
   @override
-  String get searchPresetsPlaceholder => 'Search presets by name...';
+  String get searchPresetsPlaceholder => 'Search';
 
   @override
   String get clearSearchTooltip => 'Clear search';
@@ -472,6 +472,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get presetNameLabel => 'Preset name';
+
+  @override
+  String get presetNameOptionalLabel => 'Preset name (optional)';
+
+  @override
+  String presetAutoNameFormat(int bpm, String timeSignature) {
+    return '$bpm BPM · $timeSignature';
+  }
+
+  @override
+  String get closeSheetTooltip => 'Close';
+
+  @override
+  String get presetSettingsSummaryLabel => 'Metronome settings';
+
+  @override
+  String get customizeParametersButton => 'Customize';
+
+  @override
+  String get hideParametersButton => 'Hide options';
 
   @override
   String get presetNamePlaceholder => 'e.g. Opening Groove';
@@ -761,7 +781,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get searchPresetsInPickerPlaceholder => 'Search presets...';
+  String get searchPresetsInPickerPlaceholder => 'Search';
 
   @override
   String get activateSetlistActiveButton => 'Active · Restart';

@@ -16,6 +16,9 @@ class AnimatedFavoriteButton extends StatefulWidget {
     required this.onPressed,
   });
 
+  /// Duration of the star scale-bounce animation.
+  static const Duration animationDuration = Duration(milliseconds: 280);
+
   final Key? buttonKey;
   final bool isFavorite;
   final String tooltip;
@@ -35,7 +38,7 @@ class _AnimatedFavoriteButtonState extends State<AnimatedFavoriteButton>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 280),
+      duration: AnimatedFavoriteButton.animationDuration,
     );
     _scale = TweenSequence<double>([
       TweenSequenceItem(
