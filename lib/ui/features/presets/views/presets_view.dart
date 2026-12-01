@@ -354,19 +354,16 @@ class _PresetsViewBodyState extends State<_PresetsViewBody> {
                 ),
 
                 // Search bar (FR-PRE-05)
-                Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: context.dimens.spaceMd,
-                  ),
-                  child: M3ETextField(
-                    key: const Key('presets_search_field'),
-                    controller: _searchController,
-                    variant: M3ETextFieldVariant.outlined,
-                    placeholder: l10n.searchPresetsPlaceholder,
-                    density: -1,
-                    leading: const Icon(Icons.search_rounded, size: 20),
-                    trailing: vm.searchQuery.isNotEmpty
-                        ? M3EIconButton(
+                M3ESearchBar(
+                  key: const Key('presets_search_field'),
+                  controller: _searchController,
+                  hintText: l10n.searchPresetsPlaceholder,
+                  margin: context.dimens.spaceMd,
+                  focusedMargin: context.dimens.spaceSm,
+                  leading: const Icon(Icons.search_rounded),
+                  trailing: vm.searchQuery.isNotEmpty
+                      ? [
+                          M3EIconButton(
                             key: const Key('presets_search_clear_button'),
                             variant: M3EIconButtonVariant.standard,
                             size: M3EIconButtonSize.sm,
@@ -376,10 +373,10 @@ class _PresetsViewBodyState extends State<_PresetsViewBody> {
                               vm.setSearchQuery('');
                             },
                             icon: const Icon(Icons.close_rounded, size: 18),
-                          )
-                        : null,
-                    onChanged: vm.setSearchQuery,
-                  ),
+                          ),
+                        ]
+                      : null,
+                  onChanged: vm.setSearchQuery,
                 ),
 
                 // Quick filter chips (All / Favorites)

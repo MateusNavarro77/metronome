@@ -510,7 +510,7 @@
   "@newPresetButton": {
     "description": "Primary button label to create a new preset"
   },
-  "searchPresetsPlaceholder": "Search presets by name...",
+  "searchPresetsPlaceholder": "Search",
   "@searchPresetsPlaceholder": {
     "description": "Placeholder text in the presets search field"
   },

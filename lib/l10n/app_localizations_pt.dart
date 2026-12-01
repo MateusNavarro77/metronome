@@ -368,7 +368,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get newPresetButton => 'Novo Preset';
 
   @override
-  String get searchPresetsPlaceholder => 'Buscar presets por nome...';
+  String get searchPresetsPlaceholder => 'Buscar';
 
   @override
   String get clearSearchTooltip => 'Limpar busca';

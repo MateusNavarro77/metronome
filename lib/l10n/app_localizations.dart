@@ -719,7 +719,7 @@ abstract class AppLocalizations {
   /// Placeholder text in the presets search field
   ///
   /// In en, this message translates to:
-  /// **'Search presets by name...'**
+  /// **'Search'**
   String get searchPresetsPlaceholder;
 
   /// Tooltip for clearing the preset search field

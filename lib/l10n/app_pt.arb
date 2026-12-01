@@ -119,7 +119,7 @@
 
   "presetsHeader": "Presets",
   "newPresetButton": "Novo Preset",
-  "searchPresetsPlaceholder": "Buscar presets por nome...",
+  "searchPresetsPlaceholder": "Buscar",
   "clearSearchTooltip": "Limpar busca",
   "presetCardSemantics": "{name}, {bpm} BPM, {timeSignature}",
   "unfavoritePresetTooltip": "Remover {name} dos favoritos",
