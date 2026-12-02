@@ -357,19 +357,6 @@ Future<Uint8List> _renderFeatureGraphicPng({
         Paint()..color = brandColors.backgroundColor!,
       );
 
-      // Decorative M3E tonal circles.
-      canvas.drawCircle(
-        const Offset(945, 90),
-        205,
-        Paint()..color = colorScheme.primaryContainer.withValues(alpha: 0.68),
-      );
-      canvas.drawCircle(
-        const Offset(68, 472),
-        145,
-        Paint()
-          ..color = colorScheme.surfaceContainerHigh.withValues(alpha: 0.8),
-      );
-
       // Left squircle icon card.
       const cardRect = Rect.fromLTWH(72, 142, 216, 216);
       const cardRadius = ui.Radius.circular(46);

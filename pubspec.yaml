@@ -38,6 +38,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   checks: ^0.3.2
   sqflite_common_ffi: ^2.4.0+2
+  device_frame: ^1.4.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
