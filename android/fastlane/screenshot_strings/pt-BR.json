@@ -1,0 +1,18 @@
+{
+  "01_metronome": {
+    "title": "Precisão sem distrações",
+    "subtitle": "30 a 300 BPM, Tap Tempo e zero anúncios"
+  },
+  "02_presets": {
+    "title": "Seus andamentos salvos",
+    "subtitle": "Compassos, subdivisões e notas em um toque"
+  },
+  "03_setlists": {
+    "title": "Pronto para o palco",
+    "subtitle": "Setlists ordenadas e modo escuro confortável"
+  },
+  "04_preferences": {
+    "title": "Do seu jeito",
+    "subtitle": "4 timbres, mixer independente e temas"
+  }
+}

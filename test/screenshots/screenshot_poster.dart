@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:device_frame/device_frame.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,72 +12,79 @@ import 'package:metronome/domain/models/subdivision.dart';
 import 'package:metronome/domain/models/time_signature.dart';
 import 'package:metronome/ui/core/theme/app_theme.dart';
 
+/// Localized poster headline and subtitle for a single screenshot slide.
+typedef ScreenshotSlideCopy = ({String title, String subtitle});
+
 /// Metadata describing a single Play Store screenshot slide.
 class ScreenshotSlideSpec {
-  const ScreenshotSlideSpec({
-    required this.fileName,
-    required this.themeMode,
-    required this.titleEn,
-    required this.subtitleEn,
-    required this.titlePt,
-    required this.subtitlePt,
-  });
+  const ScreenshotSlideSpec({required this.key, required this.themeMode});
 
-  final String fileName;
+  final String key;
   final AppThemeMode themeMode;
-  final String titleEn;
-  final String subtitleEn;
-  final String titlePt;
-  final String subtitlePt;
 
+  String get fileName => '$key.png';
   bool get isDark => themeMode == AppThemeMode.dark;
-
-  String titleFor(AppLanguage language) => switch (language) {
-    AppLanguage.portuguese => titlePt,
-    AppLanguage.english || AppLanguage.system => titleEn,
-  };
-
-  String subtitleFor(AppLanguage language) => switch (language) {
-    AppLanguage.portuguese => subtitlePt,
-    AppLanguage.english || AppLanguage.system => subtitleEn,
-  };
 }
 
 /// Ordered list of Play Store screenshots generated for every profile/locale.
 const List<ScreenshotSlideSpec> playStoreScreenshotSlides = [
-  ScreenshotSlideSpec(
-    fileName: '01_metronome.png',
-    themeMode: AppThemeMode.light,
-    titleEn: 'Precision without distractions',
-    subtitleEn: '30–300 BPM, Tap Tempo, and zero ads',
-    titlePt: 'Precisão sem distrações',
-    subtitlePt: '30 a 300 BPM, Tap Tempo e zero anúncios',
-  ),
-  ScreenshotSlideSpec(
-    fileName: '02_presets.png',
-    themeMode: AppThemeMode.light,
-    titleEn: 'Your tempos, ready to play',
-    subtitleEn: 'Meters, subdivisions, and notes in one tap',
-    titlePt: 'Seus andamentos salvos',
-    subtitlePt: 'Compassos, subdivisões e notas em um toque',
-  ),
-  ScreenshotSlideSpec(
-    fileName: '03_setlists.png',
-    themeMode: AppThemeMode.dark,
-    titleEn: 'Built for live performance',
-    subtitleEn: 'Ordered setlists and comfortable dark mode',
-    titlePt: 'Pronto para o palco',
-    subtitlePt: 'Setlists ordenadas e modo escuro confortável',
-  ),
-  ScreenshotSlideSpec(
-    fileName: '04_preferences.png',
-    themeMode: AppThemeMode.dark,
-    titleEn: 'Tailored to your practice',
-    subtitleEn: '4 sound kits, independent mixer, and themes',
-    titlePt: 'Do seu jeito',
-    subtitlePt: '4 timbres, mixer independente e temas',
-  ),
+  ScreenshotSlideSpec(key: '01_metronome', themeMode: AppThemeMode.light),
+  ScreenshotSlideSpec(key: '02_presets', themeMode: AppThemeMode.light),
+  ScreenshotSlideSpec(key: '03_setlists', themeMode: AppThemeMode.dark),
+  ScreenshotSlideSpec(key: '04_preferences', themeMode: AppThemeMode.dark),
 ];
+
+/// Loads and validates localized poster strings from
+/// `android/fastlane/screenshot_strings/<storeLocale>.json`.
+Map<String, ScreenshotSlideCopy> loadScreenshotStrings(String storeLocale) {
+  final file = _resolveStringsFile(storeLocale);
+  final rawJson = jsonDecode(file.readAsStringSync());
+  if (rawJson is! Map<String, Object?>) {
+    throw FormatException(
+      'Expected JSON object in ${file.path}, got ${rawJson.runtimeType}.',
+    );
+  }
+
+  final result = <String, ScreenshotSlideCopy>{};
+  for (final slide in playStoreScreenshotSlides) {
+    final entry = rawJson[slide.key];
+    if (entry is! Map<String, Object?>) {
+      throw FormatException(
+        'Missing or invalid "${slide.key}" object in ${file.path}.',
+      );
+    }
+
+    final title = entry['title'];
+    final subtitle = entry['subtitle'];
+    if (title is! String || title.trim().isEmpty) {
+      throw FormatException(
+        'Missing or empty "title" for "${slide.key}" in ${file.path}.',
+      );
+    }
+    if (subtitle is! String || subtitle.trim().isEmpty) {
+      throw FormatException(
+        'Missing or empty "subtitle" for "${slide.key}" in ${file.path}.',
+      );
+    }
+
+    result[slide.key] = (title: title, subtitle: subtitle);
+  }
+
+  return Map<String, ScreenshotSlideCopy>.unmodifiable(result);
+}
+
+File _resolveStringsFile(String storeLocale) {
+  final relativePath = 'android/fastlane/screenshot_strings/$storeLocale.json';
+  final candidates = [File(relativePath), File('../../$relativePath')];
+  for (final candidate in candidates) {
+    if (candidate.existsSync()) {
+      return candidate;
+    }
+  }
+  throw StateError(
+    'Could not find $relativePath from ${Directory.current.path}.',
+  );
+}
 
 /// Populates an in-memory [PresetLibraryRepository] with realistic localized
 /// presets and setlists so Play Store screenshots showcase populated views.
@@ -158,14 +168,14 @@ class PlayStoreScreenshotPoster extends StatelessWidget {
   const PlayStoreScreenshotPoster({
     super.key,
     required this.slide,
-    required this.language,
+    required this.copy,
     required this.device,
     required this.orientation,
     required this.child,
   });
 
   final ScreenshotSlideSpec slide;
-  final AppLanguage language;
+  final ScreenshotSlideCopy copy;
   final DeviceInfo device;
   final Orientation orientation;
   final Widget child;
@@ -178,8 +188,8 @@ class PlayStoreScreenshotPoster extends StatelessWidget {
 
     final posterSize = MediaQuery.sizeOf(context);
     final isLandscapePoster = posterSize.width > posterSize.height;
-    final title = slide.titleFor(language);
-    final subtitle = slide.subtitleFor(language);
+    final title = copy.title;
+    final subtitle = copy.subtitle;
 
     return Directionality(
       textDirection: TextDirection.ltr,

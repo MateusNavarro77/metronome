@@ -229,6 +229,7 @@ Future<void> _captureScreenshotsForLocaleAndProfile(
   final preferences = await SharedPreferences.getInstance();
   final simulatedEngine = SimulatedMetronomeEngine();
   final seededLibrary = await createSeededScreenshotLibrary(language);
+  final localizedStrings = loadScreenshotStrings(storeLocale);
   final slideNotifier = ValueNotifier<int>(0);
 
   final initialTarget = profile.targetForSlide(0);
@@ -254,10 +255,11 @@ Future<void> _captureScreenshotsForLocaleAndProfile(
     ValueListenableBuilder<int>(
       valueListenable: slideNotifier,
       builder: (context, slideIndex, child) {
+        final slide = playStoreScreenshotSlides[slideIndex];
         final target = profile.targetForSlide(slideIndex);
         return PlayStoreScreenshotPoster(
-          slide: playStoreScreenshotSlides[slideIndex],
-          language: language,
+          slide: slide,
+          copy: localizedStrings[slide.key]!,
           device: target.device,
           orientation: target.orientation,
           child: child!,
