@@ -17,6 +17,7 @@ import 'package:metronome/ui/features/preferences/view_models/preferences_view_m
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'foldable_device_frames.dart';
 import 'screenshot_poster.dart';
 
 Directory? _findMaterialFontsDir() {
@@ -97,35 +98,90 @@ Future<void> _loadTestFonts() async {
   }
 }
 
-typedef _ScreenshotDeviceProfile = ({
-  String folder,
+typedef _SlideCaptureTarget = ({
   Size physicalSize,
   double devicePixelRatio,
   DeviceInfo device,
   Orientation orientation,
 });
 
+typedef _ScreenshotDeviceProfile = ({
+  String folder,
+  _SlideCaptureTarget Function(int slideIndex) targetForSlide,
+});
+
+_SlideCaptureTarget _fixedTarget({
+  required Size physicalSize,
+  required double devicePixelRatio,
+  required DeviceInfo device,
+  required Orientation orientation,
+}) => (
+  physicalSize: physicalSize,
+  devicePixelRatio: devicePixelRatio,
+  device: device,
+  orientation: orientation,
+);
+
 final _deviceProfiles = <_ScreenshotDeviceProfile>[
   (
     folder: 'phoneScreenshots',
-    physicalSize: const Size(1080, 1920),
-    devicePixelRatio: 2.0,
-    device: Devices.android.googlePixel9,
-    orientation: Orientation.portrait,
+    targetForSlide: (_) => _fixedTarget(
+      physicalSize: const Size(1080, 1920),
+      devicePixelRatio: 2.0,
+      device: Devices.android.googlePixel9,
+      orientation: Orientation.portrait,
+    ),
   ),
   (
     folder: 'sevenInchScreenshots',
-    physicalSize: const Size(1200, 1920),
-    devicePixelRatio: 2.0,
-    device: Devices.android.smallTablet,
-    orientation: Orientation.portrait,
+    targetForSlide: (_) => _fixedTarget(
+      physicalSize: const Size(1200, 1920),
+      devicePixelRatio: 2.0,
+      device: Devices.android.smallTablet,
+      orientation: Orientation.portrait,
+    ),
   ),
   (
     folder: 'tenInchScreenshots',
-    physicalSize: const Size(2560, 1600),
-    devicePixelRatio: 2.0,
-    device: Devices.android.smallTablet,
-    orientation: Orientation.landscape,
+    targetForSlide: (_) => _fixedTarget(
+      physicalSize: const Size(2560, 1600),
+      devicePixelRatio: 2.0,
+      device: Devices.android.smallTablet,
+      orientation: Orientation.landscape,
+    ),
+  ),
+  (
+    folder: 'foldableScreenshots',
+    targetForSlide: (slideIndex) => switch (slideIndex) {
+      // 01 Metronome: 1:1 unfolded inner display (light)
+      0 => _fixedTarget(
+        physicalSize: const Size(1440, 1440),
+        devicePixelRatio: 2.0,
+        device: FoldableDevices.unfoldedSquare,
+        orientation: Orientation.portrait,
+      ),
+      // 02 Presets: 4:3 unfolded wide inner display (light)
+      1 => _fixedTarget(
+        physicalSize: const Size(1920, 1440),
+        devicePixelRatio: 2.0,
+        device: FoldableDevices.unfoldedWide,
+        orientation: Orientation.portrait,
+      ),
+      // 03 Setlists: 1:1 unfolded inner display (dark)
+      2 => _fixedTarget(
+        physicalSize: const Size(1440, 1440),
+        devicePixelRatio: 2.0,
+        device: FoldableDevices.unfoldedSquare,
+        orientation: Orientation.portrait,
+      ),
+      // 04 Preferences: 10:16 folded outer cover screen (dark)
+      _ => _fixedTarget(
+        physicalSize: const Size(1200, 1920),
+        devicePixelRatio: 2.0,
+        device: FoldableDevices.foldedCover,
+        orientation: Orientation.portrait,
+      ),
+    },
   ),
 ];
 
@@ -175,8 +231,9 @@ Future<void> _captureScreenshotsForLocaleAndProfile(
   final seededLibrary = await createSeededScreenshotLibrary(language);
   final slideNotifier = ValueNotifier<int>(0);
 
-  tester.view.physicalSize = profile.physicalSize;
-  tester.view.devicePixelRatio = profile.devicePixelRatio;
+  final initialTarget = profile.targetForSlide(0);
+  tester.view.physicalSize = initialTarget.physicalSize;
+  tester.view.devicePixelRatio = initialTarget.devicePixelRatio;
   final previousDisableShadows = debugDisableShadows;
   debugDisableShadows = false;
   addTearDown(() {
@@ -197,11 +254,12 @@ Future<void> _captureScreenshotsForLocaleAndProfile(
     ValueListenableBuilder<int>(
       valueListenable: slideNotifier,
       builder: (context, slideIndex, child) {
+        final target = profile.targetForSlide(slideIndex);
         return PlayStoreScreenshotPoster(
           slide: playStoreScreenshotSlides[slideIndex],
           language: language,
-          device: profile.device,
-          orientation: profile.orientation,
+          device: target.device,
+          orientation: target.orientation,
           child: child!,
         );
       },
@@ -217,8 +275,17 @@ Future<void> _captureScreenshotsForLocaleAndProfile(
   for (var i = 0; i < playStoreScreenshotSlides.length; i++) {
     final slide = playStoreScreenshotSlides[i];
     final destination = _slideDestinations[i];
+    final target = profile.targetForSlide(i);
+
+    if (tester.view.physicalSize != target.physicalSize ||
+        tester.view.devicePixelRatio != target.devicePixelRatio) {
+      tester.view.physicalSize = target.physicalSize;
+      tester.view.devicePixelRatio = target.devicePixelRatio;
+    }
 
     slideNotifier.value = i;
+    await tester.pumpAndSettle();
+
     if (destination != null) {
       await _tapNavDestination(tester, destination);
     }

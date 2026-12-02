@@ -176,7 +176,8 @@ class PlayStoreScreenshotPoster extends StatelessWidget {
     final themeData = isDark ? AppTheme.darkTheme : AppTheme.lightTheme;
     final colorScheme = themeData.colorScheme;
 
-    final isLandscape = orientation == Orientation.landscape;
+    final posterSize = MediaQuery.sizeOf(context);
+    final isLandscapePoster = posterSize.width > posterSize.height;
     final title = slide.titleFor(language);
     final subtitle = slide.subtitleFor(language);
 
@@ -189,7 +190,7 @@ class PlayStoreScreenshotPoster extends StatelessWidget {
           children: [
             _PosterBackground(colorScheme: colorScheme, isDark: isDark),
             SafeArea(
-              child: isLandscape
+              child: isLandscapePoster
                   ? _LandscapePosterLayout(
                       colorScheme: colorScheme,
                       title: title,
@@ -242,13 +243,6 @@ class _PosterBackground extends StatelessWidget {
             0.45,
           )!;
 
-    final topBlobColor = isDark
-        ? colorScheme.primary.withValues(alpha: 0.14)
-        : colorScheme.primary.withValues(alpha: 0.11);
-    final bottomBlobColor = isDark
-        ? colorScheme.tertiaryContainer.withValues(alpha: 0.24)
-        : colorScheme.surfaceContainerLowest.withValues(alpha: 0.34);
-
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -258,37 +252,6 @@ class _PosterBackground extends StatelessWidget {
           colors: [startColor, middleColor, endColor],
         ),
       ),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned(
-            top: -110,
-            right: -85,
-            child: _DecorativeCircle(diameter: 360, color: topBlobColor),
-          ),
-          Positioned(
-            bottom: -140,
-            left: -95,
-            child: _DecorativeCircle(diameter: 420, color: bottomBlobColor),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DecorativeCircle extends StatelessWidget {
-  const _DecorativeCircle({required this.diameter, required this.color});
-
-  final double diameter;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: diameter,
-      height: diameter,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: color),
     );
   }
 }
@@ -312,15 +275,32 @@ class _PortraitPosterLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mediaWidth = MediaQuery.sizeOf(context).width;
-    final isTablet = mediaWidth >= 580;
+    final mediaSize = MediaQuery.sizeOf(context);
+    final isSquare = (mediaSize.width - mediaSize.height).abs() < 40;
+    final isTablet = mediaSize.width >= 580 && !isSquare;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        isTablet ? 48 : 34,
-        isTablet ? 40 : 42,
-        isTablet ? 48 : 34,
-        isTablet ? 36 : 36,
+        isSquare
+            ? 36
+            : isTablet
+            ? 48
+            : 34,
+        isSquare
+            ? 28
+            : isTablet
+            ? 40
+            : 42,
+        isSquare
+            ? 36
+            : isTablet
+            ? 48
+            : 34,
+        isSquare
+            ? 28
+            : isTablet
+            ? 36
+            : 36,
       ),
       child: Column(
         children: [
@@ -330,10 +310,24 @@ class _PortraitPosterLayout extends StatelessWidget {
             subtitle: subtitle,
             textAlign: TextAlign.center,
             crossAxisAlignment: CrossAxisAlignment.center,
-            titleFontSize: isTablet ? 34 : 30,
-            subtitleFontSize: isTablet ? 17 : 15.5,
+            titleFontSize: isSquare
+                ? 29
+                : isTablet
+                ? 34
+                : 30,
+            subtitleFontSize: isSquare
+                ? 15.5
+                : isTablet
+                ? 17
+                : 15.5,
           ),
-          SizedBox(height: isTablet ? 28 : 26),
+          SizedBox(
+            height: isSquare
+                ? 20
+                : isTablet
+                ? 28
+                : 26,
+          ),
           Expanded(
             child: Center(
               child: _FramedDeviceWithShadow(
@@ -368,35 +362,40 @@ class _LandscapePosterLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isCompactLandscape = MediaQuery.sizeOf(context).width < 1100;
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 56, vertical: 44),
+      padding: EdgeInsets.symmetric(
+        horizontal: isCompactLandscape ? 42 : 56,
+        vertical: isCompactLandscape ? 34 : 44,
+      ),
       child: Row(
         children: [
           Expanded(
-            flex: 4,
+            flex: isCompactLandscape ? 5 : 4,
             child: Padding(
-              padding: const EdgeInsets.only(right: 40),
+              padding: EdgeInsets.only(right: isCompactLandscape ? 28 : 40),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _BeatIndicatorMotif(colorScheme: colorScheme),
-                  const SizedBox(height: 24),
+                  SizedBox(height: isCompactLandscape ? 18 : 24),
                   _PosterHeadlineBlock(
                     colorScheme: colorScheme,
                     title: title,
                     subtitle: subtitle,
                     textAlign: TextAlign.start,
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    titleFontSize: 42,
-                    subtitleFontSize: 21,
+                    titleFontSize: isCompactLandscape ? 34 : 42,
+                    subtitleFontSize: isCompactLandscape ? 17.5 : 21,
                   ),
                 ],
               ),
             ),
           ),
           Expanded(
-            flex: 7,
+            flex: isCompactLandscape ? 8 : 7,
             child: Center(
               child: _FramedDeviceWithShadow(
                 device: device,
@@ -525,15 +524,23 @@ class _FramedDeviceWithShadow extends StatelessWidget {
     final frameAspectRatio = isLandscape
         ? device.frameSize.height / device.frameSize.width
         : device.frameSize.width / device.frameSize.height;
-    final shadowRadius = device.identifier.type == DeviceType.tablet
-        ? 26.0
-        : 38.0;
+    final shadowBorderRadius = switch (device.identifier.name) {
+      'foldable-cover-screen' => const BorderRadius.only(
+        topLeft: Radius.circular(14),
+        bottomLeft: Radius.circular(14),
+        topRight: Radius.circular(34),
+        bottomRight: Radius.circular(34),
+      ),
+      _ => BorderRadius.circular(
+        device.identifier.type == DeviceType.tablet ? 26.0 : 38.0,
+      ),
+    };
 
     return AspectRatio(
       aspectRatio: frameAspectRatio,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(shadowRadius),
+          borderRadius: shadowBorderRadius,
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.24),
