@@ -3,14 +3,21 @@ library;
 
 import 'dart:io';
 
+import 'package:device_frame/device_frame.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:metronome/data/services/simulated_metronome_engine.dart';
 import 'package:metronome/domain/models/app_language.dart';
+import 'package:metronome/domain/models/app_theme_mode.dart';
 import 'package:metronome/main.dart';
+import 'package:metronome/ui/features/navigation/views/adaptive_navigation_shell.dart';
+import 'package:metronome/ui/features/preferences/view_models/preferences_view_model.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'screenshot_poster.dart';
 
 Directory? _findMaterialFontsDir() {
   final envRoot = Platform.environment['FLUTTER_ROOT'];
@@ -94,24 +101,39 @@ typedef _ScreenshotDeviceProfile = ({
   String folder,
   Size physicalSize,
   double devicePixelRatio,
+  DeviceInfo device,
+  Orientation orientation,
 });
 
-const _deviceProfiles = <_ScreenshotDeviceProfile>[
+final _deviceProfiles = <_ScreenshotDeviceProfile>[
   (
     folder: 'phoneScreenshots',
-    physicalSize: Size(1080, 2400),
-    devicePixelRatio: 2.625,
+    physicalSize: const Size(1080, 1920),
+    devicePixelRatio: 2.0,
+    device: Devices.android.googlePixel9,
+    orientation: Orientation.portrait,
   ),
   (
     folder: 'sevenInchScreenshots',
-    physicalSize: Size(1200, 1920),
-    devicePixelRatio: 1.5,
+    physicalSize: const Size(1200, 1920),
+    devicePixelRatio: 2.0,
+    device: Devices.android.smallTablet,
+    orientation: Orientation.portrait,
   ),
   (
     folder: 'tenInchScreenshots',
-    physicalSize: Size(2560, 1600),
+    physicalSize: const Size(2560, 1600),
     devicePixelRatio: 2.0,
+    device: Devices.android.smallTablet,
+    orientation: Orientation.landscape,
   ),
+];
+
+const List<String?> _slideDestinations = [
+  null,
+  'presets',
+  'setlists',
+  'settings',
 ];
 
 Future<void> _tapNavDestination(WidgetTester tester, String section) async {
@@ -144,25 +166,46 @@ Future<void> _captureScreenshotsForLocaleAndProfile(
   required String storeLocale,
   required _ScreenshotDeviceProfile profile,
 }) async {
-  SharedPreferences.setMockInitialValues({'app_language': language.code});
+  SharedPreferences.setMockInitialValues({
+    'app_language': language.code,
+    'app_theme_mode': AppThemeMode.light.name,
+  });
   final preferences = await SharedPreferences.getInstance();
   final simulatedEngine = SimulatedMetronomeEngine();
+  final seededLibrary = await createSeededScreenshotLibrary(language);
+  final slideNotifier = ValueNotifier<int>(0);
 
   tester.view.physicalSize = profile.physicalSize;
   tester.view.devicePixelRatio = profile.devicePixelRatio;
   final previousDisableShadows = debugDisableShadows;
   debugDisableShadows = false;
   addTearDown(() {
+    slideNotifier.dispose();
     debugDisableShadows = previousDisableShadows;
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
   });
 
+  final appWidget = MetronomeApp(
+    key: ValueKey('screenshot_app_${language.code}_${profile.folder}'),
+    engineOverride: simulatedEngine,
+    preferences: preferences,
+    presetLibraryRepositoryOverride: seededLibrary,
+  );
+
   await tester.pumpWidget(
-    MetronomeApp(
-      key: ValueKey('screenshot_app_${language.code}_${profile.folder}'),
-      engineOverride: simulatedEngine,
-      preferences: preferences,
+    ValueListenableBuilder<int>(
+      valueListenable: slideNotifier,
+      builder: (context, slideIndex, child) {
+        return PlayStoreScreenshotPoster(
+          slide: playStoreScreenshotSlides[slideIndex],
+          language: language,
+          device: profile.device,
+          orientation: profile.orientation,
+          child: child!,
+        );
+      },
+      child: appWidget,
     ),
   );
   await tester.runAsync(() => GoogleFonts.pendingFonts());
@@ -171,32 +214,31 @@ Future<void> _captureScreenshotsForLocaleAndProfile(
   final basePath =
       '../../android/fastlane/metadata/android/$storeLocale/images/${profile.folder}';
 
-  // 1. Metronome main screen
-  await expectLater(
-    find.byType(MetronomeApp),
-    matchesGoldenFile('$basePath/01_metronome.png'),
-  );
+  for (var i = 0; i < playStoreScreenshotSlides.length; i++) {
+    final slide = playStoreScreenshotSlides[i];
+    final destination = _slideDestinations[i];
 
-  // 2. Presets screen
-  await _tapNavDestination(tester, 'presets');
-  await expectLater(
-    find.byType(MetronomeApp),
-    matchesGoldenFile('$basePath/02_presets.png'),
-  );
+    slideNotifier.value = i;
+    if (destination != null) {
+      await _tapNavDestination(tester, destination);
+    }
 
-  // 3. Setlists screen
-  await _tapNavDestination(tester, 'setlists');
-  await expectLater(
-    find.byType(MetronomeApp),
-    matchesGoldenFile('$basePath/03_setlists.png'),
-  );
+    final shellContext = tester.element(find.byType(AdaptiveNavigationShell));
+    final prefsViewModel = shellContext.read<PreferencesViewModel>();
+    if (prefsViewModel.themeMode != slide.themeMode) {
+      await tester.runAsync(() => prefsViewModel.setThemeMode(slide.themeMode));
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => GoogleFonts.pendingFonts());
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pumpAndSettle();
+    }
 
-  // 4. Preferences screen
-  await _tapNavDestination(tester, 'settings');
-  await expectLater(
-    find.byType(MetronomeApp),
-    matchesGoldenFile('$basePath/04_preferences.png'),
-  );
+    await expectLater(
+      find.byType(PlayStoreScreenshotPoster),
+      matchesGoldenFile('$basePath/${slide.fileName}'),
+    );
+  }
 }
 
 void main() {
