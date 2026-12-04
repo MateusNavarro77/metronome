@@ -228,16 +228,21 @@ class MetronomeRepository {
 
   void _onBeatEvent(BeatEvent event) {
     if (!_state.isPlaying) return;
-    _updateState(
-      _state.copyWith(
-        currentBeat: event.beatIndex,
-        currentSubdivision: event.subdivisionIndex,
-        lastBeatEvent: event,
-        hasPendingBarTransition: event.isDownbeat
-            ? false
-            : _state.hasPendingBarTransition,
-      ),
+    final shouldClearPending =
+        event.isDownbeat && _state.hasPendingBarTransition;
+    _state = _state.copyWith(
+      currentBeat: event.beatIndex,
+      currentSubdivision: event.subdivisionIndex,
+      lastBeatEvent: event,
+      hasPendingBarTransition: shouldClearPending
+          ? false
+          : _state.hasPendingBarTransition,
     );
+    // Emit on stateChanges only when a pending bar transition resolves on
+    // downbeat; high-frequency pulse ticks travel exclusively on [beatEvents].
+    if (shouldClearPending && !_stateController.isClosed) {
+      _stateController.add(_state);
+    }
   }
 
   void _updateState(MetronomeState newState) {

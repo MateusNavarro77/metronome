@@ -45,11 +45,13 @@ class _ShellTestHarness {
     );
     final presetsViewModel = PresetsViewModel(
       repository: libraryRepo,
-      metronomeViewModel: metronomeViewModel,
+      metronomeRepository: metronomeRepo,
+      preferencesRepository: preferencesRepo,
     );
     final setlistsViewModel = SetlistsViewModel(
       repository: libraryRepo,
-      metronomeViewModel: metronomeViewModel,
+      metronomeRepository: metronomeRepo,
+      preferencesRepository: preferencesRepo,
     );
     return _ShellTestHarness._(
       engine: engine,

@@ -157,29 +157,28 @@ class _AdaptiveNavigationShellState extends State<AdaptiveNavigationShell>
           ),
         );
 
-        return ListenableBuilder(
-          listenable: widget.metronomeViewModel,
-          builder: (context, _) {
-            final isPlaying = widget.metronomeViewModel.isPlaying;
-            final fabIcon = isPlaying
-                ? Icons.stop_rounded
-                : Icons.play_arrow_rounded;
-            final fabSemantics = isPlaying
-                ? l10n.stopMetronomeSemantics
-                : l10n.startMetronomeSemantics;
-            final fabColor = isPlaying
-                ? M3EFabColor.tertiary
-                : M3EFabColor.primary;
-
-            if (useRail) {
-              return Scaffold(
-                backgroundColor: context.colorScheme.surface,
-                body: SafeArea(
-                  bottom: false,
-                  top: false,
-                  child: Row(
-                    children: [
-                      M3ENavigationRail(
+        if (useRail) {
+          return Scaffold(
+            backgroundColor: context.colorScheme.surface,
+            body: SafeArea(
+              bottom: false,
+              top: false,
+              child: Row(
+                children: [
+                  ValueListenableBuilder<bool>(
+                    valueListenable:
+                        widget.metronomeViewModel.isPlayingListenable,
+                    builder: (context, isPlaying, _) {
+                      final fabIcon = isPlaying
+                          ? Icons.stop_rounded
+                          : Icons.play_arrow_rounded;
+                      final fabSemantics = isPlaying
+                          ? l10n.stopMetronomeSemantics
+                          : l10n.startMetronomeSemantics;
+                      final fabColor = isPlaying
+                          ? M3EFabColor.tertiary
+                          : M3EFabColor.primary;
+                      return M3ENavigationRail(
                         key: const Key('adaptive_navigation_rail'),
                         type: M3ENavigationRailType.alwaysCollapse,
                         alignment: M3ENavigationRailAlignment.center,
@@ -210,59 +209,72 @@ class _AdaptiveNavigationShellState extends State<AdaptiveNavigationShell>
                             }).toList(),
                           ),
                         ],
-                      ),
-                      Expanded(child: content),
-                    ],
+                      );
+                    },
                   ),
-                ),
-              );
-            }
-
-            final baseM3E = context.m3e;
-            final compactToolbarTheme = baseM3E.copyWith(
-              toolbarTheme: baseM3E.toolbarTheme.copyWith(
-                actionGap: 0,
-                screenOffset: 8,
+                  Expanded(child: content),
+                ],
               ),
-              typography: M3ETypography(
-                baseline: M3ETypeScale.fromTextTheme(
-                  baseM3E.typeScale.toTextTheme().copyWith(
-                    labelLarge: baseM3E.typeScale.labelLarge.copyWith(
-                      fontSize: 12,
-                    ),
+            ),
+          );
+        }
+
+        final baseM3E = context.m3e;
+        final compactToolbarTheme = baseM3E.copyWith(
+          toolbarTheme: baseM3E.toolbarTheme.copyWith(
+            actionGap: 0,
+            screenOffset: 8,
+          ),
+          typography: M3ETypography(
+            baseline: M3ETypeScale.fromTextTheme(
+              baseM3E.typeScale.toTextTheme().copyWith(
+                labelLarge: baseM3E.typeScale.labelLarge.copyWith(fontSize: 12),
+              ),
+            ),
+            emphasized: baseM3E.typography.emphasized,
+          ),
+        );
+
+        return Scaffold(
+          backgroundColor: context.colorScheme.surface,
+          extendBody: true,
+          body: content,
+          bottomNavigationBar: SafeArea(
+            top: false,
+            child: SizedBox(
+              height: 96,
+              child: M3ETheme(
+                data: compactToolbarTheme,
+                child: M3EToolbar.floating(
+                  key: const Key('adaptive_navigation_toolbar'),
+                  alignment: Alignment.bottomCenter,
+                  safeArea: false,
+                  dockEdge: M3EToolbarDockEdge.bottom,
+                  colorStyle: M3EToolbarColorStyle.standard,
+                  screenOffset: 8,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 8,
                   ),
-                ),
-                emphasized: baseM3E.typography.emphasized,
-              ),
-            );
-
-            return Scaffold(
-              backgroundColor: context.colorScheme.surface,
-              extendBody: true,
-              body: content,
-              bottomNavigationBar: SafeArea(
-                top: false,
-                child: SizedBox(
-                  height: 96,
-                  child: M3ETheme(
-                    data: compactToolbarTheme,
-                    child: M3EToolbar.floating(
-                      key: const Key('adaptive_navigation_toolbar'),
-                      alignment: Alignment.bottomCenter,
-                      safeArea: false,
-                      dockEdge: M3EToolbarDockEdge.bottom,
-                      colorStyle: M3EToolbarColorStyle.standard,
-                      screenOffset: 8,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 8,
-                      ),
-                      activeIndex: _currentIndex,
-                      onActiveIndexChanged: _onDestinationSelected,
-                      fabPosition: M3EToolbarFabPosition.end,
-                      fabExpandsToolbar: false,
-                      onFabPressed: widget.metronomeViewModel.togglePlayStop,
-                      floatingActionButton: M3EFab(
+                  activeIndex: _currentIndex,
+                  onActiveIndexChanged: _onDestinationSelected,
+                  fabPosition: M3EToolbarFabPosition.end,
+                  fabExpandsToolbar: false,
+                  onFabPressed: widget.metronomeViewModel.togglePlayStop,
+                  floatingActionButton: ValueListenableBuilder<bool>(
+                    valueListenable:
+                        widget.metronomeViewModel.isPlayingListenable,
+                    builder: (context, isPlaying, _) {
+                      final fabIcon = isPlaying
+                          ? Icons.stop_rounded
+                          : Icons.play_arrow_rounded;
+                      final fabSemantics = isPlaying
+                          ? l10n.stopMetronomeSemantics
+                          : l10n.startMetronomeSemantics;
+                      final fabColor = isPlaying
+                          ? M3EFabColor.tertiary
+                          : M3EFabColor.primary;
+                      return M3EFab(
                         key: const Key('toolbar_play_stop_fab'),
                         icon: Icon(
                           fabIcon,
@@ -271,23 +283,22 @@ class _AdaptiveNavigationShellState extends State<AdaptiveNavigationShell>
                         tooltip: fabSemantics,
                         color: fabColor,
                         onPressed: widget.metronomeViewModel.togglePlayStop,
-                      ),
-                      actions: destinations.map((item) {
-                        final isSelected = item.index == _currentIndex;
-                        return M3EToolbarAction(
-                          icon: isSelected ? item.selectedIcon : item.icon,
-                          tooltip: item.label,
-                          semanticLabel: item.label,
-
-                          onPressed: () => _onDestinationSelected(item.index),
-                        );
-                      }).toList(),
-                    ),
+                      );
+                    },
                   ),
+                  actions: destinations.map((item) {
+                    final isSelected = item.index == _currentIndex;
+                    return M3EToolbarAction(
+                      icon: isSelected ? item.selectedIcon : item.icon,
+                      tooltip: item.label,
+                      semanticLabel: item.label,
+                      onPressed: () => _onDestinationSelected(item.index),
+                    );
+                  }).toList(),
                 ),
               ),
-            );
-          },
+            ),
+          ),
         );
       },
     );

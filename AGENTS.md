@@ -34,8 +34,9 @@ lib/
    - **Services (`lib/data/services/`)**: Wrap platform channels, audio synthesis/playback engines (`MetronomeEngine`), and local storage. Behind a single abstract interface (`MetronomeEngine`) so native/in-memory implementations and test fakes (`SimulatedMetronomeEngine`) are interchangeable (NFR-MAN-02).
    - **Repositories (`lib/data/repositories/`)**: Consume services and expose domain state (`MetronomeRepository`) as the single source of truth (NFR-MAN-03).
 3. **UI Layer (`lib/ui/`)**:
-   - **ViewModels**: Extend `ChangeNotifier`. Receive repositories and use cases via constructor injection. Expose immutable state and command methods.
-   - **Views**: Stateless or animation-only StatefulWidgets. Listen to ViewModels via `ListenableBuilder` or `provider`. Never put business calculations in widgets.
+   - **ViewModels**: Extend `ChangeNotifier`. Receive repositories and use cases via constructor injection. Expose immutable state, granular `ValueListenable` slices grouped by update frequency (e.g., high-frequency beat pulses vs. tempo vs. meter vs. playback status), and command methods.
+   - **Strict ViewModel Independence**: A `ViewModel` must **NEVER** depend on, inject, or listen to another `ViewModel`. When multiple features share state (such as playback status, active preset, or active setlist), each `ViewModel` must independently consume the same `Repository` (Single Source of Truth). This guarantees feature independence, clean testability, and prevents cascading rebuilds across features.
+   - **Views & Granular Rebuilds**: Stateless or animation-only StatefulWidgets. Listen at the narrowest possible subtree using `ValueListenableBuilder`, `ListenableBuilder`, or `context.select` — never wrap entire screens or navigation shells in a broad `context.watch` or high-frequency `ListenableBuilder` that rebuilds unrelated widgets. Never put business calculations in widgets.
    - **Dependency Injection**: Use `package:provider` at the root (`MultiProvider`) and pass dependencies explicitly via constructors. Keep third-party dependencies minimal (NFR-MAN-05).
 
 ---

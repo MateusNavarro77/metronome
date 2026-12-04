@@ -242,37 +242,57 @@ class MetronomeApp extends StatelessWidget {
                     urlLauncherService: urlLauncherServiceOverride,
                   ),
         ),
-        ChangeNotifierProxyProvider2<
+        ChangeNotifierProxyProvider3<
           PresetLibraryRepository,
-          MetronomeViewModel,
+          MetronomeRepository,
+          PreferencesRepository,
           PresetsViewModel
         >(
           create: (context) => PresetsViewModel(
             repository: context.read<PresetLibraryRepository>(),
-            metronomeViewModel: context.read<MetronomeViewModel>(),
+            metronomeRepository: context.read<MetronomeRepository>(),
+            preferencesRepository: context.read<PreferencesRepository>(),
           ),
-          update: (_, repository, metronomeViewModel, previous) =>
-              previous ??
-              PresetsViewModel(
-                repository: repository,
-                metronomeViewModel: metronomeViewModel,
-              ),
+          update:
+              (
+                _,
+                repository,
+                metronomeRepository,
+                preferencesRepository,
+                previous,
+              ) =>
+                  previous ??
+                  PresetsViewModel(
+                    repository: repository,
+                    metronomeRepository: metronomeRepository,
+                    preferencesRepository: preferencesRepository,
+                  ),
         ),
-        ChangeNotifierProxyProvider2<
+        ChangeNotifierProxyProvider3<
           PresetLibraryRepository,
-          MetronomeViewModel,
+          MetronomeRepository,
+          PreferencesRepository,
           SetlistsViewModel
         >(
           create: (context) => SetlistsViewModel(
             repository: context.read<PresetLibraryRepository>(),
-            metronomeViewModel: context.read<MetronomeViewModel>(),
+            metronomeRepository: context.read<MetronomeRepository>(),
+            preferencesRepository: context.read<PreferencesRepository>(),
           ),
-          update: (_, repository, metronomeViewModel, previous) =>
-              previous ??
-              SetlistsViewModel(
-                repository: repository,
-                metronomeViewModel: metronomeViewModel,
-              ),
+          update:
+              (
+                _,
+                repository,
+                metronomeRepository,
+                preferencesRepository,
+                previous,
+              ) =>
+                  previous ??
+                  SetlistsViewModel(
+                    repository: repository,
+                    metronomeRepository: metronomeRepository,
+                    preferencesRepository: preferencesRepository,
+                  ),
         ),
       ],
       child: Consumer<PreferencesViewModel>(

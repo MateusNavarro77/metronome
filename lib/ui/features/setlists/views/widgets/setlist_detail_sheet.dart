@@ -141,9 +141,9 @@ class SetlistDetailSheet extends StatelessWidget {
     final l10n = context.l10n;
     final sheetHeight = MediaQuery.sizeOf(context).height * 0.82;
 
-    return ListenableBuilder(
-      listenable: viewModel,
-      builder: (context, _) {
+    return ValueListenableBuilder<SetlistsViewState>(
+      valueListenable: viewModel.setlistsStateListenable,
+      builder: (context, _, _) {
         final setlist = viewModel.getSetlistById(setlistId);
         if (setlist == null) {
           return const SizedBox.shrink();

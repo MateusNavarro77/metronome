@@ -2,38 +2,83 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../../data/repositories/metronome_repository.dart';
+import '../../../../data/repositories/preferences_repository.dart';
 import '../../../../data/repositories/preset_library_repository.dart';
+import '../../../../domain/models/metronome_state.dart';
 import '../../../../domain/models/preset.dart';
 import '../../../../domain/models/setlist.dart';
-import '../../metronome/view_models/metronome_view_model.dart';
+
+/// Immutable UI slice for the Setlists list and active setlist highlight.
+class const SetlistsViewState({
+  required final List<Setlist> setlists,
+  required final String? activeSetlistId,
+  required final int activeSetlistIndex,
+}) {
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SetlistsViewState &&
+          listEquals(other.setlists, setlists) &&
+          other.activeSetlistId == activeSetlistId &&
+          other.activeSetlistIndex == activeSetlistIndex);
+
+  @override
+  int get hashCode => Object.hash(
+    Object.hashAll(setlists),
+    activeSetlistId,
+    activeSetlistIndex,
+  );
+}
 
 /// ViewModel for the Setlists screen and Setlist Detail editor (FR-PRE-06..09).
+///
+/// Consumes [PresetLibraryRepository] and [MetronomeRepository] directly without
+/// depending on any sibling ViewModel.
 class SetlistsViewModel extends ChangeNotifier {
   SetlistsViewModel({
     required PresetLibraryRepository repository,
-    required MetronomeViewModel metronomeViewModel,
+    required MetronomeRepository metronomeRepository,
+    PreferencesRepository? preferencesRepository,
   }) : _repository = repository,
-       _metronomeViewModel = metronomeViewModel,
-       _isPlayingNotifier = ValueNotifier<bool>(metronomeViewModel.isPlaying) {
-    _lastActiveSetlistId = _metronomeViewModel.state.activeSetlistId;
-    _lastActiveSetlistIndex = _metronomeViewModel.activeSetlistIndex;
+       _metronomeRepository = metronomeRepository,
+       _preferencesRepository = preferencesRepository {
+    final metronomeState = _metronomeRepository.state;
+    _lastActiveSetlistId = metronomeState.activeSetlistId;
+    _lastActiveSetlistIndex = activeSetlistIndex;
+    _isPlayingNotifier = ValueNotifier<bool>(metronomeState.isPlaying);
+    _setlistsStateNotifier = ValueNotifier<SetlistsViewState>(
+      _buildSetlistsState(),
+    );
+
     _librarySubscription = _repository.changes.listen((_) {
+      _syncSlices();
       notifyListeners();
     });
-    _metronomeViewModel.addListener(_onMetronomeChanged);
+    _metronomeSubscription = _metronomeRepository.stateChanges.listen(
+      _onMetronomeStateChanged,
+    );
   }
 
   final PresetLibraryRepository _repository;
-  final MetronomeViewModel _metronomeViewModel;
-  final ValueNotifier<bool> _isPlayingNotifier;
+  final MetronomeRepository _metronomeRepository;
+  final PreferencesRepository? _preferencesRepository;
+
+  late final ValueNotifier<bool> _isPlayingNotifier;
+  late final ValueNotifier<SetlistsViewState> _setlistsStateNotifier;
 
   StreamSubscription<void>? _librarySubscription;
+  StreamSubscription<MetronomeState>? _metronomeSubscription;
   String? _lastActiveSetlistId;
   int _lastActiveSetlistIndex = 0;
 
   /// Reactive playback flag for subtle live indicators on the active card
   /// without rebuilding the entire setlist screen on beat ticks or play toggles.
   ValueListenable<bool> get isPlayingListenable => _isPlayingNotifier;
+
+  /// Granular slice for the setlist list and active setlist selection.
+  ValueListenable<SetlistsViewState> get setlistsStateListenable =>
+      _setlistsStateNotifier;
 
   /// All saved setlists.
   List<Setlist> get setlists => _repository.setlists;
@@ -42,10 +87,21 @@ class SetlistsViewModel extends ChangeNotifier {
   List<Preset> get availablePresets => _repository.presets;
 
   /// Identifier of the currently active setlist, if any.
-  String? get activeSetlistId => _metronomeViewModel.state.activeSetlistId;
+  String? get activeSetlistId => _metronomeRepository.state.activeSetlistId;
 
   /// 0-based active song index within the active setlist.
-  int get activeSetlistIndex => _metronomeViewModel.activeSetlistIndex;
+  int get activeSetlistIndex {
+    final id = activeSetlistId;
+    if (id == null) return 0;
+    final setlist = _repository.getSetlistById(id);
+    if (setlist == null) return 0;
+    final presets = resolvePresetsForSetlist(setlist);
+    if (presets.isEmpty) return 0;
+    return _metronomeRepository.state.activeSetlistIndex.clamp(
+      0,
+      presets.length - 1,
+    );
+  }
 
   /// Retrieves a fresh copy of a setlist by [id].
   Setlist? getSetlistById(String id) => _repository.getSetlistById(id);
@@ -104,10 +160,7 @@ class SetlistsViewModel extends ChangeNotifier {
   }) async {
     await _repository.restoreDeletedSetlist(record);
     if (wasActive) {
-      _metronomeViewModel.activateSetlist(
-        record.setlist,
-        initialIndex: previousActiveIndex,
-      );
+      activateSetlist(record.setlist, initialIndex: previousActiveIndex);
     }
   }
 
@@ -166,21 +219,35 @@ class SetlistsViewModel extends ChangeNotifier {
 
   /// Activates [setlist] starting at [initialIndex] (FR-PRE-08, FR-PRE-09).
   void activateSetlist(Setlist setlist, {int initialIndex = 0}) {
-    _metronomeViewModel.activateSetlist(setlist, initialIndex: initialIndex);
+    final resolved = resolvePresetsForSetlist(setlist);
+    if (resolved.isEmpty) return;
+    final targetIndex = initialIndex.clamp(0, resolved.length - 1);
+    final preset = resolved[targetIndex];
+    _metronomeRepository.activateSetlist(
+      setlistId: setlist.id,
+      index: targetIndex,
+      preset: preset,
+    );
+    _preferencesRepository?.setAccentEnabled(preset.isAccentEnabled);
+    _lastActiveSetlistId = _metronomeRepository.state.activeSetlistId;
+    _lastActiveSetlistIndex = activeSetlistIndex;
+    _syncSlices();
+    notifyListeners();
   }
 
   /// Deactivates any active setlist.
   void deactivateSetlist() {
-    _metronomeViewModel.deactivateSetlist();
+    _metronomeRepository.deactivateSetlist();
+    _lastActiveSetlistId = _metronomeRepository.state.activeSetlistId;
+    _lastActiveSetlistIndex = activeSetlistIndex;
+    _syncSlices();
+    notifyListeners();
   }
 
-  void _onMetronomeChanged() {
-    final playing = _metronomeViewModel.isPlaying;
-    if (_isPlayingNotifier.value != playing) {
-      _isPlayingNotifier.value = playing;
-    }
+  void _onMetronomeStateChanged(MetronomeState state) {
+    _isPlayingNotifier.value = state.isPlaying;
 
-    final currentSetlistId = activeSetlistId;
+    final currentSetlistId = state.activeSetlistId;
     final currentSetlistIndex = activeSetlistIndex;
     if (currentSetlistId == _lastActiveSetlistId &&
         currentSetlistIndex == _lastActiveSetlistIndex) {
@@ -188,14 +255,26 @@ class SetlistsViewModel extends ChangeNotifier {
     }
     _lastActiveSetlistId = currentSetlistId;
     _lastActiveSetlistIndex = currentSetlistIndex;
+    _syncSlices();
     notifyListeners();
   }
+
+  void _syncSlices() {
+    _setlistsStateNotifier.value = _buildSetlistsState();
+  }
+
+  SetlistsViewState _buildSetlistsState() => SetlistsViewState(
+    setlists: _repository.setlists,
+    activeSetlistId: activeSetlistId,
+    activeSetlistIndex: activeSetlistIndex,
+  );
 
   @override
   void dispose() {
     _librarySubscription?.cancel();
-    _metronomeViewModel.removeListener(_onMetronomeChanged);
+    _metronomeSubscription?.cancel();
     _isPlayingNotifier.dispose();
+    _setlistsStateNotifier.dispose();
     super.dispose();
   }
 }

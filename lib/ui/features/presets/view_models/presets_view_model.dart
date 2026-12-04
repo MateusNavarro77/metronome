@@ -2,34 +2,100 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../../data/repositories/metronome_repository.dart';
+import '../../../../data/repositories/preferences_repository.dart';
 import '../../../../data/repositories/preset_library_repository.dart';
 import '../../../../domain/models/bpm.dart';
+import '../../../../domain/models/metronome_state.dart';
 import '../../../../domain/models/preset.dart';
 import '../../../../domain/models/setlist.dart';
 import '../../../../domain/models/subdivision.dart';
 import '../../../../domain/models/time_signature.dart';
-import '../../metronome/view_models/metronome_view_model.dart';
+
+/// Immutable UI slice for the Presets filter chips row.
+class const PresetsFilterState({
+  required final int totalCount,
+  required final int favoriteCount,
+  required final bool favoritesOnly,
+}) {
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PresetsFilterState &&
+          other.totalCount == totalCount &&
+          other.favoriteCount == favoriteCount &&
+          other.favoritesOnly == favoritesOnly);
+
+  @override
+  int get hashCode => Object.hash(totalCount, favoriteCount, favoritesOnly);
+}
+
+/// Immutable UI slice for the Presets list and active preset highlight.
+class const PresetsListState({
+  required final List<Preset> filteredPresets,
+  required final String? activePresetId,
+  required final String searchQuery,
+  required final bool favoritesOnly,
+}) {
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PresetsListState &&
+          listEquals(other.filteredPresets, filteredPresets) &&
+          other.activePresetId == activePresetId &&
+          other.searchQuery == searchQuery &&
+          other.favoritesOnly == favoritesOnly);
+
+  @override
+  int get hashCode => Object.hash(
+    Object.hashAll(filteredPresets),
+    activePresetId,
+    searchQuery,
+    favoritesOnly,
+  );
+}
 
 /// ViewModel for the Presets screen (FR-PRE-01..05, FR-PRE-10..11).
+///
+/// Consumes [PresetLibraryRepository] and [MetronomeRepository] directly without
+/// depending on any sibling ViewModel.
 class PresetsViewModel extends ChangeNotifier {
   PresetsViewModel({
     required PresetLibraryRepository repository,
-    required MetronomeViewModel metronomeViewModel,
+    required MetronomeRepository metronomeRepository,
+    PreferencesRepository? preferencesRepository,
   }) : _repository = repository,
-       _metronomeViewModel = metronomeViewModel,
-       _isPlayingNotifier = ValueNotifier<bool>(metronomeViewModel.isPlaying) {
-    _lastActivePresetId = _metronomeViewModel.activePresetId;
+       _metronomeRepository = metronomeRepository,
+       _preferencesRepository = preferencesRepository {
+    final metronomeState = _metronomeRepository.state;
+    _lastActivePresetId = metronomeState.activePresetId;
+    _isPlayingNotifier = ValueNotifier<bool>(metronomeState.isPlaying);
+    _hasSearchQueryNotifier = ValueNotifier<bool>(false);
+    _filterStateNotifier = ValueNotifier<PresetsFilterState>(
+      _buildFilterState(),
+    );
+    _listStateNotifier = ValueNotifier<PresetsListState>(_buildListState());
+
     _librarySubscription = _repository.changes.listen((_) {
+      _syncSlices();
       notifyListeners();
     });
-    _metronomeViewModel.addListener(_onMetronomeChanged);
+    _metronomeSubscription = _metronomeRepository.stateChanges.listen(
+      _onMetronomeStateChanged,
+    );
   }
 
   final PresetLibraryRepository _repository;
-  final MetronomeViewModel _metronomeViewModel;
-  final ValueNotifier<bool> _isPlayingNotifier;
+  final MetronomeRepository _metronomeRepository;
+  final PreferencesRepository? _preferencesRepository;
+
+  late final ValueNotifier<bool> _isPlayingNotifier;
+  late final ValueNotifier<bool> _hasSearchQueryNotifier;
+  late final ValueNotifier<PresetsFilterState> _filterStateNotifier;
+  late final ValueNotifier<PresetsListState> _listStateNotifier;
 
   StreamSubscription<void>? _librarySubscription;
+  StreamSubscription<MetronomeState>? _metronomeSubscription;
   String _searchQuery = '';
   bool _favoritesOnly = false;
   String? _lastActivePresetId;
@@ -37,6 +103,17 @@ class PresetsViewModel extends ChangeNotifier {
   /// Reactive playback flag for subtle live indicators on the active card
   /// without rebuilding the entire preset list on beat ticks or play toggles.
   ValueListenable<bool> get isPlayingListenable => _isPlayingNotifier;
+
+  /// Whether the search input currently has text (drives the trailing clear button).
+  ValueListenable<bool> get hasSearchQueryListenable => _hasSearchQueryNotifier;
+
+  /// Granular slice for the All / Favorites filter chips.
+  ValueListenable<PresetsFilterState> get filterStateListenable =>
+      _filterStateNotifier;
+
+  /// Granular slice for the filtered preset list and active preset ID.
+  ValueListenable<PresetsListState> get listStateListenable =>
+      _listStateNotifier;
 
   /// Current search query entered by the user (FR-PRE-05).
   String get searchQuery => _searchQuery;
@@ -65,19 +142,20 @@ class PresetsViewModel extends ChangeNotifier {
   }
 
   /// Identifier of the currently loaded preset, if any.
-  String? get activePresetId => _metronomeViewModel.activePresetId;
+  String? get activePresetId => _metronomeRepository.state.activePresetId;
 
   /// Current metronome state defaults for pre-populating a new preset.
-  Bpm get currentBpm => _metronomeViewModel.state.bpm;
+  Bpm get currentBpm => _metronomeRepository.state.bpm;
   TimeSignature get currentTimeSignature =>
-      _metronomeViewModel.state.timeSignature;
-  Subdivision get currentSubdivision => _metronomeViewModel.state.subdivision;
-  bool get currentAccentEnabled => _metronomeViewModel.state.isAccentEnabled;
+      _metronomeRepository.state.timeSignature;
+  Subdivision get currentSubdivision => _metronomeRepository.state.subdivision;
+  bool get currentAccentEnabled => _metronomeRepository.state.isAccentEnabled;
 
   /// Updates the search query and notifies listeners (FR-PRE-05).
   void setSearchQuery(String query) {
     if (_searchQuery == query) return;
     _searchQuery = query;
+    _syncSlices();
     notifyListeners();
   }
 
@@ -85,6 +163,7 @@ class PresetsViewModel extends ChangeNotifier {
   void setFavoritesOnly(bool value) {
     if (_favoritesOnly == value) return;
     _favoritesOnly = value;
+    _syncSlices();
     notifyListeners();
   }
 
@@ -93,12 +172,17 @@ class PresetsViewModel extends ChangeNotifier {
     if (_searchQuery.isEmpty && !_favoritesOnly) return;
     _searchQuery = '';
     _favoritesOnly = false;
+    _syncSlices();
     notifyListeners();
   }
 
   /// Loads [preset] with one tap without leaving the Presets view (FR-PRE-02).
   void loadPreset(Preset preset) {
-    _metronomeViewModel.loadPreset(preset);
+    _metronomeRepository.applyPreset(preset);
+    _preferencesRepository?.setAccentEnabled(preset.isAccentEnabled);
+    _lastActivePresetId = _metronomeRepository.state.activePresetId;
+    _syncSlices();
+    notifyListeners();
   }
 
   /// Creates a new preset (FR-PRE-01, FR-PRE-11).
@@ -157,7 +241,7 @@ class PresetsViewModel extends ChangeNotifier {
   }) async {
     await _repository.restoreDeletedPreset(record);
     if (wasActive) {
-      _metronomeViewModel.loadPreset(record.preset);
+      loadPreset(record.preset);
     }
   }
 
@@ -190,23 +274,42 @@ class PresetsViewModel extends ChangeNotifier {
     return _repository.findSetlistsContainingPreset(id);
   }
 
-  void _onMetronomeChanged() {
-    final playing = _metronomeViewModel.isPlaying;
-    if (_isPlayingNotifier.value != playing) {
-      _isPlayingNotifier.value = playing;
-    }
+  void _onMetronomeStateChanged(MetronomeState state) {
+    _isPlayingNotifier.value = state.isPlaying;
 
-    final currentActivePresetId = _metronomeViewModel.activePresetId;
-    if (currentActivePresetId == _lastActivePresetId) return;
-    _lastActivePresetId = currentActivePresetId;
+    if (state.activePresetId == _lastActivePresetId) return;
+    _lastActivePresetId = state.activePresetId;
+    _syncSlices();
     notifyListeners();
   }
+
+  void _syncSlices() {
+    _hasSearchQueryNotifier.value = _searchQuery.isNotEmpty;
+    _filterStateNotifier.value = _buildFilterState();
+    _listStateNotifier.value = _buildListState();
+  }
+
+  PresetsFilterState _buildFilterState() => PresetsFilterState(
+    totalCount: _repository.presets.length,
+    favoriteCount: favoriteCount,
+    favoritesOnly: _favoritesOnly,
+  );
+
+  PresetsListState _buildListState() => PresetsListState(
+    filteredPresets: filteredPresets,
+    activePresetId: activePresetId,
+    searchQuery: _searchQuery,
+    favoritesOnly: _favoritesOnly,
+  );
 
   @override
   void dispose() {
     _librarySubscription?.cancel();
-    _metronomeViewModel.removeListener(_onMetronomeChanged);
+    _metronomeSubscription?.cancel();
     _isPlayingNotifier.dispose();
+    _hasSearchQueryNotifier.dispose();
+    _filterStateNotifier.dispose();
+    _listStateNotifier.dispose();
     super.dispose();
   }
 }

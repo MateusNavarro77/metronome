@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart'
     hide CornerRounding, RoundedPolygon;
 import 'package:provider/provider.dart';
 
+import '../../../../data/services/app_info_service.dart';
 import '../../../../domain/models/app_language.dart';
 import '../../../../domain/models/app_theme_mode.dart';
 import '../../../../domain/models/bpm_slider_position.dart';
@@ -26,7 +28,7 @@ class PreferencesView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final viewModel = context.watch<PreferencesViewModel>();
+    final viewModel = context.read<PreferencesViewModel>();
     final canPop = showBackButton ?? (ModalRoute.of(context)?.canPop ?? false);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
@@ -74,22 +76,27 @@ class PreferencesView extends StatelessWidget {
                             title: l10n.languageSectionHeader,
                           ),
                           SizedBox(height: context.dimens.spaceSm),
-                          _DropdownSectionCard<AppLanguage>(
-                            cardKey: const Key('language_section_card'),
-                            dropdownKey: const Key('language_dropdown'),
-                            description: l10n.languageDescription,
-                            prefixIcon: const Icon(Icons.translate_rounded),
-                            value: viewModel.language,
-                            items: AppLanguage.values
-                                .map(
-                                  (language) => M3EDropdownItem<AppLanguage>(
-                                    label: language.localizedLabel(l10n),
-                                    value: language,
-                                    selected: language == viewModel.language,
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: viewModel.setLanguage,
+                          ValueListenableBuilder<AppLanguage>(
+                            valueListenable: viewModel.languageListenable,
+                            builder: (context, language, _) {
+                              return _DropdownSectionCard<AppLanguage>(
+                                cardKey: const Key('language_section_card'),
+                                dropdownKey: const Key('language_dropdown'),
+                                description: l10n.languageDescription,
+                                prefixIcon: const Icon(Icons.translate_rounded),
+                                value: language,
+                                items: AppLanguage.values
+                                    .map(
+                                      (lang) => M3EDropdownItem<AppLanguage>(
+                                        label: lang.localizedLabel(l10n),
+                                        value: lang,
+                                        selected: lang == language,
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: viewModel.setLanguage,
+                              );
+                            },
                           ),
                           SizedBox(height: context.dimens.spaceLg),
                           _SectionHeader(
@@ -206,132 +213,141 @@ class _AppearanceSectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final usePhysicalStyle = viewModel.usePhysicalMetronomeStyle;
-    final selectedPosition = viewModel.bpmSliderPosition;
 
-    return M3ECard(
-      key: const Key('appearance_section_card'),
-      variant: M3ECardVariant.elevated,
-      padding: EdgeInsets.all(context.dimens.spaceMd),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            l10n.appearanceDescription,
-            style: context.textTheme.bodyMedium?.copyWith(
-              color: context.colorScheme.onSurfaceVariant,
-              fontSize: 13,
-            ),
-          ),
-          SizedBox(height: context.dimens.spaceMd),
-          _SingleSelectDropdown<AppThemeMode>(
-            dropdownKey: const Key('theme_mode_dropdown'),
-            prefixIcon: Icon(switch (viewModel.themeMode) {
-              AppThemeMode.system => Icons.brightness_auto_rounded,
-              AppThemeMode.light => Icons.light_mode_rounded,
-              AppThemeMode.dark => Icons.dark_mode_rounded,
-            }),
-            value: viewModel.themeMode,
-            items: AppThemeMode.values
-                .map(
-                  (mode) => M3EDropdownItem<AppThemeMode>(
-                    label: mode.localizedLabel(l10n),
-                    value: mode,
-                    selected: mode == viewModel.themeMode,
-                  ),
-                )
-                .toList(),
-            onChanged: viewModel.setThemeMode,
-          ),
-          SizedBox(height: context.dimens.spaceMd),
-          const Divider(height: 1),
-          SizedBox(height: context.dimens.spaceSmPlus4),
-          Row(
+    return ValueListenableBuilder<AppearancePreferencesState>(
+      valueListenable: viewModel.appearanceStateListenable,
+      builder: (context, appearance, _) {
+        final usePhysicalStyle = appearance.usePhysicalMetronomeStyle;
+        final selectedPosition = appearance.bpmSliderPosition;
+        final themeMode = appearance.themeMode;
+
+        return M3ECard(
+          key: const Key('appearance_section_card'),
+          variant: M3ECardVariant.elevated,
+          padding: EdgeInsets.all(context.dimens.spaceMd),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Icon(
-                Icons.tune_rounded,
-                size: 20,
-                color: usePhysicalStyle
-                    ? context.colorScheme.primary
-                    : context.colorScheme.onSurfaceVariant,
-              ),
-              SizedBox(width: context.dimens.spaceSmPlus4),
-              Expanded(
-                child: Text(
-                  l10n.physicalMetronomeStyleTitle,
-                  style: context.textTheme.titleSmall?.copyWith(
-                    color: context.colorScheme.onSurface,
-                    fontWeight: FontWeight.w600,
-                  ),
+              Text(
+                l10n.appearanceDescription,
+                style: context.textTheme.bodyMedium?.copyWith(
+                  color: context.colorScheme.onSurfaceVariant,
+                  fontSize: 13,
                 ),
               ),
-              SizedBox(width: context.dimens.spaceSm),
-              M3ESwitch(
-                key: const Key('physical_metronome_style_switch'),
-                value: usePhysicalStyle,
-                onChanged: viewModel.setUsePhysicalMetronomeStyle,
-                semanticLabel: l10n.physicalMetronomeStyleTitle,
+              SizedBox(height: context.dimens.spaceMd),
+              _SingleSelectDropdown<AppThemeMode>(
+                dropdownKey: const Key('theme_mode_dropdown'),
+                prefixIcon: Icon(switch (themeMode) {
+                  AppThemeMode.system => Icons.brightness_auto_rounded,
+                  AppThemeMode.light => Icons.light_mode_rounded,
+                  AppThemeMode.dark => Icons.dark_mode_rounded,
+                }),
+                value: themeMode,
+                items: AppThemeMode.values
+                    .map(
+                      (mode) => M3EDropdownItem<AppThemeMode>(
+                        label: mode.localizedLabel(l10n),
+                        value: mode,
+                        selected: mode == themeMode,
+                      ),
+                    )
+                    .toList(),
+                onChanged: viewModel.setThemeMode,
+              ),
+              SizedBox(height: context.dimens.spaceMd),
+              const Divider(height: 1),
+              SizedBox(height: context.dimens.spaceSmPlus4),
+              Row(
+                children: [
+                  Icon(
+                    Icons.tune_rounded,
+                    size: 20,
+                    color: usePhysicalStyle
+                        ? context.colorScheme.primary
+                        : context.colorScheme.onSurfaceVariant,
+                  ),
+                  SizedBox(width: context.dimens.spaceSmPlus4),
+                  Expanded(
+                    child: Text(
+                      l10n.physicalMetronomeStyleTitle,
+                      style: context.textTheme.titleSmall?.copyWith(
+                        color: context.colorScheme.onSurface,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: context.dimens.spaceSm),
+                  M3ESwitch(
+                    key: const Key('physical_metronome_style_switch'),
+                    value: usePhysicalStyle,
+                    onChanged: viewModel.setUsePhysicalMetronomeStyle,
+                    semanticLabel: l10n.physicalMetronomeStyleTitle,
+                  ),
+                ],
+              ),
+              AnimatedSize(
+                duration: M3EMotion.medium1,
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: usePhysicalStyle
+                    ? Column(
+                        key: const Key('bpm_slider_position_section'),
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SizedBox(height: context.dimens.spaceSmPlus4),
+                          const Divider(height: 1),
+                          SizedBox(height: context.dimens.spaceMd),
+                          Text(
+                            l10n.bpmSliderPositionTitle,
+                            style: context.textTheme.titleSmall?.copyWith(
+                              color: context.colorScheme.onSurface,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          SizedBox(height: context.dimens.spaceXs),
+                          Text(
+                            l10n.bpmSliderPositionSubtitle,
+                            style: context.textTheme.bodySmall?.copyWith(
+                              color: context.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          SizedBox(height: context.dimens.spaceSmPlus4),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _SliderPositionTile(
+                                  position: BpmSliderPosition.left,
+                                  isSelected:
+                                      selectedPosition ==
+                                      BpmSliderPosition.left,
+                                  onTap: () => viewModel.setBpmSliderPosition(
+                                    BpmSliderPosition.left,
+                                  ),
+                                ),
+                              ),
+                              SizedBox(width: context.dimens.spaceSm),
+                              Expanded(
+                                child: _SliderPositionTile(
+                                  position: BpmSliderPosition.right,
+                                  isSelected:
+                                      selectedPosition ==
+                                      BpmSliderPosition.right,
+                                  onTap: () => viewModel.setBpmSliderPosition(
+                                    BpmSliderPosition.right,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      )
+                    : const SizedBox.shrink(),
               ),
             ],
           ),
-          AnimatedSize(
-            duration: M3EMotion.medium1,
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.topCenter,
-            child: usePhysicalStyle
-                ? Column(
-                    key: const Key('bpm_slider_position_section'),
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(height: context.dimens.spaceSmPlus4),
-                      const Divider(height: 1),
-                      SizedBox(height: context.dimens.spaceMd),
-                      Text(
-                        l10n.bpmSliderPositionTitle,
-                        style: context.textTheme.titleSmall?.copyWith(
-                          color: context.colorScheme.onSurface,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      SizedBox(height: context.dimens.spaceXs),
-                      Text(
-                        l10n.bpmSliderPositionSubtitle,
-                        style: context.textTheme.bodySmall?.copyWith(
-                          color: context.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      SizedBox(height: context.dimens.spaceSmPlus4),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _SliderPositionTile(
-                              position: BpmSliderPosition.left,
-                              isSelected:
-                                  selectedPosition == BpmSliderPosition.left,
-                              onTap: () => viewModel.setBpmSliderPosition(
-                                BpmSliderPosition.left,
-                              ),
-                            ),
-                          ),
-                          SizedBox(width: context.dimens.spaceSm),
-                          Expanded(
-                            child: _SliderPositionTile(
-                              position: BpmSliderPosition.right,
-                              isSelected:
-                                  selectedPosition == BpmSliderPosition.right,
-                              onTap: () => viewModel.setBpmSliderPosition(
-                                BpmSliderPosition.right,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  )
-                : const SizedBox.shrink(),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -617,7 +633,6 @@ class _SoundsSectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final isMuted = viewModel.isMuted;
 
     return M3ECard(
       key: const Key('sounds_section_card'),
@@ -634,57 +649,119 @@ class _SoundsSectionCard extends StatelessWidget {
             ),
           ),
           SizedBox(height: context.dimens.spaceMd),
-          _SoundTimbreGrid(
-            selectedSound: viewModel.selectedSound,
-            onSelected: viewModel.selectSound,
+          ValueListenableBuilder<MetronomeSound>(
+            valueListenable: viewModel.selectedSoundListenable,
+            builder: (context, selectedSound, _) {
+              return _SoundTimbreGrid(
+                selectedSound: selectedSound,
+                onSelected: viewModel.selectSound,
+              );
+            },
           ),
           SizedBox(height: context.dimens.spaceMd),
           const Divider(height: 1),
           SizedBox(height: context.dimens.spaceSmPlus4),
-          _MuteAudioRow(isMuted: isMuted, onChanged: viewModel.setMuted),
+          ValueListenableBuilder<bool>(
+            valueListenable: viewModel.isMutedListenable,
+            builder: (context, isMuted, _) {
+              return _MuteAudioRow(
+                isMuted: isMuted,
+                onChanged: viewModel.setMuted,
+              );
+            },
+          ),
           SizedBox(height: context.dimens.spaceSmPlus4),
           const Divider(height: 1),
           SizedBox(height: context.dimens.spaceSmPlus4),
-          AnimatedOpacity(
-            opacity: isMuted ? 0.45 : 1.0,
-            duration: M3EMotion.short2,
+          ValueListenableBuilder<bool>(
+            valueListenable: viewModel.isMutedListenable,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _VolumeSliderRow(
+                _ReactiveVolumeSliderRow(
                   sliderKey: const Key('sound_strong_volume_slider'),
                   valueKey: const Key('sound_strong_volume_value'),
                   label: l10n.strongBeatVolumeLabel,
                   icon: Icons.looks_one_rounded,
-                  value: viewModel.strongVolume,
-                  enabled: !isMuted,
+                  volumeListenable: viewModel.strongVolumeListenable,
+                  isMutedListenable: viewModel.isMutedListenable,
                   onChanged: viewModel.setStrongVolume,
                 ),
                 SizedBox(height: context.dimens.spaceSm),
-                _VolumeSliderRow(
+                _ReactiveVolumeSliderRow(
                   sliderKey: const Key('sound_weak_volume_slider'),
                   valueKey: const Key('sound_weak_volume_value'),
                   label: l10n.weakBeatsVolumeLabel,
                   icon: Icons.music_note_outlined,
-                  value: viewModel.weakVolume,
-                  enabled: !isMuted,
+                  volumeListenable: viewModel.weakVolumeListenable,
+                  isMutedListenable: viewModel.isMutedListenable,
                   onChanged: viewModel.setWeakVolume,
                 ),
                 SizedBox(height: context.dimens.spaceSm),
-                _VolumeSliderRow(
+                _ReactiveVolumeSliderRow(
                   sliderKey: const Key('sound_subdivision_volume_slider'),
                   valueKey: const Key('sound_subdivision_volume_value'),
                   label: l10n.subdivisionsVolumeLabel,
                   icon: Icons.grain_rounded,
-                  value: viewModel.subdivisionVolume,
-                  enabled: !isMuted,
+                  volumeListenable: viewModel.subdivisionVolumeListenable,
+                  isMutedListenable: viewModel.isMutedListenable,
                   onChanged: viewModel.setSubdivisionVolume,
                 ),
               ],
             ),
+            builder: (context, isMuted, child) {
+              return AnimatedOpacity(
+                opacity: isMuted ? 0.45 : 1.0,
+                duration: M3EMotion.short2,
+                child: child,
+              );
+            },
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ReactiveVolumeSliderRow extends StatelessWidget {
+  const _ReactiveVolumeSliderRow({
+    required this.sliderKey,
+    required this.valueKey,
+    required this.label,
+    required this.icon,
+    required this.volumeListenable,
+    required this.isMutedListenable,
+    required this.onChanged,
+  });
+
+  final Key sliderKey;
+  final Key valueKey;
+  final String label;
+  final IconData icon;
+  final ValueListenable<int> volumeListenable;
+  final ValueListenable<bool> isMutedListenable;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: isMutedListenable,
+      builder: (context, isMuted, _) {
+        return ValueListenableBuilder<int>(
+          valueListenable: volumeListenable,
+          builder: (context, value, _) {
+            return _VolumeSliderRow(
+              sliderKey: sliderKey,
+              valueKey: valueKey,
+              label: label,
+              icon: icon,
+              value: value,
+              enabled: !isMuted,
+              onChanged: onChanged,
+            );
+          },
+        );
+      },
     );
   }
 }
@@ -956,41 +1033,47 @@ class _PlaybackSectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final keepScreenAwake = viewModel.isKeepScreenAwakeEnabled;
-    final backgroundEnabled = viewModel.isBackgroundPlaybackEnabled;
 
-    return M3ECard(
-      key: const Key('playback_section_card'),
-      variant: M3ECardVariant.elevated,
-      padding: EdgeInsets.all(context.dimens.spaceMd),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _PlaybackToggleRow(
-            switchKey: const Key('keep_screen_awake_switch'),
-            icon: keepScreenAwake
-                ? Icons.stay_primary_portrait_rounded
-                : Icons.screen_lock_portrait_outlined,
-            title: l10n.keepScreenAwakeTitle,
-            subtitle: l10n.keepScreenAwakeSubtitle,
-            value: keepScreenAwake,
-            onChanged: viewModel.setKeepScreenAwake,
+    return ValueListenableBuilder<PlaybackPreferencesState>(
+      valueListenable: viewModel.playbackStateListenable,
+      builder: (context, playback, _) {
+        final keepScreenAwake = playback.isKeepScreenAwakeEnabled;
+        final backgroundEnabled = playback.isBackgroundPlaybackEnabled;
+
+        return M3ECard(
+          key: const Key('playback_section_card'),
+          variant: M3ECardVariant.elevated,
+          padding: EdgeInsets.all(context.dimens.spaceMd),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _PlaybackToggleRow(
+                switchKey: const Key('keep_screen_awake_switch'),
+                icon: keepScreenAwake
+                    ? Icons.stay_primary_portrait_rounded
+                    : Icons.screen_lock_portrait_outlined,
+                title: l10n.keepScreenAwakeTitle,
+                subtitle: l10n.keepScreenAwakeSubtitle,
+                value: keepScreenAwake,
+                onChanged: viewModel.setKeepScreenAwake,
+              ),
+              SizedBox(height: context.dimens.spaceSmPlus4),
+              const Divider(height: 1),
+              SizedBox(height: context.dimens.spaceSmPlus4),
+              _PlaybackToggleRow(
+                switchKey: const Key('background_playback_switch'),
+                icon: backgroundEnabled
+                    ? Icons.notifications_active_rounded
+                    : Icons.notifications_off_outlined,
+                title: l10n.backgroundPlaybackTitle,
+                subtitle: l10n.backgroundPlaybackSubtitle,
+                value: backgroundEnabled,
+                onChanged: viewModel.setBackgroundPlaybackEnabled,
+              ),
+            ],
           ),
-          SizedBox(height: context.dimens.spaceSmPlus4),
-          const Divider(height: 1),
-          SizedBox(height: context.dimens.spaceSmPlus4),
-          _PlaybackToggleRow(
-            switchKey: const Key('background_playback_switch'),
-            icon: backgroundEnabled
-                ? Icons.notifications_active_rounded
-                : Icons.notifications_off_outlined,
-            title: l10n.backgroundPlaybackTitle,
-            subtitle: l10n.backgroundPlaybackSubtitle,
-            value: backgroundEnabled,
-            onChanged: viewModel.setBackgroundPlaybackEnabled,
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -1071,7 +1154,6 @@ class _AboutSectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final versionText = viewModel.appVersionInfo?.formatted ?? '—';
 
     return M3ECard(
       key: const Key('about_section_card'),
@@ -1115,13 +1197,18 @@ class _AboutSectionCard extends StatelessWidget {
             rowKey: const Key('about_version_row'),
             icon: Icons.tag_rounded,
             title: l10n.aboutAppVersionTitle,
-            trailing: Text(
-              versionText,
-              key: const Key('about_version_value'),
-              style: context.textTheme.labelLarge?.copyWith(
-                color: context.colorScheme.primary,
-                fontWeight: FontWeight.w700,
-              ),
+            trailing: ValueListenableBuilder<AppVersionInfo?>(
+              valueListenable: viewModel.appVersionListenable,
+              builder: (context, info, _) {
+                return Text(
+                  info?.formatted ?? '—',
+                  key: const Key('about_version_value'),
+                  style: context.textTheme.labelLarge?.copyWith(
+                    color: context.colorScheme.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                );
+              },
             ),
           ),
           SizedBox(height: context.dimens.spaceSmPlus4),

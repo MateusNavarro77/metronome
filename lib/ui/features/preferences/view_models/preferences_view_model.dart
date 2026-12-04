@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/repositories/metronome_repository.dart';
@@ -40,6 +41,42 @@ extension AppLanguageFlutterMapping on AppLanguage {
   }
 }
 
+/// Immutable UI slice for the Appearance preferences card.
+class const AppearancePreferencesState({
+  required final AppThemeMode themeMode,
+  required final bool usePhysicalMetronomeStyle,
+  required final BpmSliderPosition bpmSliderPosition,
+}) {
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AppearancePreferencesState &&
+          other.themeMode == themeMode &&
+          other.usePhysicalMetronomeStyle == usePhysicalMetronomeStyle &&
+          other.bpmSliderPosition == bpmSliderPosition);
+
+  @override
+  int get hashCode =>
+      Object.hash(themeMode, usePhysicalMetronomeStyle, bpmSliderPosition);
+}
+
+/// Immutable UI slice for the Playback preferences card.
+class const PlaybackPreferencesState({
+  required final bool isKeepScreenAwakeEnabled,
+  required final bool isBackgroundPlaybackEnabled,
+}) {
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlaybackPreferencesState &&
+          other.isKeepScreenAwakeEnabled == isKeepScreenAwakeEnabled &&
+          other.isBackgroundPlaybackEnabled == isBackgroundPlaybackEnabled);
+
+  @override
+  int get hashCode =>
+      Object.hash(isKeepScreenAwakeEnabled, isBackgroundPlaybackEnabled);
+}
+
 /// ViewModel managing state for user preferences: theme mode, language, and
 /// sound/volume configuration (FR-CFG-01..04, FR-SND-01..08).
 class PreferencesViewModel extends ChangeNotifier {
@@ -64,6 +101,31 @@ class PreferencesViewModel extends ChangeNotifier {
        _soundSettings = repository.getSoundSettings(),
        _isBackgroundPlaybackEnabled = repository.getBackgroundPlaybackEnabled(),
        _isKeepScreenAwakeEnabled = repository.getKeepScreenAwake() {
+    _appearanceNotifier = ValueNotifier<AppearancePreferencesState>(
+      AppearancePreferencesState(
+        themeMode: _themeMode,
+        usePhysicalMetronomeStyle: _usePhysicalMetronomeStyle,
+        bpmSliderPosition: _bpmSliderPosition,
+      ),
+    );
+    _languageNotifier = ValueNotifier<AppLanguage>(_language);
+    _selectedSoundNotifier = ValueNotifier<MetronomeSound>(
+      _soundSettings.sound,
+    );
+    _isMutedNotifier = ValueNotifier<bool>(_soundSettings.isMuted);
+    _strongVolumeNotifier = ValueNotifier<int>(_soundSettings.strongVolume);
+    _weakVolumeNotifier = ValueNotifier<int>(_soundSettings.weakVolume);
+    _subdivisionVolumeNotifier = ValueNotifier<int>(
+      _soundSettings.subdivisionVolume,
+    );
+    _playbackNotifier = ValueNotifier<PlaybackPreferencesState>(
+      PlaybackPreferencesState(
+        isKeepScreenAwakeEnabled: _isKeepScreenAwakeEnabled,
+        isBackgroundPlaybackEnabled: _isBackgroundPlaybackEnabled,
+      ),
+    );
+    _appVersionNotifier = ValueNotifier<AppVersionInfo?>(null);
+
     _metronomeRepository?.setSoundSettings(_soundSettings);
     unawaited(_loadAppVersion());
   }
@@ -98,6 +160,32 @@ class PreferencesViewModel extends ChangeNotifier {
   bool _isKeepScreenAwakeEnabled;
   AppVersionInfo? _appVersionInfo;
   bool _isDisposed = false;
+
+  late final ValueNotifier<AppearancePreferencesState> _appearanceNotifier;
+  late final ValueNotifier<AppLanguage> _languageNotifier;
+  late final ValueNotifier<MetronomeSound> _selectedSoundNotifier;
+  late final ValueNotifier<bool> _isMutedNotifier;
+  late final ValueNotifier<int> _strongVolumeNotifier;
+  late final ValueNotifier<int> _weakVolumeNotifier;
+  late final ValueNotifier<int> _subdivisionVolumeNotifier;
+  late final ValueNotifier<PlaybackPreferencesState> _playbackNotifier;
+  late final ValueNotifier<AppVersionInfo?> _appVersionNotifier;
+
+  /// Granular listenables scoped to individual preference sections/controls.
+  ValueListenable<AppearancePreferencesState> get appearanceStateListenable =>
+      _appearanceNotifier;
+  ValueListenable<AppLanguage> get languageListenable => _languageNotifier;
+  ValueListenable<MetronomeSound> get selectedSoundListenable =>
+      _selectedSoundNotifier;
+  ValueListenable<bool> get isMutedListenable => _isMutedNotifier;
+  ValueListenable<int> get strongVolumeListenable => _strongVolumeNotifier;
+  ValueListenable<int> get weakVolumeListenable => _weakVolumeNotifier;
+  ValueListenable<int> get subdivisionVolumeListenable =>
+      _subdivisionVolumeNotifier;
+  ValueListenable<PlaybackPreferencesState> get playbackStateListenable =>
+      _playbackNotifier;
+  ValueListenable<AppVersionInfo?> get appVersionListenable =>
+      _appVersionNotifier;
 
   /// Current active domain [AppThemeMode].
   AppThemeMode get themeMode => _themeMode;
@@ -144,6 +232,7 @@ class PreferencesViewModel extends ChangeNotifier {
   Future<void> setBackgroundPlaybackEnabled(bool enabled) async {
     if (_isBackgroundPlaybackEnabled == enabled) return;
     _isBackgroundPlaybackEnabled = enabled;
+    _syncPlaybackSlice();
     notifyListeners();
     await _repository.setBackgroundPlaybackEnabled(enabled);
     await _backgroundPlaybackCoordinator?.setBackgroundPlaybackEnabled(enabled);
@@ -157,6 +246,7 @@ class PreferencesViewModel extends ChangeNotifier {
   Future<void> setKeepScreenAwake(bool enabled) async {
     if (_isKeepScreenAwakeEnabled == enabled) return;
     _isKeepScreenAwakeEnabled = enabled;
+    _syncPlaybackSlice();
     notifyListeners();
     await _repository.setKeepScreenAwake(enabled);
     await _wakelockCoordinator?.syncPreference();
@@ -166,6 +256,7 @@ class PreferencesViewModel extends ChangeNotifier {
   Future<void> setThemeMode(AppThemeMode mode) async {
     if (_themeMode == mode) return;
     _themeMode = mode;
+    _syncAppearanceSlice();
     notifyListeners();
     await _repository.setThemeMode(mode);
   }
@@ -174,6 +265,7 @@ class PreferencesViewModel extends ChangeNotifier {
   Future<void> setLanguage(AppLanguage language) async {
     if (_language == language) return;
     _language = language;
+    _languageNotifier.value = language;
     notifyListeners();
     await _repository.setLanguage(language);
   }
@@ -183,6 +275,7 @@ class PreferencesViewModel extends ChangeNotifier {
   Future<void> setBpmSliderPosition(BpmSliderPosition position) async {
     if (_bpmSliderPosition == position) return;
     _bpmSliderPosition = position;
+    _syncAppearanceSlice();
     notifyListeners();
     await _repository.setBpmSliderPosition(position);
   }
@@ -193,6 +286,7 @@ class PreferencesViewModel extends ChangeNotifier {
   Future<void> setUsePhysicalMetronomeStyle(bool enabled) async {
     if (_usePhysicalMetronomeStyle == enabled) return;
     _usePhysicalMetronomeStyle = enabled;
+    _syncAppearanceSlice();
     notifyListeners();
     await _repository.setUsePhysicalMetronomeStyle(enabled);
   }
@@ -247,6 +341,7 @@ class PreferencesViewModel extends ChangeNotifier {
       final info = await _appInfoService.getAppVersion();
       if (_isDisposed) return;
       _appVersionInfo = info;
+      _appVersionNotifier.value = info;
       notifyListeners();
     } on Object {
       // Ignore platform channel errors in headless/test environments without
@@ -254,15 +349,44 @@ class PreferencesViewModel extends ChangeNotifier {
     }
   }
 
+  void _syncAppearanceSlice() {
+    _appearanceNotifier.value = AppearancePreferencesState(
+      themeMode: _themeMode,
+      usePhysicalMetronomeStyle: _usePhysicalMetronomeStyle,
+      bpmSliderPosition: _bpmSliderPosition,
+    );
+  }
+
+  void _syncPlaybackSlice() {
+    _playbackNotifier.value = PlaybackPreferencesState(
+      isKeepScreenAwakeEnabled: _isKeepScreenAwakeEnabled,
+      isBackgroundPlaybackEnabled: _isBackgroundPlaybackEnabled,
+    );
+  }
+
   @override
   void dispose() {
     _isDisposed = true;
+    _appearanceNotifier.dispose();
+    _languageNotifier.dispose();
+    _selectedSoundNotifier.dispose();
+    _isMutedNotifier.dispose();
+    _strongVolumeNotifier.dispose();
+    _weakVolumeNotifier.dispose();
+    _subdivisionVolumeNotifier.dispose();
+    _playbackNotifier.dispose();
+    _appVersionNotifier.dispose();
     super.dispose();
   }
 
   Future<void> _updateSoundSettings(SoundSettings next) async {
     if (_soundSettings == next) return;
     _soundSettings = next;
+    _selectedSoundNotifier.value = next.sound;
+    _isMutedNotifier.value = next.isMuted;
+    _strongVolumeNotifier.value = next.strongVolume;
+    _weakVolumeNotifier.value = next.weakVolume;
+    _subdivisionVolumeNotifier.value = next.subdivisionVolume;
     _metronomeRepository?.setSoundSettings(next);
     notifyListeners();
     await _repository.setSoundSettings(next);

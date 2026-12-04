@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart'
     hide CornerRounding, RoundedPolygon;
@@ -6,106 +7,254 @@ import '../../../../../domain/models/subdivision.dart';
 import '../../../../../domain/models/time_signature.dart';
 import '../../../../core/l10n/l10n_extensions.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../view_models/metronome_view_model.dart';
 
 /// Visual pulse indicator displaying one marker per beat of the bar (FR-VIS-01, UI-13).
 ///
-/// Distinguishes the strong beat (Beat 1) by both color and shape/size,
-/// highlights medium beats in compound meters (e.g. Beat 4 in 6/8), and
-/// shows active subdivision progress.
+/// Rebuilds are isolated by update frequency:
+/// - The outer card only rebuilds when structural meter/playback config changes.
+/// - Accessibility semantics update via `ValueListenableBuilder` reusing the card child.
+/// - Each beat capsule and subdivision pill only rebuilds when its own active
+///   state flips.
 class BeatIndicatorBar extends StatelessWidget {
   const BeatIndicatorBar({
     super.key,
-    required this.timeSignature,
-    required this.subdivision,
-    required this.isPlaying,
-    required this.currentBeat,
-    required this.currentSubdivision,
-    this.isAccentEnabled = true,
+    required this.configListenable,
+    required this.currentBeatListenable,
+    required this.currentSubdivisionListenable,
     this.isCompact = false,
   });
 
-  final TimeSignature timeSignature;
-  final Subdivision subdivision;
-  final bool isPlaying;
-  final int currentBeat;
-  final int currentSubdivision;
-  final bool isAccentEnabled;
+  final ValueListenable<BeatIndicatorConfigState> configListenable;
+  final ValueListenable<int> currentBeatListenable;
+  final ValueListenable<int> currentSubdivisionListenable;
   final bool isCompact;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final beatCount = timeSignature.numerator;
+    return ValueListenableBuilder<BeatIndicatorConfigState>(
+      valueListenable: configListenable,
+      builder: (context, config, _) {
+        final l10n = context.l10n;
+        final timeSignature = config.timeSignature;
+        final subdivision = config.subdivision;
+        final beatCount = timeSignature.numerator;
 
-    return Semantics(
-      label: isPlaying
-          ? l10n.beatIndicatorPlayingSemantics(currentBeat + 1, beatCount)
-          : l10n.beatIndicatorStoppedSemantics(beatCount),
-      child: M3ECard(
-        variant: M3ECardVariant.elevated,
-        padding: EdgeInsets.symmetric(
-          horizontal: context.dimens.spaceMd,
-          vertical: isCompact ? context.dimens.spaceSm : context.dimens.spaceMd,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(beatCount, (index) {
-                final accent = isAccentEnabled
-                    ? timeSignature.accentForBeat(index)
-                    : BeatAccent.weak;
-                final isActive = isPlaying && currentBeat == index;
-                final isDownbeat = accent == BeatAccent.strong;
-                final isMedium = accent == BeatAccent.medium;
-
-                return Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: beatCount > 8 ? 2.0 : context.dimens.spaceXs,
-                    ),
-                    child: _BeatCapsule(
-                      beatNumber: index + 1,
-                      isActive: isActive,
-                      isDownbeat: isDownbeat,
-                      isMedium: isMedium,
-                    ),
-                  ),
-                );
-              }),
-            ),
-            if (subdivision != Subdivision.none) ...[
-              SizedBox(height: context.dimens.spaceSm),
+        final card = M3ECard(
+          variant: M3ECardVariant.elevated,
+          padding: EdgeInsets.symmetric(
+            horizontal: context.dimens.spaceMd,
+            vertical: isCompact
+                ? context.dimens.spaceSm
+                : context.dimens.spaceMd,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(subdivision.pulsesPerBeat, (subIndex) {
-                  final isSubActive =
-                      isPlaying && currentSubdivision == subIndex;
-                  return AnimatedContainer(
-                    duration: M3EMotion.short1,
-                    curve: M3EMotion.emphasized,
-                    margin: EdgeInsets.symmetric(
-                      horizontal: context.dimens.spaceXs,
-                    ),
-                    width: isSubActive
-                        ? context.dimens.subdivisionPulseActiveWidth
-                        : context.dimens.subdivisionPulseInactiveWidth,
-                    height: context.dimens.subdivisionPulseHeight,
-                    decoration: BoxDecoration(
-                      color: isSubActive
-                          ? context.colorScheme.primary
-                          : context.colorScheme.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(
-                        context.dimens.radiusFull,
+                children: List.generate(beatCount, (index) {
+                  final accent = config.isAccentEnabled
+                      ? timeSignature.accentForBeat(index)
+                      : BeatAccent.weak;
+                  final isDownbeat = accent == BeatAccent.strong;
+                  final isMedium = accent == BeatAccent.medium;
+
+                  return Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: beatCount > 8
+                            ? 2.0
+                            : context.dimens.spaceXs,
+                      ),
+                      child: _ReactiveBeatCapsule(
+                        index: index,
+                        isDownbeat: isDownbeat,
+                        isMedium: isMedium,
+                        isPlaying: config.isPlaying,
+                        currentBeatListenable: currentBeatListenable,
                       ),
                     ),
                   );
                 }),
               ),
+              if (subdivision != Subdivision.none) ...[
+                SizedBox(height: context.dimens.spaceSm),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(subdivision.pulsesPerBeat, (
+                    subIndex,
+                  ) {
+                    return _ReactiveSubdivisionPill(
+                      subIndex: subIndex,
+                      isPlaying: config.isPlaying,
+                      currentSubdivisionListenable:
+                          currentSubdivisionListenable,
+                    );
+                  }),
+                ),
+              ],
             ],
-          ],
-        ),
+          ),
+        );
+
+        return ValueListenableBuilder<int>(
+          valueListenable: currentBeatListenable,
+          child: card,
+          builder: (context, currentBeat, child) {
+            return Semantics(
+              label: config.isPlaying
+                  ? l10n.beatIndicatorPlayingSemantics(
+                      currentBeat + 1,
+                      beatCount,
+                    )
+                  : l10n.beatIndicatorStoppedSemantics(beatCount),
+              child: child,
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _ReactiveBeatCapsule extends StatefulWidget {
+  const _ReactiveBeatCapsule({
+    required this.index,
+    required this.isDownbeat,
+    required this.isMedium,
+    required this.isPlaying,
+    required this.currentBeatListenable,
+  });
+
+  final int index;
+  final bool isDownbeat;
+  final bool isMedium;
+  final bool isPlaying;
+  final ValueListenable<int> currentBeatListenable;
+
+  @override
+  State<_ReactiveBeatCapsule> createState() => _ReactiveBeatCapsuleState();
+}
+
+class _ReactiveBeatCapsuleState extends State<_ReactiveBeatCapsule> {
+  late bool _isActive;
+
+  bool _computeActive() =>
+      widget.isPlaying && widget.currentBeatListenable.value == widget.index;
+
+  @override
+  void initState() {
+    super.initState();
+    _isActive = _computeActive();
+    widget.currentBeatListenable.addListener(_onBeatChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant _ReactiveBeatCapsule oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.currentBeatListenable != widget.currentBeatListenable) {
+      oldWidget.currentBeatListenable.removeListener(_onBeatChanged);
+      widget.currentBeatListenable.addListener(_onBeatChanged);
+    }
+    _isActive = _computeActive();
+  }
+
+  @override
+  void dispose() {
+    widget.currentBeatListenable.removeListener(_onBeatChanged);
+    super.dispose();
+  }
+
+  void _onBeatChanged() {
+    final nextActive = _computeActive();
+    if (nextActive != _isActive) {
+      setState(() => _isActive = nextActive);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _BeatCapsule(
+      beatNumber: widget.index + 1,
+      isActive: _isActive,
+      isDownbeat: widget.isDownbeat,
+      isMedium: widget.isMedium,
+    );
+  }
+}
+
+class _ReactiveSubdivisionPill extends StatefulWidget {
+  const _ReactiveSubdivisionPill({
+    required this.subIndex,
+    required this.isPlaying,
+    required this.currentSubdivisionListenable,
+  });
+
+  final int subIndex;
+  final bool isPlaying;
+  final ValueListenable<int> currentSubdivisionListenable;
+
+  @override
+  State<_ReactiveSubdivisionPill> createState() =>
+      _ReactiveSubdivisionPillState();
+}
+
+class _ReactiveSubdivisionPillState extends State<_ReactiveSubdivisionPill> {
+  late bool _isActive;
+
+  bool _computeActive() =>
+      widget.isPlaying &&
+      widget.currentSubdivisionListenable.value == widget.subIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    _isActive = _computeActive();
+    widget.currentSubdivisionListenable.addListener(_onSubdivisionChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant _ReactiveSubdivisionPill oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.currentSubdivisionListenable !=
+        widget.currentSubdivisionListenable) {
+      oldWidget.currentSubdivisionListenable.removeListener(
+        _onSubdivisionChanged,
+      );
+      widget.currentSubdivisionListenable.addListener(_onSubdivisionChanged);
+    }
+    _isActive = _computeActive();
+  }
+
+  @override
+  void dispose() {
+    widget.currentSubdivisionListenable.removeListener(_onSubdivisionChanged);
+    super.dispose();
+  }
+
+  void _onSubdivisionChanged() {
+    final nextActive = _computeActive();
+    if (nextActive != _isActive) {
+      setState(() => _isActive = nextActive);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: M3EMotion.short1,
+      curve: M3EMotion.emphasized,
+      margin: EdgeInsets.symmetric(horizontal: context.dimens.spaceXs),
+      width: _isActive
+          ? context.dimens.subdivisionPulseActiveWidth
+          : context.dimens.subdivisionPulseInactiveWidth,
+      height: context.dimens.subdivisionPulseHeight,
+      decoration: BoxDecoration(
+        color: _isActive
+            ? context.colorScheme.primary
+            : context.colorScheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(context.dimens.radiusFull),
       ),
     );
   }

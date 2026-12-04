@@ -40,7 +40,7 @@ void main() {
       );
       presetsVm = PresetsViewModel(
         repository: libraryRepo,
-        metronomeViewModel: metronomeVm,
+        metronomeRepository: metronomeRepo,
       );
     });
 
@@ -388,7 +388,7 @@ void main() {
       presetsVm.addListener(() => notifications++);
 
       check(presetsVm.isPlayingListenable.value).isFalse();
-      metronomeVm.togglePlayStop();
+      await metronomeRepo.togglePlayStop();
       await Future<void>.delayed(Duration.zero);
       check(notifications).equals(0);
       check(presetsVm.isPlayingListenable.value).isTrue();

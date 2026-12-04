@@ -30,18 +30,9 @@ class SetlistsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final explicitViewModel = viewModel;
-    if (explicitViewModel != null) {
-      return ListenableBuilder(
-        listenable: explicitViewModel,
-        builder: (context, _) => _SetlistsViewBody(
-          viewModel: explicitViewModel,
-          onNavigateToMetronome: onNavigateToMetronome,
-        ),
-      );
-    }
+    final resolvedViewModel = viewModel ?? context.read<SetlistsViewModel>();
     return _SetlistsViewBody(
-      viewModel: context.watch<SetlistsViewModel>(),
+      viewModel: resolvedViewModel,
       onNavigateToMetronome: onNavigateToMetronome,
     );
   }
@@ -206,8 +197,6 @@ class _SetlistsViewBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final setlists = viewModel.setlists;
-    final activeSetlistId = viewModel.activeSetlistId;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return Scaffold(
@@ -251,8 +240,14 @@ class _SetlistsViewBody extends StatelessWidget {
                 ),
 
                 Expanded(
-                  child: setlists.isEmpty
-                      ? SingleChildScrollView(
+                  child: ValueListenableBuilder<SetlistsViewState>(
+                    valueListenable: viewModel.setlistsStateListenable,
+                    builder: (context, state, _) {
+                      final setlists = state.setlists;
+                      final activeSetlistId = state.activeSetlistId;
+
+                      if (setlists.isEmpty) {
+                        return SingleChildScrollView(
                           padding: EdgeInsets.fromLTRB(
                             context.dimens.spaceMd,
                             context.dimens.spaceMd,
@@ -262,91 +257,90 @@ class _SetlistsViewBody extends StatelessWidget {
                           child: _EmptySetlistsCard(
                             onCreateSetlist: () => _createSetlist(context),
                           ),
-                        )
-                      : ListView.separated(
-                          padding: EdgeInsets.fromLTRB(
-                            context.dimens.spaceMd,
-                            0,
-                            context.dimens.spaceMd,
-                            context.dimens.spaceLg + bottomInset,
-                          ),
-                          itemCount: setlists.length,
-                          separatorBuilder: (_, _) =>
-                              SizedBox(height: context.dimens.spaceSm),
-                          itemBuilder: (context, index) {
-                            final setlist = setlists[index];
-                            final presets = viewModel.resolvePresetsForSetlist(
-                              setlist,
-                            );
-                            final isActive = setlist.id == activeSetlistId;
+                        );
+                      }
 
-                            return SwipeableActionCard(
-                              dismissKey: ValueKey(
-                                'setlist_swipe_${setlist.id}',
-                              ),
-                              borderRadius: context.dimens.radiusMd,
-                              startToEndAction: presets.isNotEmpty
-                                  ? SwipeActionConfig(
-                                      label: l10n.activateSetlistButton,
-                                      icon: Icons.playlist_play_rounded,
-                                      backgroundColor:
-                                          context.colorScheme.primaryContainer,
-                                      activeBackgroundColor:
-                                          context.colorScheme.primary,
-                                      foregroundColor: context
-                                          .colorScheme
-                                          .onPrimaryContainer,
-                                      activeForegroundColor:
-                                          context.colorScheme.onPrimary,
-                                      dismissOnTrigger: false,
-                                      onTrigger: () =>
-                                          _activateSetlist(context, setlist),
-                                    )
-                                  : null,
-                              endToStartAction: SwipeActionConfig(
-                                label: l10n.delete,
-                                icon: Icons.delete_outline_rounded,
-                                backgroundColor:
-                                    context.colorScheme.errorContainer,
-                                activeBackgroundColor:
-                                    context.colorScheme.error,
-                                foregroundColor:
-                                    context.colorScheme.onErrorContainer,
-                                activeForegroundColor:
-                                    context.colorScheme.onError,
-                                dismissOnTrigger: true,
-                                onTrigger: () =>
-                                    _deleteSetlistWithUndo(context, setlist),
-                              ),
-                              child: _SetlistCard(
-                                setlist: setlist,
-                                presets: presets,
-                                isActive: isActive,
-                                isPlayingListenable:
-                                    viewModel.isPlayingListenable,
-                                onTap: () => showSetlistDetailSheet(
-                                  context,
-                                  viewModel: viewModel,
-                                  setlistId: setlist.id,
-                                  onNavigateToMetronome: onNavigateToMetronome,
-                                ),
-                                onLongPress: () => _openSetlistActionSheet(
-                                  context,
-                                  setlist,
-                                  presets,
-                                ),
-                                onActivate: () =>
-                                    _activateSetlist(context, setlist),
-                                onRename: () =>
-                                    _renameSetlist(context, setlist),
-                                onDuplicate: () =>
-                                    _duplicateSetlist(context, setlist),
-                                onDelete: () =>
-                                    _deleteSetlistWithUndo(context, setlist),
-                              ),
-                            );
-                          },
+                      return ListView.separated(
+                        padding: EdgeInsets.fromLTRB(
+                          context.dimens.spaceMd,
+                          0,
+                          context.dimens.spaceMd,
+                          context.dimens.spaceLg + bottomInset,
                         ),
+                        itemCount: setlists.length,
+                        separatorBuilder: (_, _) =>
+                            SizedBox(height: context.dimens.spaceSm),
+                        itemBuilder: (context, index) {
+                          final setlist = setlists[index];
+                          final presets = viewModel.resolvePresetsForSetlist(
+                            setlist,
+                          );
+                          final isActive = setlist.id == activeSetlistId;
+
+                          return SwipeableActionCard(
+                            dismissKey: ValueKey('setlist_swipe_${setlist.id}'),
+                            borderRadius: context.dimens.radiusMd,
+                            startToEndAction: presets.isNotEmpty
+                                ? SwipeActionConfig(
+                                    label: l10n.activateSetlistButton,
+                                    icon: Icons.playlist_play_rounded,
+                                    backgroundColor:
+                                        context.colorScheme.primaryContainer,
+                                    activeBackgroundColor:
+                                        context.colorScheme.primary,
+                                    foregroundColor:
+                                        context.colorScheme.onPrimaryContainer,
+                                    activeForegroundColor:
+                                        context.colorScheme.onPrimary,
+                                    dismissOnTrigger: false,
+                                    onTrigger: () =>
+                                        _activateSetlist(context, setlist),
+                                  )
+                                : null,
+                            endToStartAction: SwipeActionConfig(
+                              label: l10n.delete,
+                              icon: Icons.delete_outline_rounded,
+                              backgroundColor:
+                                  context.colorScheme.errorContainer,
+                              activeBackgroundColor: context.colorScheme.error,
+                              foregroundColor:
+                                  context.colorScheme.onErrorContainer,
+                              activeForegroundColor:
+                                  context.colorScheme.onError,
+                              dismissOnTrigger: true,
+                              onTrigger: () =>
+                                  _deleteSetlistWithUndo(context, setlist),
+                            ),
+                            child: _SetlistCard(
+                              setlist: setlist,
+                              presets: presets,
+                              isActive: isActive,
+                              isPlayingListenable:
+                                  viewModel.isPlayingListenable,
+                              onTap: () => showSetlistDetailSheet(
+                                context,
+                                viewModel: viewModel,
+                                setlistId: setlist.id,
+                                onNavigateToMetronome: onNavigateToMetronome,
+                              ),
+                              onLongPress: () => _openSetlistActionSheet(
+                                context,
+                                setlist,
+                                presets,
+                              ),
+                              onActivate: () =>
+                                  _activateSetlist(context, setlist),
+                              onRename: () => _renameSetlist(context, setlist),
+                              onDuplicate: () =>
+                                  _duplicateSetlist(context, setlist),
+                              onDelete: () =>
+                                  _deleteSetlistWithUndo(context, setlist),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
                 ),
               ],
             ),
