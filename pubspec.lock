@@ -393,10 +393,10 @@ packages:
     dependency: "direct main"
     description:
       name: material_3_expressive
-      sha256: "9df0b005c204362849309c34ca5d612bb3a22eedc7642249047aee37d0534ce9"
+      sha256: "4f3629c2d943e3672ee880110267628c53715733194e244328ca78c90be0982c"
       url: "https://pub.dev"
     source: hosted
-    version: "1.2.3"
+    version: "1.2.2"
   material_color_utilities:
     dependency: transitive
     description:
