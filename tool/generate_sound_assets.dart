@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-const int _sampleRate = 44100;
+const int _sampleRate = 48000;
 
 void main() {
   final outDir = Directory('assets/sounds');

@@ -1,0 +1,211 @@
+import 'package:flutter_soloud/flutter_soloud.dart';
+
+import '../../domain/models/metronome_sound.dart';
+import '../../domain/models/time_signature.dart';
+
+/// Thin abstraction over `flutter_soloud` so [SoloudMetronomeEngine] can be
+/// unit-tested deterministically without requiring a live native audio device.
+abstract interface class SoloudAudioBackend {
+  /// Initializes the audio engine and preloads all metronome click samples
+  /// into memory. Returns `true` when native audio playback is available.
+  Future<bool> initialize({
+    required int sampleRate,
+    required int bufferSize,
+    required int renderAheadFrames,
+    required int devicePeriodFrames,
+    required int maxActiveVoiceCount,
+  });
+
+  /// Returns the audio mixer's global engine time (the mix write clock).
+  Duration getEngineTime();
+
+  /// Returns the audio timeline position currently leaving the render-ahead
+  /// ring toward the output device.
+  Duration getPlayheadTime();
+
+  /// Returns SoLoud's internal software output cushion (ring depth plus one
+  /// device period).
+  Duration getOutputLatency();
+
+  /// Returns the OS/hardware presentation delay from device callback to the
+  /// acoustic transducer.
+  Duration getHardwareOutputLatency();
+
+  /// Schedules [sound]/[accent] at absolute engine time [atTime] with sample
+  /// accuracy. Returns an opaque voice handle ID when a voice was allocated.
+  int? playScheduled({
+    required MetronomeSound sound,
+    required BeatAccent accent,
+    required Duration atTime,
+    required double volume,
+  });
+
+  /// Plays [sound]/[accent] immediately (used for timbre preview auditions).
+  void playImmediate({
+    required MetronomeSound sound,
+    required BeatAccent accent,
+    required double volume,
+  });
+
+  /// Stops a previously scheduled or active voice by its handle ID.
+  void stopVoice(int handleId);
+
+  /// Disposes loaded audio sources.
+  Future<void> dispose();
+}
+
+/// Default production [SoloudAudioBackend] backed by [SoLoud.instance].
+class FlutterSoloudAudioBackend implements SoloudAudioBackend {
+  FlutterSoloudAudioBackend();
+
+  final Map<(MetronomeSound, BeatAccent), AudioSource> _preloadedSounds = {};
+  bool _initialized = false;
+
+  @override
+  Future<bool> initialize({
+    required int sampleRate,
+    required int bufferSize,
+    required int renderAheadFrames,
+    required int devicePeriodFrames,
+    required int maxActiveVoiceCount,
+  }) async {
+    if (_initialized) return true;
+
+    try {
+      final soloud = SoLoud.instance;
+      if (!soloud.isInitialized) {
+        await soloud.init(
+          sampleRate: sampleRate,
+          bufferSize: bufferSize,
+          renderAheadFrames: renderAheadFrames,
+          devicePeriodFrames: devicePeriodFrames,
+        );
+      }
+      soloud.setMaxActiveVoiceCount(maxActiveVoiceCount);
+
+      for (final sound in MetronomeSound.values) {
+        for (final accent in BeatAccent.values) {
+          final source = await soloud.loadAsset(
+            sound.assetPathFor(accent),
+            mode: LoadMode.memory,
+          );
+          _preloadedSounds[(sound, accent)] = source;
+        }
+      }
+      _initialized = true;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Duration getEngineTime() {
+    if (!_initialized) return Duration.zero;
+    try {
+      return _clampNonNegative(SoLoud.instance.getEngineTime());
+    } catch (_) {
+      return Duration.zero;
+    }
+  }
+
+  @override
+  Duration getPlayheadTime() {
+    if (!_initialized) return Duration.zero;
+    try {
+      return _clampNonNegative(SoLoud.instance.getPlayheadTime());
+    } catch (_) {
+      return Duration.zero;
+    }
+  }
+
+  @override
+  Duration getOutputLatency() {
+    if (!_initialized) return Duration.zero;
+    try {
+      return _clampNonNegative(SoLoud.instance.getOutputLatency());
+    } catch (_) {
+      return Duration.zero;
+    }
+  }
+
+  @override
+  Duration getHardwareOutputLatency() {
+    if (!_initialized) return Duration.zero;
+    try {
+      return _clampNonNegative(SoLoud.instance.getHardwareOutputLatency());
+    } catch (_) {
+      return Duration.zero;
+    }
+  }
+
+  @override
+  int? playScheduled({
+    required MetronomeSound sound,
+    required BeatAccent accent,
+    required Duration atTime,
+    required double volume,
+  }) {
+    if (!_initialized) return null;
+    final safeVolume = _sanitizeVolume(volume);
+    if (safeVolume <= 0.0) return null;
+
+    final source = _preloadedSounds[(sound, accent)];
+    if (source == null) return null;
+
+    try {
+      final handle = SoLoud.instance.playScheduled(
+        source,
+        _clampNonNegative(atTime),
+        volume: safeVolume,
+      );
+      return handle.isError ? null : handle.id;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  void playImmediate({
+    required MetronomeSound sound,
+    required BeatAccent accent,
+    required double volume,
+  }) {
+    if (!_initialized) return;
+    final safeVolume = _sanitizeVolume(volume);
+    if (safeVolume <= 0.0) return;
+
+    final source = _preloadedSounds[(sound, accent)];
+    if (source == null) return;
+
+    try {
+      SoLoud.instance.play(source, volume: safeVolume);
+    } catch (_) {}
+  }
+
+  @override
+  void stopVoice(int handleId) {
+    if (!_initialized || handleId < 0) return;
+    try {
+      SoLoud.instance.stop(SoundHandle(handleId));
+    } catch (_) {}
+  }
+
+  @override
+  Future<void> dispose() async {
+    if (!_initialized) return;
+    _initialized = false;
+    _preloadedSounds.clear();
+    try {
+      await SoLoud.instance.disposeAllSources();
+    } catch (_) {}
+  }
+
+  double _sanitizeVolume(double volume) {
+    if (!volume.isFinite) return 0.0;
+    return volume.clamp(0.0, 1.0);
+  }
+
+  Duration _clampNonNegative(Duration value) =>
+      value.isNegative ? Duration.zero : value;
+}

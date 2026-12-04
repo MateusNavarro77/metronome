@@ -277,6 +277,7 @@ class MetronomeApp extends StatelessWidget {
       ],
       child: Consumer<PreferencesViewModel>(
         builder: (context, preferencesViewModel, _) {
+          final engine = context.read<MetronomeEngine>();
           final backgroundCoordinator = context
               .read<BackgroundPlaybackCoordinator>();
           final wakelockCoordinator = context.read<WakelockCoordinator>();
@@ -284,10 +285,14 @@ class MetronomeApp extends StatelessWidget {
             themeMode: preferencesViewModel.themeMode,
             locale: preferencesViewModel.materialLocale,
             onAppBackgrounded: () {
+              engine.setBackgroundMode(true);
               unawaited(backgroundCoordinator.onAppBackgrounded());
               unawaited(wakelockCoordinator.onAppBackgrounded());
             },
-            onAppResumed: () => unawaited(wakelockCoordinator.onAppResumed()),
+            onAppResumed: () {
+              engine.setBackgroundMode(false);
+              unawaited(wakelockCoordinator.onAppResumed());
+            },
             home: Builder(
               builder: (context) {
                 return AdaptiveNavigationShell(

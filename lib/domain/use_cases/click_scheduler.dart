@@ -13,10 +13,33 @@ class ClickScheduler {
   /// Duration between consecutive pulses (including subdivisions) for [bpm]
   /// and [subdivision].
   Duration pulseInterval({required Bpm bpm, required Subdivision subdivision}) {
-    final microsPerPulse =
-        Duration.microsecondsPerMinute /
-        (bpm.value * subdivision.pulsesPerBeat);
-    return Duration(microseconds: microsPerPulse.round());
+    return pulseOffset(pulseIndex: 1, bpm: bpm, subdivision: subdivision);
+  }
+
+  /// Exact elapsed offset from an anchor for the [pulseIndex]-th pulse at
+  /// [bpm] and [subdivision].
+  ///
+  /// Computes the rational product `pulseIndex * 60_000_000 / (bpm * ppb)`
+  /// using exact integer arithmetic split into whole minutes and remainder so
+  /// long sessions accumulate zero rounding drift and never overflow.
+  Duration pulseOffset({
+    required int pulseIndex,
+    required Bpm bpm,
+    required Subdivision subdivision,
+  }) {
+    assert(pulseIndex >= 0, 'pulseIndex must be non-negative');
+    if (pulseIndex == 0) return Duration.zero;
+    final pulsesPerMinute = bpm.value * subdivision.pulsesPerBeat;
+    final wholeMinutes = pulseIndex ~/ pulsesPerMinute;
+    final remainingPulses = pulseIndex % pulsesPerMinute;
+    final remainingMicros =
+        (remainingPulses * Duration.microsecondsPerMinute +
+            pulsesPerMinute ~/ 2) ~/
+        pulsesPerMinute;
+    return Duration(
+      microseconds:
+          wholeMinutes * Duration.microsecondsPerMinute + remainingMicros,
+    );
   }
 
   /// Resolves the [BeatAccent] for a given [beatIndex] and [subdivisionIndex]
@@ -47,11 +70,15 @@ class ClickScheduler {
     bool isAccentEnabled = true,
   }) {
     final events = <BeatEvent>[];
-    final step = pulseInterval(bpm: bpm, subdivision: subdivision);
-    var elapsed = barStartTimestamp;
+    var pulseIndex = 0;
 
     for (var beat = 0; beat < timeSignature.numerator; beat++) {
       for (var sub = 0; sub < subdivision.pulsesPerBeat; sub++) {
+        final offset = pulseOffset(
+          pulseIndex: pulseIndex,
+          bpm: bpm,
+          subdivision: subdivision,
+        );
         events.add(
           BeatEvent(
             beatIndex: beat,
@@ -62,10 +89,10 @@ class ClickScheduler {
               subdivisionIndex: sub,
               isAccentEnabled: isAccentEnabled,
             ),
-            timestamp: elapsed,
+            timestamp: barStartTimestamp + offset,
           ),
         );
-        elapsed += step;
+        pulseIndex++;
       }
     }
 

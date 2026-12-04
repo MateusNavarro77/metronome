@@ -21,6 +21,7 @@ class SimulatedMetronomeEngine implements MetronomeEngine {
 
   bool _isInitialized = false;
   bool _isPlaying = false;
+  bool _isBackgroundMode = false;
   bool _isAccentEnabled = true;
   SoundSettings _soundSettings = const SoundSettings();
   Bpm _bpm = Bpm.initial;
@@ -49,6 +50,7 @@ class SimulatedMetronomeEngine implements MetronomeEngine {
   bool get isAccentEnabled => _isAccentEnabled;
   SoundSettings get soundSettings => _soundSettings;
   bool get isInitialized => _isInitialized;
+  bool get isBackgroundMode => _isBackgroundMode;
   bool get hasPendingBarTransition =>
       _pendingBpm != null ||
       _pendingTimeSignature != null ||
@@ -235,6 +237,11 @@ class SimulatedMetronomeEngine implements MetronomeEngine {
     );
     _currentBeat = nextPos.beatIndex;
     _currentSubdivision = nextPos.subdivisionIndex;
+  }
+
+  @override
+  void setBackgroundMode(bool isBackground) {
+    _isBackgroundMode = isBackground;
   }
 
   @override

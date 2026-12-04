@@ -61,6 +61,10 @@ abstract interface class MetronomeEngine {
     double volume = 1.0,
   });
 
+  /// Hints whether the application is currently in the background so the engine
+  /// can widen its native scheduling lookahead window against OS timer throttling.
+  void setBackgroundMode(bool isBackground);
+
   /// Releases audio and stream resources.
   Future<void> dispose();
 }
