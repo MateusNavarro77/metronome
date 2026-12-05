@@ -32,6 +32,7 @@ class SoloudMetronomeEngine implements MetronomeEngine {
     this.foregroundLookahead = defaultForegroundLookahead,
     this.backgroundLookahead = defaultBackgroundLookahead,
     this.schedulerTickInterval = defaultSchedulerTickInterval,
+    this.backgroundTickInterval = defaultBackgroundTickInterval,
     this.uiArmHorizon = defaultUiArmHorizon,
     this.rescheduleGuardMargin = defaultRescheduleGuardMargin,
   }) : _pulseScheduler =
@@ -43,12 +44,14 @@ class SoloudMetronomeEngine implements MetronomeEngine {
   /// Native 48 kHz sample rate matching modern Android/iOS low-latency paths.
   static const int defaultSampleRate = 48000;
 
-  /// Mixing buffer size decoupled from device period by [defaultRenderAheadFrames].
-  static const int defaultBufferSize = 1024;
+  /// Compact 256-frame (~5.33 ms at 48 kHz) mixing quantum for low latency
+  /// and fast ring re-mixes.
+  static const int defaultBufferSize = 256;
 
-  /// Render-ahead ring depth (dedicated render thread isolates mixing from
-  /// device callbacks and prevents underruns).
-  static const int defaultRenderAheadFrames = 1024;
+  /// 512-frame (~10.67 ms at 48 kHz) render-ahead ring depth: 2 full mix
+  /// quanta on the dedicated native render thread isolate mixing from OS
+  /// callback jitter while keeping total software cushion ~16 ms (< 20 ms).
+  static const int defaultRenderAheadFrames = 512;
 
   /// Small output device period (~5.33 ms at 48 kHz) for crisp playhead starts.
   static const int defaultDevicePeriodFrames = 256;
@@ -57,19 +60,25 @@ class SoloudMetronomeEngine implements MetronomeEngine {
   static const int defaultMaxActiveVoiceCount = 64;
 
   static const Duration defaultForegroundLookahead = Duration(
-    milliseconds: 150,
+    milliseconds: 200,
   );
   static const Duration defaultBackgroundLookahead = Duration(
-    milliseconds: 1200,
+    milliseconds: 2500,
   );
   static const Duration defaultSchedulerTickInterval = Duration(
     milliseconds: 20,
+  );
+  static const Duration defaultBackgroundTickInterval = Duration(
+    milliseconds: 250,
   );
   static const Duration defaultUiArmHorizon = Duration(milliseconds: 45);
   static const Duration defaultRescheduleGuardMargin = Duration(
     milliseconds: 12,
   );
   static const Duration _voiceRetentionAfterPulse = Duration(milliseconds: 200);
+  static const Duration _hardwareLatencyRefreshInterval = Duration(
+    milliseconds: 250,
+  );
 
   final LookaheadPulseScheduler _pulseScheduler;
   final SoloudAudioBackend _backend;
@@ -79,6 +88,7 @@ class SoloudMetronomeEngine implements MetronomeEngine {
   final Duration foregroundLookahead;
   final Duration backgroundLookahead;
   final Duration schedulerTickInterval;
+  final Duration backgroundTickInterval;
   final Duration uiArmHorizon;
   final Duration rescheduleGuardMargin;
 
@@ -94,6 +104,9 @@ class SoloudMetronomeEngine implements MetronomeEngine {
   bool _isPlaying = false;
   bool _isBackgroundMode = false;
   int _sessionGeneration = 0;
+
+  Duration _cachedHardwareLatency = Duration.zero;
+  Duration? _lastHardwareLatencySampleEngineTime;
 
   SoundSettings _soundSettings = const SoundSettings();
 
@@ -130,12 +143,18 @@ class SoloudMetronomeEngine implements MetronomeEngine {
     }
 
     _cancelTimersAndTrackedVoices();
+    _invalidateLatencyCache();
     _sessionGeneration++;
 
     _soundSettings = soundSettings;
     _isPlaying = true;
 
-    if (!_audioAvailable) {
+    if (_audioAvailable) {
+      // Keep the native output device continuously active so SoLoud's 500 ms
+      // idle auto-pause never freezes the audio clock at slow BPMs (<= 91 BPM)
+      // or during muted visual-only playback.
+      _backend.setAudioDeviceKeepAlive(true);
+    } else {
       _fallbackStopwatch
         ..reset()
         ..start();
@@ -152,10 +171,7 @@ class SoloudMetronomeEngine implements MetronomeEngine {
 
     // Immediately schedule Beat 1 (at playhead) and any pulses in the lookahead window.
     _pumpSchedule();
-    _schedulerTimer = Timer.periodic(
-      schedulerTickInterval,
-      (_) => _pumpSchedule(),
-    );
+    _restartSchedulerTimer();
   }
 
   @override
@@ -163,6 +179,10 @@ class SoloudMetronomeEngine implements MetronomeEngine {
     _sessionGeneration++;
     _isPlaying = false;
     _cancelTimersAndTrackedVoices();
+    _invalidateLatencyCache();
+    if (_audioAvailable) {
+      _backend.setAudioDeviceKeepAlive(false);
+    }
     _pulseScheduler.stop();
     _fallbackStopwatch.stop();
   }
@@ -200,7 +220,7 @@ class SoloudMetronomeEngine implements MetronomeEngine {
       return;
     }
 
-    final cutoffPreview = _currentPlayheadTime() + rescheduleGuardMargin;
+    final cutoffPreview = _safeRescheduleCutoff();
     final schedulerWouldChange =
         (bpm != null && bpm != _pulseScheduler.bpm) ||
         (timeSignature != null &&
@@ -286,15 +306,37 @@ class SoloudMetronomeEngine implements MetronomeEngine {
   void setBackgroundMode(bool isBackground) {
     if (_isBackgroundMode == isBackground) return;
     _isBackgroundMode = isBackground;
-    if (_isPlaying && _isBackgroundMode) {
-      // Immediately fill the widened background lookahead window before OS throttling.
+    _invalidateLatencyCache();
+    if (_isPlaying) {
+      // Switch tick cadence (20 ms foreground <-> 250 ms background) and
+      // immediately fill the lookahead window or re-arm foreground UI pulses.
+      _restartSchedulerTimer();
       _pumpSchedule();
     }
   }
 
-  void _rescheduleFuturePulses(void Function(Duration cutoff) applyChange) {
+  void _restartSchedulerTimer() {
+    _schedulerTimer?.cancel();
+    if (!_isPlaying) return;
+    final interval = _isBackgroundMode
+        ? backgroundTickInterval
+        : schedulerTickInterval;
+    _schedulerTimer = Timer.periodic(interval, (_) => _pumpSchedule());
+  }
+
+  /// Computes a reschedule cutoff strictly ahead of both the output playhead
+  /// and the render-ahead mix write clock (`engineTime`) so mid-playback
+  /// parameter changes never roll back already-mixed ring frames or trigger
+  /// crossfade timing shifts on the UI thread.
+  Duration _safeRescheduleCutoff() {
     final playheadNow = _currentPlayheadTime();
-    final cutoff = playheadNow + rescheduleGuardMargin;
+    final engineNow = _currentEngineTime();
+    final latestClock = engineNow > playheadNow ? engineNow : playheadNow;
+    return latestClock + rescheduleGuardMargin;
+  }
+
+  void _rescheduleFuturePulses(void Function(Duration cutoff) applyChange) {
+    final cutoff = _safeRescheduleCutoff();
 
     _scheduledVoices.removeWhere((voice) {
       if (voice.audioTime > cutoff) {
@@ -362,19 +404,30 @@ class SoloudMetronomeEngine implements MetronomeEngine {
   void _flushUiPulses() {
     if (!_isPlaying || _pendingUiPulses.isEmpty) return;
 
+    // Avoid redundant FFI clock & OS latency queries when every queued UI
+    // pulse already has a precision timer armed.
+    var hasUnarmed = false;
+    for (final pending in _pendingUiPulses) {
+      if (!pending.isArmed) {
+        hasUnarmed = true;
+        break;
+      }
+    }
+    if (!hasUnarmed) return;
+
     final engineNow = _currentEngineTime();
-    final totalLatency = _totalOutputLatency();
+    final totalLatency = _totalOutputLatency(engineNow);
     final generation = _sessionGeneration;
 
-    final immediate = <_PendingUiPulse>[];
+    List<_PendingUiPulse>? immediate;
 
     for (final pending in _pendingUiPulses) {
       if (pending.isArmed) continue;
 
       final remaining = (pending.audioTime - engineNow) + totalLatency;
       if (remaining <= Duration.zero) {
-        immediate.add(pending);
-      } else if (remaining <= uiArmHorizon) {
+        (immediate ??= <_PendingUiPulse>[]).add(pending);
+      } else if (!_isBackgroundMode && remaining <= uiArmHorizon) {
         pending.timer = Timer(remaining, () {
           if (!_isPlaying || _sessionGeneration != generation) return;
           _pendingUiPulses.remove(pending);
@@ -383,9 +436,11 @@ class SoloudMetronomeEngine implements MetronomeEngine {
       }
     }
 
-    for (final item in immediate) {
-      _pendingUiPulses.remove(item);
-      _emitUiPulse(item);
+    if (immediate != null) {
+      for (final item in immediate) {
+        _pendingUiPulses.remove(item);
+        _emitUiPulse(item);
+      }
     }
   }
 
@@ -433,9 +488,21 @@ class SoloudMetronomeEngine implements MetronomeEngine {
     return _fallbackClockOverride?.call() ?? _fallbackStopwatch.elapsed;
   }
 
-  Duration _totalOutputLatency() {
+  Duration _totalOutputLatency(Duration engineNow) {
     if (!_audioAvailable) return Duration.zero;
-    return _backend.getOutputLatency() + _backend.getHardwareOutputLatency();
+    final lastSample = _lastHardwareLatencySampleEngineTime;
+    if (lastSample == null ||
+        engineNow < lastSample ||
+        engineNow - lastSample >= _hardwareLatencyRefreshInterval) {
+      _cachedHardwareLatency = _backend.getHardwareOutputLatency();
+      _lastHardwareLatencySampleEngineTime = engineNow;
+    }
+    return _backend.getOutputLatency() + _cachedHardwareLatency;
+  }
+
+  void _invalidateLatencyCache() {
+    _lastHardwareLatencySampleEngineTime = null;
+    _cachedHardwareLatency = Duration.zero;
   }
 
   void _playFallbackClick() {

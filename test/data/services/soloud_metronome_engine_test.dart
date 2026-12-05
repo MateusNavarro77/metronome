@@ -42,13 +42,18 @@ class _FakeSoloudAudioBackend implements SoloudAudioBackend {
   _FakeSoloudAudioBackend({
     required Duration Function() clock,
     this.available = true,
+    this.simulateIdleDeviceStop = false,
     this.renderAheadRingDepth = Duration.zero,
     this.outputLatency = Duration.zero,
     this.hardwareOutputLatency = Duration.zero,
   }) : _clock = clock;
 
+  static const Duration _idleTimeout = Duration(milliseconds: 500);
+  static const Duration _voiceDuration = Duration(milliseconds: 30);
+
   final Duration Function() _clock;
   final bool available;
+  final bool simulateIdleDeviceStop;
   Duration renderAheadRingDepth;
   Duration outputLatency;
   Duration hardwareOutputLatency;
@@ -58,12 +63,79 @@ class _FakeSoloudAudioBackend implements SoloudAudioBackend {
   int? initializedRenderAheadFrames;
   int? initializedDevicePeriodFrames;
   int? initializedMaxActiveVoiceCount;
+  bool keepAlive = false;
+  final List<bool> keepAliveHistory = [];
+  int hardwareLatencyQueryCount = 0;
   bool disposed = false;
+
+  Duration _accumulatedStreamTime = Duration.zero;
+  Duration _lastWallClock = Duration.zero;
+  Duration? _idleSinceWallClock = Duration.zero;
 
   int _nextHandleId = 1;
   final List<_ScheduledCall> scheduledCalls = [];
   final List<_ImmediateCall> immediateCalls = [];
   final List<int> stoppedHandleIds = [];
+
+  void _advanceSimulatedDeviceClock() {
+    if (!simulateIdleDeviceStop) return;
+    final wallNow = _clock();
+    var cursor = _lastWallClock;
+    if (wallNow <= cursor) return;
+
+    while (cursor < wallNow) {
+      // Determine whether any non-stopped voice is still pending or audible.
+      final activeUntilAudioTime = _latestVoiceEndAudioTime();
+      final currentEngineTime = _accumulatedStreamTime + renderAheadRingDepth;
+      final hasActiveOrScheduledVoice =
+          activeUntilAudioTime != null &&
+          activeUntilAudioTime > currentEngineTime;
+
+      if (keepAlive || hasActiveOrScheduledVoice) {
+        _idleSinceWallClock = null;
+        if (keepAlive || activeUntilAudioTime == null) {
+          _accumulatedStreamTime += wallNow - cursor;
+          cursor = wallNow;
+        } else {
+          final remainingActive = activeUntilAudioTime - currentEngineTime;
+          final step = cursor + remainingActive <= wallNow
+              ? remainingActive
+              : wallNow - cursor;
+          _accumulatedStreamTime += step;
+          cursor += step;
+          if (cursor < wallNow) {
+            _idleSinceWallClock = cursor;
+          }
+        }
+      } else {
+        final idleStart = _idleSinceWallClock ?? cursor;
+        _idleSinceWallClock = idleStart;
+        final pauseWallTime = idleStart + _idleTimeout;
+        if (cursor < pauseWallTime) {
+          final stepEnd = pauseWallTime < wallNow ? pauseWallTime : wallNow;
+          _accumulatedStreamTime += stepEnd - cursor;
+          cursor = stepEnd;
+        } else {
+          // Device is paused due to idle timeout: stream clock does NOT advance!
+          cursor = wallNow;
+        }
+      }
+    }
+
+    _lastWallClock = wallNow;
+  }
+
+  Duration? _latestVoiceEndAudioTime() {
+    Duration? latest;
+    for (final call in scheduledCalls) {
+      if (stoppedHandleIds.contains(call.handleId)) continue;
+      final end = call.atTime + _voiceDuration;
+      if (latest == null || end > latest) {
+        latest = end;
+      }
+    }
+    return latest;
+  }
 
   @override
   Future<bool> initialize({
@@ -78,20 +150,33 @@ class _FakeSoloudAudioBackend implements SoloudAudioBackend {
     initializedRenderAheadFrames = renderAheadFrames;
     initializedDevicePeriodFrames = devicePeriodFrames;
     initializedMaxActiveVoiceCount = maxActiveVoiceCount;
+    _lastWallClock = _clock();
+    _idleSinceWallClock = _lastWallClock;
     return available;
   }
 
   @override
-  Duration getPlayheadTime() => _clock();
+  Duration getPlayheadTime() {
+    if (!simulateIdleDeviceStop) return _clock();
+    _advanceSimulatedDeviceClock();
+    return _accumulatedStreamTime;
+  }
 
   @override
-  Duration getEngineTime() => _clock() + renderAheadRingDepth;
+  Duration getEngineTime() {
+    if (!simulateIdleDeviceStop) return _clock() + renderAheadRingDepth;
+    _advanceSimulatedDeviceClock();
+    return _accumulatedStreamTime + renderAheadRingDepth;
+  }
 
   @override
   Duration getOutputLatency() => outputLatency;
 
   @override
-  Duration getHardwareOutputLatency() => hardwareOutputLatency;
+  Duration getHardwareOutputLatency() {
+    hardwareLatencyQueryCount++;
+    return hardwareOutputLatency;
+  }
 
   @override
   int? playScheduled({
@@ -100,6 +185,7 @@ class _FakeSoloudAudioBackend implements SoloudAudioBackend {
     required Duration atTime,
     required double volume,
   }) {
+    _advanceSimulatedDeviceClock();
     final handleId = _nextHandleId++;
     scheduledCalls.add(
       _ScheduledCall(
@@ -110,6 +196,7 @@ class _FakeSoloudAudioBackend implements SoloudAudioBackend {
         volume: volume,
       ),
     );
+    _idleSinceWallClock = null;
     return handleId;
   }
 
@@ -126,7 +213,20 @@ class _FakeSoloudAudioBackend implements SoloudAudioBackend {
 
   @override
   void stopVoice(int handleId) {
+    _advanceSimulatedDeviceClock();
     stoppedHandleIds.add(handleId);
+  }
+
+  @override
+  void setAudioDeviceKeepAlive(bool value) {
+    _advanceSimulatedDeviceClock();
+    keepAlive = value;
+    keepAliveHistory.add(value);
+    if (value) {
+      _idleSinceWallClock = null;
+    } else {
+      _idleSinceWallClock ??= _clock();
+    }
   }
 
   @override
@@ -137,15 +237,15 @@ class _FakeSoloudAudioBackend implements SoloudAudioBackend {
 
 void main() {
   group('SoloudMetronomeEngine', () {
-    test('initializes backend at 48 kHz with render-ahead ring and 64 voice ceiling', () async {
+    test('initializes backend at 48 kHz with compact low-latency render-ahead ring and 64 voice ceiling', () async {
       final backend = _FakeSoloudAudioBackend(clock: () => Duration.zero);
       final engine = SoloudMetronomeEngine(backend: backend);
 
       await engine.initialize();
 
       check(backend.initializedSampleRate).equals(48000);
-      check(backend.initializedBufferSize).equals(1024);
-      check(backend.initializedRenderAheadFrames).equals(1024);
+      check(backend.initializedBufferSize).equals(256);
+      check(backend.initializedRenderAheadFrames).equals(512);
       check(backend.initializedDevicePeriodFrames).equals(256);
       check(backend.initializedMaxActiveVoiceCount).equals(64);
 
@@ -339,7 +439,7 @@ void main() {
       });
     });
 
-    test('setBackgroundMode widens lookahead immediately to 1200ms', () {
+    test('setBackgroundMode widens lookahead immediately to 2500ms', () {
       fakeAsync((async) {
         final backend = _FakeSoloudAudioBackend(clock: () => async.elapsed);
         final engine = SoloudMetronomeEngine(backend: backend);
@@ -351,18 +451,116 @@ void main() {
         );
         async.flushMicrotasks();
 
-        // Foreground 150ms lookahead: only Beat 0 @ 0ms scheduled
+        // Foreground 200ms lookahead: only Beat 0 @ 0ms scheduled
         check(backend.scheduledCalls).length.equals(1);
 
-        // Entering background immediately fills 1200ms -> Beat 1 (500ms) and Beat 2 (1000ms)
+        // Entering background immediately fills 2500ms -> Beats at 500..2500ms
         engine.setBackgroundMode(true);
         check(backend.scheduledCalls.map((c) => c.atTime).toList()).deepEquals([
           Duration.zero,
           const Duration(milliseconds: 500),
           const Duration(milliseconds: 1000),
+          const Duration(milliseconds: 1500),
+          const Duration(milliseconds: 2000),
+          const Duration(milliseconds: 2500),
         ]);
 
         engine.setBackgroundMode(false);
+        engine.dispose();
+        async.flushMicrotasks();
+      });
+    });
+
+    test('keeps native audio clock alive at 91 BPM, 30 BPM, and when muted despite 500ms SoLoud idle timeout', () {
+      fakeAsync((async) {
+        final backend = _FakeSoloudAudioBackend(
+          clock: () => async.elapsed,
+          simulateIdleDeviceStop: true,
+          renderAheadRingDepth: const Duration(milliseconds: 11),
+          outputLatency: const Duration(milliseconds: 16),
+        );
+        final engine = SoloudMetronomeEngine(backend: backend);
+        final events = <BeatEvent>[];
+        engine.beatEvents.listen(events.add);
+
+        // 1. Test 91 BPM (~659.34 ms per beat, previously froze dead after Beat 1)
+        engine.start(
+          bpm: const Bpm(91),
+          timeSignature: TimeSignature.fourFour,
+          subdivision: Subdivision.none,
+        );
+        async.flushMicrotasks();
+
+        check(backend.keepAlive).isTrue();
+        async.elapse(const Duration(seconds: 4));
+
+        // In 4000 ms at 91 BPM (659.34 ms), beats at 0, 659, 1319, 1978, 2637, 3297, 3956 ms
+        // must all play and emit UI events without freezing!
+        check(events).length.equals(7);
+        check(events.map((e) => e.beatIndex).toList())
+            .deepEquals([0, 1, 2, 3, 0, 1, 2]);
+
+        // 2. Test minimum 30 BPM (2000 ms per beat) mid-playback
+        engine.updateConfiguration(bpm: const Bpm(30));
+        final countBefore30 = events.length;
+        async.elapse(const Duration(seconds: 6));
+        check(events.length - countBefore30).isGreaterOrEqual(2);
+
+        // 3. Stop must release keepAlive so battery / audio session can suspend
+        engine.stop();
+        async.flushMicrotasks();
+        check(backend.keepAlive).isFalse();
+
+        // Wait 2 seconds while stopped so simulated device enters idle-stopped state,
+        // then start MUTED (volume == 0.0) and verify visual beats still advance!
+        async.elapse(const Duration(seconds: 2));
+        events.clear();
+
+        engine.start(
+          bpm: const Bpm(60),
+          timeSignature: TimeSignature.fourFour,
+          subdivision: Subdivision.none,
+          soundSettings: const SoundSettings(isMuted: true),
+        );
+        async.flushMicrotasks();
+
+        check(backend.keepAlive).isTrue();
+        async.elapse(const Duration(milliseconds: 3100));
+        // Beats at 0ms, 1000ms, 2000ms, 3000ms must all fire visually even with 0 voices!
+        check(events).length.equals(4);
+        check(events.map((e) => e.beatIndex).toList()).deepEquals([0, 1, 2, 3]);
+
+        engine.dispose();
+        async.flushMicrotasks();
+      });
+    });
+
+    test('updateConfiguration places reschedule cutoff past engineTime to avoid render-ahead ring rollbacks', () {
+      fakeAsync((async) {
+        // Render-ahead ring is 15 ms ahead of playhead; rescheduleGuardMargin is 12 ms.
+        // At playhead = 400 ms, engineTime = 415 ms -> safe cutoff is 427 ms.
+        final backend = _FakeSoloudAudioBackend(
+          clock: () => async.elapsed,
+          renderAheadRingDepth: const Duration(milliseconds: 15),
+        );
+        final engine = SoloudMetronomeEngine(backend: backend);
+
+        engine.start(
+          bpm: const Bpm(60), // 1000 ms
+          timeSignature: TimeSignature.fourFour,
+          subdivision: Subdivision.none,
+        );
+        async.flushMicrotasks();
+
+        async.elapse(const Duration(milliseconds: 400));
+        // Speed up to 240 BPM (250 ms): 0 + 250 ms < cutoff (427 ms),
+        // so next pulse must anchor at 427 ms (ahead of engineTime 415 ms), NOT 412 ms!
+        engine.updateConfiguration(bpm: const Bpm(240));
+
+        check(backend.scheduledCalls).length.equals(2);
+        check(backend.scheduledCalls[1].atTime)
+            .equals(const Duration(milliseconds: 427));
+
         engine.dispose();
         async.flushMicrotasks();
       });

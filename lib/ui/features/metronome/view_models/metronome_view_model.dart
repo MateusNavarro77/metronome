@@ -196,6 +196,7 @@ class MetronomeViewModel extends ChangeNotifier {
   StreamSubscription<void>? _librarySubscription;
   Timer? _holdRepeatTimer;
   int _holdTicks = 0;
+  MetronomeState? _lastSyncedState;
 
   /// Granular listenables scoped by update frequency.
   ValueListenable<bool> get isPlayingListenable => _isPlayingNotifier;
@@ -532,12 +533,20 @@ class MetronomeViewModel extends ChangeNotifier {
       _repository.setActivePresetId(null);
     }
 
-    _syncSlices(syncBeatPosition: false);
+    _syncSlices(syncBeatPosition: false, force: true);
     notifyListeners();
   }
 
-  void _syncSlices({bool syncBeatPosition = true}) {
+  void _syncSlices({bool syncBeatPosition = true, bool force = false}) {
     final current = _repository.state;
+    if (!force && identical(current, _lastSyncedState)) {
+      if (syncBeatPosition) {
+        _currentBeatNotifier.value = current.currentBeat;
+        _currentSubdivisionNotifier.value = current.currentSubdivision;
+      }
+      return;
+    }
+    _lastSyncedState = current;
     _isPlayingNotifier.value = current.isPlaying;
     _tempoNotifier.value = TempoDisplayState(
       bpmValue: current.bpm.value,
@@ -563,15 +572,19 @@ class MetronomeViewModel extends ChangeNotifier {
 
   ActiveSetlistStepperState? _buildActiveSetlistState() {
     final setlist = activeSetlist;
-    final preset = currentSetlistPreset;
-    if (setlist == null || preset == null) return null;
+    if (setlist == null) return null;
+    final presets = activeSetlistPresets;
+    if (presets.isEmpty) return null;
+
+    final clampedIndex = state.activeSetlistIndex.clamp(0, presets.length - 1);
+    final total = presets.length;
     return ActiveSetlistStepperState(
       setlist: setlist,
-      currentPreset: preset,
-      currentPosition: activeSetlistCurrentPosition,
-      totalCount: activeSetlistTotal,
-      canStepPrevious: canStepPreviousSetlistItem,
-      canStepNext: canStepNextSetlistItem,
+      currentPreset: presets[clampedIndex],
+      currentPosition: clampedIndex + 1,
+      totalCount: total,
+      canStepPrevious: clampedIndex > 0,
+      canStepNext: clampedIndex < total - 1,
       hasPendingBarTransition: state.hasPendingBarTransition,
     );
   }

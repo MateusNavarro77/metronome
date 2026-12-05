@@ -50,6 +50,15 @@ abstract interface class SoloudAudioBackend {
   /// Stops a previously scheduled or active voice by its handle ID.
   void stopVoice(int handleId);
 
+  /// Controls whether the native audio output device stays continuously active
+  /// across silent intervals between beats.
+  ///
+  /// When `true`, suppresses SoLoud's automatic 500 ms idle device pause so
+  /// slow tempos (e.g. `30..91 BPM`, up to `2000 ms` between clicks) and muted
+  /// visual-only sessions never freeze the audio clock. When `false`, restores
+  /// automatic idle device suspension to conserve battery while stopped.
+  void setAudioDeviceKeepAlive(bool keepAlive);
+
   /// Disposes loaded audio sources.
   Future<void> dispose();
 }
@@ -57,6 +66,10 @@ abstract interface class SoloudAudioBackend {
 /// Default production [SoloudAudioBackend] backed by [SoLoud.instance].
 class FlutterSoloudAudioBackend implements SoloudAudioBackend {
   FlutterSoloudAudioBackend();
+
+  /// Idle grace period applied whenever playback is stopped so `previewSound`
+  /// clicks finish cleanly before releasing OS audio hardware and wakelocks.
+  static const Duration defaultIdleTimeout = Duration(milliseconds: 500);
 
   final Map<(MetronomeSound, BeatAccent), AudioSource> _preloadedSounds = {};
   bool _initialized = false;
@@ -73,6 +86,7 @@ class FlutterSoloudAudioBackend implements SoloudAudioBackend {
 
     try {
       final soloud = SoLoud.instance;
+      soloud.setAudioDeviceIdleTimeout(defaultIdleTimeout);
       if (!soloud.isInitialized) {
         await soloud.init(
           sampleRate: sampleRate,
@@ -192,8 +206,19 @@ class FlutterSoloudAudioBackend implements SoloudAudioBackend {
   }
 
   @override
+  void setAudioDeviceKeepAlive(bool keepAlive) {
+    if (!_initialized) return;
+    try {
+      SoLoud.instance.setAudioDeviceIdleTimeout(
+        keepAlive ? null : defaultIdleTimeout,
+      );
+    } catch (_) {}
+  }
+
+  @override
   Future<void> dispose() async {
     if (!_initialized) return;
+    setAudioDeviceKeepAlive(false);
     _initialized = false;
     _preloadedSounds.clear();
     try {

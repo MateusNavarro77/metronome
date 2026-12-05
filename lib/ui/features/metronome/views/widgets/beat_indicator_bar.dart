@@ -98,20 +98,22 @@ class BeatIndicatorBar extends StatelessWidget {
           ),
         );
 
-        return ValueListenableBuilder<int>(
-          valueListenable: currentBeatListenable,
-          child: card,
-          builder: (context, currentBeat, child) {
-            return Semantics(
-              label: config.isPlaying
-                  ? l10n.beatIndicatorPlayingSemantics(
-                      currentBeat + 1,
-                      beatCount,
-                    )
-                  : l10n.beatIndicatorStoppedSemantics(beatCount),
-              child: child,
-            );
-          },
+        return RepaintBoundary(
+          child: ValueListenableBuilder<int>(
+            valueListenable: currentBeatListenable,
+            child: card,
+            builder: (context, currentBeat, child) {
+              return Semantics(
+                label: config.isPlaying
+                    ? l10n.beatIndicatorPlayingSemantics(
+                        currentBeat + 1,
+                        beatCount,
+                      )
+                    : l10n.beatIndicatorStoppedSemantics(beatCount),
+                child: child,
+              );
+            },
+          ),
         );
       },
     );
