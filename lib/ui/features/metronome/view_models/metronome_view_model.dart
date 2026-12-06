@@ -139,9 +139,9 @@ class MetronomeViewModel extends ChangeNotifier {
 
     final initial = _repository.state;
     _isPlayingNotifier = ValueNotifier<bool>(initial.isPlaying);
-    _currentBeatNotifier = ValueNotifier<int>(initial.currentBeat);
+    _currentBeatNotifier = ValueNotifier<int>(_visualBeatFor(initial));
     _currentSubdivisionNotifier = ValueNotifier<int>(
-      initial.currentSubdivision,
+      _visualSubdivisionFor(initial),
     );
     _tempoNotifier = ValueNotifier<TempoDisplayState>(
       TempoDisplayState(
@@ -537,12 +537,18 @@ class MetronomeViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  int _visualBeatFor(MetronomeState s) =>
+      (s.isPlaying && s.lastBeatEvent == null) ? -1 : s.currentBeat;
+
+  int _visualSubdivisionFor(MetronomeState s) =>
+      (s.isPlaying && s.lastBeatEvent == null) ? -1 : s.currentSubdivision;
+
   void _syncSlices({bool syncBeatPosition = true, bool force = false}) {
     final current = _repository.state;
     if (!force && identical(current, _lastSyncedState)) {
       if (syncBeatPosition) {
-        _currentBeatNotifier.value = current.currentBeat;
-        _currentSubdivisionNotifier.value = current.currentSubdivision;
+        _currentBeatNotifier.value = _visualBeatFor(current);
+        _currentSubdivisionNotifier.value = _visualSubdivisionFor(current);
       }
       return;
     }
@@ -565,8 +571,8 @@ class MetronomeViewModel extends ChangeNotifier {
     );
     _activeSetlistNotifier.value = _buildActiveSetlistState();
     if (syncBeatPosition) {
-      _currentBeatNotifier.value = current.currentBeat;
-      _currentSubdivisionNotifier.value = current.currentSubdivision;
+      _currentBeatNotifier.value = _visualBeatFor(current);
+      _currentSubdivisionNotifier.value = _visualSubdivisionFor(current);
     }
   }
 

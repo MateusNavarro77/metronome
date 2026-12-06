@@ -64,6 +64,7 @@ class _FakeSoloudAudioBackend implements SoloudAudioBackend {
   int? initializedDevicePeriodFrames;
   int? initializedMaxActiveVoiceCount;
   bool keepAlive = false;
+  bool deviceStarted = true;
   final List<bool> keepAliveHistory = [];
   int hardwareLatencyQueryCount = 0;
   bool disposed = false;
@@ -177,6 +178,9 @@ class _FakeSoloudAudioBackend implements SoloudAudioBackend {
     hardwareLatencyQueryCount++;
     return hardwareOutputLatency;
   }
+
+  @override
+  bool isAudioDeviceStarted() => deviceStarted;
 
   @override
   int? playScheduled({
@@ -395,6 +399,8 @@ void main() {
       fakeAsync((async) {
         // Simulate render-ahead ring = 21 ms, outputLatency = 26 ms, Bluetooth hardware = 180 ms.
         // Acoustic delay from playhead = (outputLatency - ringDepth) + hardware = 5 + 180 = 185 ms.
+        // With 20 ms Flutter display lead-time compensation, BeatEvent emits at
+        // 185 - 20 = 165 ms so the next VSync frame lands on screen at ~185 ms.
         final backend = _FakeSoloudAudioBackend(
           clock: () => async.elapsed,
           renderAheadRingDepth: const Duration(milliseconds: 21),
@@ -414,25 +420,69 @@ void main() {
         );
         async.flushMicrotasks();
 
-        // Audio Beat 0 is scheduled at 0ms, but UI waits ~185ms for acoustic arrival
+        // Audio Beat 0 is scheduled at 0ms; UI waits 165ms (185ms acoustic - 20ms display lead)
         check(backend.scheduledCalls).length.equals(1);
         check(emissions).isEmpty();
 
-        async.elapse(const Duration(milliseconds: 184));
+        async.elapse(const Duration(milliseconds: 164));
         check(emissions).isEmpty();
 
         async.elapse(const Duration(milliseconds: 1));
         check(emissions).length.equals(1);
-        check(emissions.first.$1).equals(const Duration(milliseconds: 185));
+        check(emissions.first.$1).equals(const Duration(milliseconds: 165));
         check(emissions.first.$2.beatIndex).equals(0);
 
-        // Beat 1 is at audioTime = 500ms -> audible at 685ms
+        // Beat 1 is at audioTime = 500ms -> emits at 665ms (audible at 685ms)
         async.elapse(const Duration(milliseconds: 499));
         check(emissions).length.equals(1);
         async.elapse(const Duration(milliseconds: 1));
         check(emissions).length.equals(2);
-        check(emissions[1].$1).equals(const Duration(milliseconds: 685));
+        check(emissions[1].$1).equals(const Duration(milliseconds: 665));
         check(emissions[1].$2.beatIndex).equals(1);
+
+        engine.dispose();
+        async.flushMicrotasks();
+      });
+    });
+
+    test('waits for native audio device wakeup (isAudioDeviceStarted) and clamps bogus hardware latency', () {
+      fakeAsync((async) {
+        var audioClock = Duration.zero;
+        final backend = _FakeSoloudAudioBackend(
+          clock: () => audioClock,
+          // Pathological 5-second latency (e.g. broken driver timestamp)
+          // must be clamped to 450ms ceiling (-20ms display lead = 430ms).
+          hardwareOutputLatency: const Duration(seconds: 5),
+        )..deviceStarted = false;
+
+        final engine = SoloudMetronomeEngine(backend: backend);
+        final emissions = <(Duration wallTime, BeatEvent event)>[];
+        engine.beatEvents.listen((event) {
+          emissions.add((async.elapsed, event));
+        });
+
+        engine.start(
+          bpm: const Bpm(120),
+          timeSignature: TimeSignature.fourFour,
+          subdivision: Subdivision.none,
+        );
+        async.flushMicrotasks();
+
+        // While ma_device_start() takes 120ms, audioClock stays 0 and no UI pulse fires early
+        async.elapse(const Duration(milliseconds: 120));
+        check(emissions).isEmpty();
+
+        // Device transitions to started at wallTime = 120ms and begins advancing audioClock
+        backend.deviceStarted = true;
+        for (var step = 0; step < 25; step++) {
+          audioClock += const Duration(milliseconds: 20);
+          async.elapse(const Duration(milliseconds: 20));
+        }
+
+        // Beat 0 must have fired within the clamped 430ms window (not 5000ms!)
+        check(emissions).isNotEmpty();
+        check(emissions.first.$2.beatIndex).equals(0);
+        check(emissions.first.$1).equals(const Duration(milliseconds: 550));
 
         engine.dispose();
         async.flushMicrotasks();

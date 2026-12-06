@@ -102,12 +102,8 @@ class MetronomeApp extends StatelessWidget {
           dispose: (_, engine) => engine.dispose(),
         ),
         ProxyProvider<MetronomeEngine, MetronomeRepository>(
-          update: (_, engine, previous) {
-            if (previous != null) return previous;
-            final repository = MetronomeRepository(engine: engine);
-            unawaited(repository.initialize());
-            return repository;
-          },
+          update: (_, engine, previous) =>
+              previous ?? MetronomeRepository(engine: engine),
           dispose: (_, repo) => repo.dispose(),
         ),
         Provider<PreferencesRepository>(

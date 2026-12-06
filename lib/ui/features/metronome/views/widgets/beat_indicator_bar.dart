@@ -103,12 +103,10 @@ class BeatIndicatorBar extends StatelessWidget {
             valueListenable: currentBeatListenable,
             child: card,
             builder: (context, currentBeat, child) {
+              final displayBeat = currentBeat < 0 ? 1 : currentBeat + 1;
               return Semantics(
                 label: config.isPlaying
-                    ? l10n.beatIndicatorPlayingSemantics(
-                        currentBeat + 1,
-                        beatCount,
-                      )
+                    ? l10n.beatIndicatorPlayingSemantics(displayBeat, beatCount)
                     : l10n.beatIndicatorStoppedSemantics(beatCount),
                 child: child,
               );
@@ -245,8 +243,10 @@ class _ReactiveSubdivisionPillState extends State<_ReactiveSubdivisionPill> {
   @override
   Widget build(BuildContext context) {
     return AnimatedContainer(
-      duration: M3EMotion.short1,
-      curve: M3EMotion.emphasized,
+      // Instant attack on pulse onset so visual flash matches acoustic click;
+      // smooth decay when advancing to the next subdivision.
+      duration: _isActive ? Duration.zero : M3EMotion.short1,
+      curve: Curves.easeOutCubic,
       margin: EdgeInsets.symmetric(horizontal: context.dimens.spaceXs),
       width: _isActive
           ? context.dimens.subdivisionPulseActiveWidth
@@ -310,8 +310,10 @@ class _BeatCapsule extends StatelessWidget {
       height: context.dimens.beatPillContainerHeight,
       child: Center(
         child: AnimatedContainer(
-          duration: M3EMotion.short2,
-          curve: M3EMotion.emphasized,
+          // Instant 0 ms attack on beat onset eliminates visual lag behind the
+          // percussive click; smooth decay after the beat moves on.
+          duration: isActive ? Duration.zero : M3EMotion.short2,
+          curve: Curves.easeOutCubic,
           height: targetHeight,
           decoration: BoxDecoration(
             color: fillColor,

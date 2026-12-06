@@ -34,6 +34,7 @@ class SoloudMetronomeEngine implements MetronomeEngine {
     this.schedulerTickInterval = defaultSchedulerTickInterval,
     this.backgroundTickInterval = defaultBackgroundTickInterval,
     this.uiArmHorizon = defaultUiArmHorizon,
+    this.uiPresentationLeadTime = defaultUiPresentationLeadTime,
     this.rescheduleGuardMargin = defaultRescheduleGuardMargin,
   }) : _pulseScheduler =
            pulseScheduler ?? LookaheadPulseScheduler(clickScheduler: scheduler),
@@ -72,12 +73,22 @@ class SoloudMetronomeEngine implements MetronomeEngine {
     milliseconds: 250,
   );
   static const Duration defaultUiArmHorizon = Duration(milliseconds: 45);
+
+  /// Estimated Flutter frame-build + raster + display scanout pipeline delay
+  /// (~20 ms). Subtracted from external hardware latency so visual beat flashes
+  /// land on physical pixels at the exact instant the sound wave reaches the ear.
+  static const Duration defaultUiPresentationLeadTime = Duration(
+    milliseconds: 20,
+  );
   static const Duration defaultRescheduleGuardMargin = Duration(
     milliseconds: 12,
   );
   static const Duration _voiceRetentionAfterPulse = Duration(milliseconds: 200);
   static const Duration _hardwareLatencyRefreshInterval = Duration(
     milliseconds: 250,
+  );
+  static const Duration _maxHardwareLatencyCeiling = Duration(
+    milliseconds: 450,
   );
 
   final LookaheadPulseScheduler _pulseScheduler;
@@ -90,6 +101,7 @@ class SoloudMetronomeEngine implements MetronomeEngine {
   final Duration schedulerTickInterval;
   final Duration backgroundTickInterval;
   final Duration uiArmHorizon;
+  final Duration uiPresentationLeadTime;
   final Duration rescheduleGuardMargin;
 
   final StreamController<BeatEvent> _beatController =
@@ -415,8 +427,17 @@ class SoloudMetronomeEngine implements MetronomeEngine {
     }
     if (!hasUnarmed) return;
 
+    // Wait until the native output device has transitioned into `started`
+    // state after an idle wakeup (`ma_device_start`) so UI pulses never fire
+    // against a stationary audio clock before sound begins leaving the DAC.
+    if (_audioAvailable &&
+        !_isBackgroundMode &&
+        !_backend.isAudioDeviceStarted()) {
+      return;
+    }
+
     final engineNow = _currentEngineTime();
-    final totalLatency = _totalOutputLatency(engineNow);
+    final totalLatency = _effectiveUiLatency(engineNow);
     final generation = _sessionGeneration;
 
     List<_PendingUiPulse>? immediate;
@@ -488,16 +509,27 @@ class SoloudMetronomeEngine implements MetronomeEngine {
     return _fallbackClockOverride?.call() ?? _fallbackStopwatch.elapsed;
   }
 
-  Duration _totalOutputLatency(Duration engineNow) {
+  Duration _effectiveUiLatency(Duration engineNow) {
     if (!_audioAvailable) return Duration.zero;
     final lastSample = _lastHardwareLatencySampleEngineTime;
     if (lastSample == null ||
         engineNow < lastSample ||
         engineNow - lastSample >= _hardwareLatencyRefreshInterval) {
-      _cachedHardwareLatency = _backend.getHardwareOutputLatency();
+      final rawHardware = _backend.getHardwareOutputLatency();
+      _cachedHardwareLatency = rawHardware.isNegative
+          ? Duration.zero
+          : (rawHardware > _maxHardwareLatencyCeiling
+                ? _maxHardwareLatencyCeiling
+                : rawHardware);
       _lastHardwareLatencySampleEngineTime = engineNow;
     }
-    return _backend.getOutputLatency() + _cachedHardwareLatency;
+    // Compensate for Flutter's display presentation latency only against
+    // external OS/hardware delay so zero-hardware-latency paths never emit
+    // ahead of the render-ahead playhead.
+    final compensatedHardware = _cachedHardwareLatency > uiPresentationLeadTime
+        ? _cachedHardwareLatency - uiPresentationLeadTime
+        : Duration.zero;
+    return _backend.getOutputLatency() + compensatedHardware;
   }
 
   void _invalidateLatencyCache() {
