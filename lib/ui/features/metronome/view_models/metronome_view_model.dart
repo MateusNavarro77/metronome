@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../../../data/repositories/metronome_repository.dart';
 import '../../../../data/repositories/preferences_repository.dart';
 import '../../../../data/repositories/preset_library_repository.dart';
+import '../../../../domain/models/beat_event.dart';
 import '../../../../domain/models/bpm.dart';
 import '../../../../domain/models/metronome_state.dart';
 import '../../../../domain/models/preset.dart';
@@ -14,11 +15,104 @@ import '../../../../domain/models/tempo_marking.dart';
 import '../../../../domain/models/time_signature.dart';
 import '../../../../domain/use_cases/tap_tempo_calculator.dart';
 
+/// Immutable UI slice for tempo display and slider controls.
+class const TempoDisplayState({
+  required final int bpmValue,
+  required final TempoMarking tempoMarking,
+}) {
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TempoDisplayState &&
+          other.bpmValue == bpmValue &&
+          other.tempoMarking == tempoMarking);
+
+  @override
+  int get hashCode => Object.hash(bpmValue, tempoMarking);
+}
+
+/// Immutable UI slice for time signature, subdivision, and accent controls.
+class const MeterConfigState({
+  required final TimeSignature timeSignature,
+  required final Subdivision subdivision,
+  required final bool isAccentEnabled,
+}) {
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MeterConfigState &&
+          other.timeSignature == timeSignature &&
+          other.subdivision == subdivision &&
+          other.isAccentEnabled == isAccentEnabled);
+
+  @override
+  int get hashCode => Object.hash(timeSignature, subdivision, isAccentEnabled);
+}
+
+/// Immutable structural configuration slice for the beat indicator card.
+class const BeatIndicatorConfigState({
+  required final TimeSignature timeSignature,
+  required final Subdivision subdivision,
+  required final bool isAccentEnabled,
+  required final bool isPlaying,
+}) {
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BeatIndicatorConfigState &&
+          other.timeSignature == timeSignature &&
+          other.subdivision == subdivision &&
+          other.isAccentEnabled == isAccentEnabled &&
+          other.isPlaying == isPlaying);
+
+  @override
+  int get hashCode =>
+      Object.hash(timeSignature, subdivision, isAccentEnabled, isPlaying);
+}
+
+/// Immutable UI slice for the active setlist stepper bar on the Metronome screen.
+class const ActiveSetlistStepperState({
+  required final Setlist setlist,
+  required final Preset currentPreset,
+  required final int currentPosition,
+  required final int totalCount,
+  required final bool canStepPrevious,
+  required final bool canStepNext,
+  required final bool hasPendingBarTransition,
+}) {
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ActiveSetlistStepperState &&
+          other.setlist == setlist &&
+          other.currentPreset == currentPreset &&
+          other.currentPosition == currentPosition &&
+          other.totalCount == totalCount &&
+          other.canStepPrevious == canStepPrevious &&
+          other.canStepNext == canStepNext &&
+          other.hasPendingBarTransition == hasPendingBarTransition);
+
+  @override
+  int get hashCode => Object.hash(
+    setlist,
+    currentPreset,
+    currentPosition,
+    totalCount,
+    canStepPrevious,
+    canStepNext,
+    hasPendingBarTransition,
+  );
+}
+
 /// ViewModel for the main Metronome screen following the MVVM pattern.
 ///
 /// Manages UI state, continuous button hold acceleration (FR-BPM-02),
 /// monotonic tap tempo calculation (FR-TAP-05), and preset/setlist playback
 /// integration (FR-PRE-02, FR-PRE-08, FR-PRE-09).
+///
+/// Exposes granular [ValueListenable] slices grouped by change frequency so
+/// high-frequency beat ticks only update beat/subdivision indicators without
+/// rebuilding unrelated controls or the navigation shell.
 class MetronomeViewModel extends ChangeNotifier {
   MetronomeViewModel({
     required MetronomeRepository repository,
@@ -42,9 +136,40 @@ class MetronomeViewModel extends ChangeNotifier {
         persistedSound != _repository.state.soundSettings) {
       _repository.setSoundSettings(persistedSound);
     }
-    _stateSubscription = _repository.stateChanges.listen((_) {
-      notifyListeners();
-    });
+
+    final initial = _repository.state;
+    _isPlayingNotifier = ValueNotifier<bool>(initial.isPlaying);
+    _currentBeatNotifier = ValueNotifier<int>(_visualBeatFor(initial));
+    _currentSubdivisionNotifier = ValueNotifier<int>(
+      _visualSubdivisionFor(initial),
+    );
+    _tempoNotifier = ValueNotifier<TempoDisplayState>(
+      TempoDisplayState(
+        bpmValue: initial.bpm.value,
+        tempoMarking: initial.tempoMarking,
+      ),
+    );
+    _meterNotifier = ValueNotifier<MeterConfigState>(
+      MeterConfigState(
+        timeSignature: initial.timeSignature,
+        subdivision: initial.subdivision,
+        isAccentEnabled: initial.isAccentEnabled,
+      ),
+    );
+    _beatIndicatorConfigNotifier = ValueNotifier<BeatIndicatorConfigState>(
+      BeatIndicatorConfigState(
+        timeSignature: initial.timeSignature,
+        subdivision: initial.subdivision,
+        isAccentEnabled: initial.isAccentEnabled,
+        isPlaying: initial.isPlaying,
+      ),
+    );
+    _activeSetlistNotifier = ValueNotifier<ActiveSetlistStepperState?>(
+      _buildActiveSetlistState(),
+    );
+
+    _stateSubscription = _repository.stateChanges.listen(_onRepositoryChanged);
+    _beatSubscription = _repository.beatEvents.listen(_onBeatEvent);
     _librarySubscription = _presetLibraryRepository?.changes.listen((_) {
       _onLibraryChanged();
     });
@@ -57,10 +182,33 @@ class MetronomeViewModel extends ChangeNotifier {
   final Duration Function()? _clock;
   final Stopwatch _monotonicWatch = Stopwatch();
 
+  late final ValueNotifier<bool> _isPlayingNotifier;
+  late final ValueNotifier<int> _currentBeatNotifier;
+  late final ValueNotifier<int> _currentSubdivisionNotifier;
+  late final ValueNotifier<TempoDisplayState> _tempoNotifier;
+  late final ValueNotifier<MeterConfigState> _meterNotifier;
+  late final ValueNotifier<BeatIndicatorConfigState>
+  _beatIndicatorConfigNotifier;
+  late final ValueNotifier<ActiveSetlistStepperState?> _activeSetlistNotifier;
+
   StreamSubscription<MetronomeState>? _stateSubscription;
+  StreamSubscription<BeatEvent>? _beatSubscription;
   StreamSubscription<void>? _librarySubscription;
   Timer? _holdRepeatTimer;
   int _holdTicks = 0;
+  MetronomeState? _lastSyncedState;
+
+  /// Granular listenables scoped by update frequency.
+  ValueListenable<bool> get isPlayingListenable => _isPlayingNotifier;
+  ValueListenable<int> get currentBeatListenable => _currentBeatNotifier;
+  ValueListenable<int> get currentSubdivisionListenable =>
+      _currentSubdivisionNotifier;
+  ValueListenable<TempoDisplayState> get tempoListenable => _tempoNotifier;
+  ValueListenable<MeterConfigState> get meterListenable => _meterNotifier;
+  ValueListenable<BeatIndicatorConfigState> get beatIndicatorConfigListenable =>
+      _beatIndicatorConfigNotifier;
+  ValueListenable<ActiveSetlistStepperState?> get activeSetlistListenable =>
+      _activeSetlistNotifier;
 
   /// Current immutable [MetronomeState] snapshot.
   MetronomeState get state => _repository.state;
@@ -164,11 +312,13 @@ class MetronomeViewModel extends ChangeNotifier {
   /// Sets the BPM to [value] (clamped to `[30, 300]`).
   void setBpm(int value) {
     _repository.setBpm(Bpm.clamped(value));
+    _syncSlices(syncBeatPosition: false);
   }
 
   /// Adjusts the BPM by [delta] (e.g. `-1`, `+1`, `-5`, `+5`).
   void adjustBpm(int delta) {
     _repository.setBpm(state.bpm.adjust(delta));
+    _syncSlices(syncBeatPosition: false);
   }
 
   /// Starts continuous BPM adjustment with acceleration while a `-` or `+`
@@ -208,18 +358,20 @@ class MetronomeViewModel extends ChangeNotifier {
     final calculatedBpm = _tapTempoCalculator.registerTap(instant);
     if (calculatedBpm != null) {
       _repository.setBpm(calculatedBpm);
+      _syncSlices(syncBeatPosition: false);
     }
-    notifyListeners();
   }
 
   /// Selects a [TimeSignature] (FR-CMP-01).
   void selectTimeSignature(TimeSignature signature) {
     _repository.setTimeSignature(signature);
+    _syncSlices();
   }
 
   /// Selects a [Subdivision] (FR-SUB-01).
   void selectSubdivision(Subdivision subdivision) {
     _repository.setSubdivision(subdivision);
+    _syncSlices();
   }
 
   /// Sets whether the accented beat is enabled.
@@ -227,6 +379,7 @@ class MetronomeViewModel extends ChangeNotifier {
     if (isAccentEnabled == enabled) return;
     _repository.setAccentEnabled(enabled);
     _preferencesRepository?.setAccentEnabled(enabled);
+    _syncSlices(syncBeatPosition: false);
   }
 
   /// Toggles the accented beat on/off.
@@ -235,13 +388,16 @@ class MetronomeViewModel extends ChangeNotifier {
   }
 
   /// Toggles play/stop (FR-PLY-01).
-  Future<void> togglePlayStop() => _repository.togglePlayStop();
+  Future<void> togglePlayStop() async {
+    await _repository.togglePlayStop();
+    _syncSlices();
+  }
 
   /// Loads [preset] into the metronome (FR-PRE-02, FR-PRE-09).
   void loadPreset(Preset preset) {
     _repository.applyPreset(preset);
     _preferencesRepository?.setAccentEnabled(preset.isAccentEnabled);
-    notifyListeners();
+    _syncSlices();
   }
 
   /// Activates [setlist] starting at [initialIndex] (FR-PRE-08, FR-PRE-09).
@@ -266,7 +422,7 @@ class MetronomeViewModel extends ChangeNotifier {
       preset: preset,
     );
     _preferencesRepository?.setAccentEnabled(preset.isAccentEnabled);
-    notifyListeners();
+    _syncSlices();
   }
 
   /// Advances to the next song in [activeSetlist] (FR-PRE-08, FR-PRE-09).
@@ -281,7 +437,7 @@ class MetronomeViewModel extends ChangeNotifier {
       preset: preset,
     );
     _preferencesRepository?.setAccentEnabled(preset.isAccentEnabled);
-    notifyListeners();
+    _syncSlices();
   }
 
   /// Steps back to the previous song in [activeSetlist] (FR-PRE-08, FR-PRE-09).
@@ -296,13 +452,13 @@ class MetronomeViewModel extends ChangeNotifier {
       preset: preset,
     );
     _preferencesRepository?.setAccentEnabled(preset.isAccentEnabled);
-    notifyListeners();
+    _syncSlices();
   }
 
   /// Deactivates the active setlist while keeping the current tempo/meter.
   void deactivateSetlist() {
     _repository.deactivateSetlist();
-    notifyListeners();
+    _syncSlices(syncBeatPosition: false);
   }
 
   /// Saves a [Preset] using the current metronome parameters by default, or
@@ -329,7 +485,19 @@ class MetronomeViewModel extends ChangeNotifier {
       note: note,
     );
     _repository.setActivePresetId(created.id);
+    _syncSlices(syncBeatPosition: false);
     return created;
+  }
+
+  void _onRepositoryChanged(MetronomeState _) {
+    _syncSlices();
+    notifyListeners();
+  }
+
+  void _onBeatEvent(BeatEvent event) {
+    if (!_repository.state.isPlaying) return;
+    _currentBeatNotifier.value = event.beatIndex;
+    _currentSubdivisionNotifier.value = event.subdivisionIndex;
   }
 
   void _onLibraryChanged() {
@@ -365,14 +533,81 @@ class MetronomeViewModel extends ChangeNotifier {
       _repository.setActivePresetId(null);
     }
 
+    _syncSlices(syncBeatPosition: false, force: true);
     notifyListeners();
+  }
+
+  int _visualBeatFor(MetronomeState s) =>
+      (s.isPlaying && s.lastBeatEvent == null) ? -1 : s.currentBeat;
+
+  int _visualSubdivisionFor(MetronomeState s) =>
+      (s.isPlaying && s.lastBeatEvent == null) ? -1 : s.currentSubdivision;
+
+  void _syncSlices({bool syncBeatPosition = true, bool force = false}) {
+    final current = _repository.state;
+    if (!force && identical(current, _lastSyncedState)) {
+      if (syncBeatPosition) {
+        _currentBeatNotifier.value = _visualBeatFor(current);
+        _currentSubdivisionNotifier.value = _visualSubdivisionFor(current);
+      }
+      return;
+    }
+    _lastSyncedState = current;
+    _isPlayingNotifier.value = current.isPlaying;
+    _tempoNotifier.value = TempoDisplayState(
+      bpmValue: current.bpm.value,
+      tempoMarking: current.tempoMarking,
+    );
+    _meterNotifier.value = MeterConfigState(
+      timeSignature: current.timeSignature,
+      subdivision: current.subdivision,
+      isAccentEnabled: current.isAccentEnabled,
+    );
+    _beatIndicatorConfigNotifier.value = BeatIndicatorConfigState(
+      timeSignature: current.timeSignature,
+      subdivision: current.subdivision,
+      isAccentEnabled: current.isAccentEnabled,
+      isPlaying: current.isPlaying,
+    );
+    _activeSetlistNotifier.value = _buildActiveSetlistState();
+    if (syncBeatPosition) {
+      _currentBeatNotifier.value = _visualBeatFor(current);
+      _currentSubdivisionNotifier.value = _visualSubdivisionFor(current);
+    }
+  }
+
+  ActiveSetlistStepperState? _buildActiveSetlistState() {
+    final setlist = activeSetlist;
+    if (setlist == null) return null;
+    final presets = activeSetlistPresets;
+    if (presets.isEmpty) return null;
+
+    final clampedIndex = state.activeSetlistIndex.clamp(0, presets.length - 1);
+    final total = presets.length;
+    return ActiveSetlistStepperState(
+      setlist: setlist,
+      currentPreset: presets[clampedIndex],
+      currentPosition: clampedIndex + 1,
+      totalCount: total,
+      canStepPrevious: clampedIndex > 0,
+      canStepNext: clampedIndex < total - 1,
+      hasPendingBarTransition: state.hasPendingBarTransition,
+    );
   }
 
   @override
   void dispose() {
     stopContinuousBpmAdjustment();
     _stateSubscription?.cancel();
+    _beatSubscription?.cancel();
     _librarySubscription?.cancel();
+    _isPlayingNotifier.dispose();
+    _currentBeatNotifier.dispose();
+    _currentSubdivisionNotifier.dispose();
+    _tempoNotifier.dispose();
+    _meterNotifier.dispose();
+    _beatIndicatorConfigNotifier.dispose();
+    _activeSetlistNotifier.dispose();
     super.dispose();
   }
 }

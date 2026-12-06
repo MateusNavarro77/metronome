@@ -12,14 +12,12 @@ class TransportControlsBar extends StatefulWidget {
   const TransportControlsBar({
     super.key,
     required this.isPlaying,
-    required this.isDownbeatActive,
     this.isCompact = false,
     required this.onTogglePlayStop,
     required this.onTapTempo,
   });
 
   final bool isPlaying;
-  final bool isDownbeatActive;
   final bool isCompact;
   final VoidCallback onTogglePlayStop;
   final ValueChanged<Duration?> onTapTempo;

@@ -44,7 +44,7 @@ void main() {
         );
         final setlistsVm = SetlistsViewModel(
           repository: libraryRepo,
-          metronomeViewModel: metronomeVm,
+          metronomeRepository: metronomeRepo,
         );
         addTearDown(() async {
           dismissAppSnackbar(immediate: true);
@@ -496,7 +496,7 @@ void main() {
           :libraryRepo,
           :metronomeVm,
           :setlistsVm,
-          metronomeRepo: _,
+          :metronomeRepo,
         ) = createHarness();
         final p1 = await libraryRepo.createPreset(
           name: 'Song 1',
@@ -522,7 +522,7 @@ void main() {
         setlistsVm.addListener(() => notifications++);
 
         check(setlistsVm.isPlayingListenable.value).isFalse();
-        metronomeVm.togglePlayStop();
+        await metronomeRepo.togglePlayStop();
         await Future<void>.delayed(Duration.zero);
         check(notifications).equals(0);
         check(setlistsVm.isPlayingListenable.value).isTrue();

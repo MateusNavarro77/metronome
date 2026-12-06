@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
-import 'package:flutter_soloud/flutter_soloud.dart';
 
 import '../../domain/models/beat_event.dart';
 import '../../domain/models/bpm.dart';
@@ -10,41 +9,129 @@ import '../../domain/models/sound_settings.dart';
 import '../../domain/models/subdivision.dart';
 import '../../domain/models/time_signature.dart';
 import '../../domain/use_cases/click_scheduler.dart';
+import '../../domain/use_cases/repeating_voice_plan.dart';
 import 'metronome_engine.dart';
+import 'soloud_audio_backend.dart';
 
-/// Low-latency audio implementation of [MetronomeEngine] powered by preloaded
-/// WAV assets in `flutter_soloud` (C++ SoLoud/miniaudio engine) and
-/// drift-compensated monotonic scheduling (NFR-LAT-02, FR-SND-01..08).
+/// Sample-accurate audio implementation of [MetronomeEngine] powered by
+/// preloaded 48 kHz WAV assets in `flutter_soloud` (`playScheduled` with native
+/// `repeatEvery` + render-ahead ring) and [RepeatingVoicePlan]
+/// (NFR-LAT-02, FR-SND-01..08).
+///
+/// Every pulse position in the bar is scheduled as a natively repeating voice
+/// sharing one identical `barPeriod` on SoLoud's audio thread. Once started,
+/// the audio thread drives every pass with fractional-sample accuracy and zero
+/// drift, even if the Dart isolate is paused, throttled, or screen-off.
+///
+/// Visual [BeatEvent] emissions are projected in Dart from the same
+/// [RepeatingVoicePlan] and synchronized with the actual acoustic output using
+/// `getOutputLatency() + getHardwareOutputLatency()`.
 class SoloudMetronomeEngine implements MetronomeEngine {
-  SoloudMetronomeEngine({ClickScheduler scheduler = const ClickScheduler()})
-    : _scheduler = scheduler;
+  SoloudMetronomeEngine({
+    ClickScheduler scheduler = const ClickScheduler(),
+    SoloudAudioBackend? backend,
+    Duration Function()? fallbackClock,
+    void Function()? fallbackClickTrigger,
+    this.uiTickInterval = defaultUiTickInterval,
+    this.uiLookahead = defaultUiLookahead,
+    this.uiArmHorizon = defaultUiArmHorizon,
+    this.uiPresentationLeadTime = defaultUiPresentationLeadTime,
+    this.rescheduleGuardMargin = defaultRescheduleGuardMargin,
+    this.configCoalesceWindow = defaultConfigCoalesceWindow,
+  }) : _clickScheduler = scheduler,
+       _backend = backend ?? FlutterSoloudAudioBackend(),
+       _fallbackClockOverride = fallbackClock,
+       _fallbackClickTrigger = fallbackClickTrigger;
 
-  final ClickScheduler _scheduler;
+  /// Native 48 kHz sample rate matching modern Android/iOS low-latency paths.
+  static const int defaultSampleRate = 48000;
+
+  /// Compact 256-frame (~5.33 ms at 48 kHz) mixing quantum for low latency
+  /// and fast ring re-mixes.
+  static const int defaultBufferSize = 256;
+
+  /// 512-frame (~10.67 ms at 48 kHz) render-ahead ring depth: 2 full mix
+  /// quanta on the dedicated native render thread isolate mixing from OS
+  /// callback jitter while keeping total software cushion ~16 ms (< 20 ms).
+  static const int defaultRenderAheadFrames = 512;
+
+  /// Small output device period (~5.33 ms at 48 kHz) for crisp playhead starts.
+  static const int defaultDevicePeriodFrames = 256;
+
+  /// Voice ceiling with headroom for max 16/4 sixteenth (64 voices) plus
+  /// brief overlap during seamless beat-grid transitions (64 + 64 = 128).
+  static const int defaultMaxActiveVoiceCount = 128;
+
+  static const Duration defaultUiTickInterval = Duration(milliseconds: 20);
+  static const Duration defaultUiLookahead = Duration(milliseconds: 120);
+  static const Duration defaultUiArmHorizon = Duration(milliseconds: 45);
+
+  /// Estimated Flutter frame-build + raster + display scanout pipeline delay
+  /// (~20 ms). Subtracted from external hardware latency so visual beat flashes
+  /// land on physical pixels at the exact instant the sound wave reaches the ear.
+  static const Duration defaultUiPresentationLeadTime = Duration(
+    milliseconds: 20,
+  );
+  static const Duration defaultRescheduleGuardMargin = Duration(
+    milliseconds: 12,
+  );
+
+  /// Minimum interval between consecutive native voice rebuilds during rapid
+  /// configuration updates (e.g., dragging the BPM slider).
+  static const Duration defaultConfigCoalesceWindow = Duration(
+    milliseconds: 50,
+  );
+
+  /// Margin before a transition's `switchTime` at which the retiring segment's
+  /// repeating voices are stopped so their pass at `switchTime` never leaks.
+  static const Duration _transitionStopLead = Duration(microseconds: 500);
+  static const Duration _hardwareLatencyRefreshInterval = Duration(
+    milliseconds: 250,
+  );
+  static const Duration _maxHardwareLatencyCeiling = Duration(
+    milliseconds: 450,
+  );
+
+  final ClickScheduler _clickScheduler;
+  final SoloudAudioBackend _backend;
+  final Duration Function()? _fallbackClockOverride;
+  final void Function()? _fallbackClickTrigger;
+
+  final Duration uiTickInterval;
+  final Duration uiLookahead;
+  final Duration uiArmHorizon;
+  final Duration uiPresentationLeadTime;
+  final Duration rescheduleGuardMargin;
+  final Duration configCoalesceWindow;
+
   final StreamController<BeatEvent> _beatController =
       StreamController<BeatEvent>.broadcast();
+  final Stopwatch _fallbackStopwatch = Stopwatch();
 
-  final Map<(MetronomeSound, BeatAccent), AudioSource> _preloadedSounds = {};
-  final Stopwatch _stopwatch = Stopwatch();
+  final List<_ScheduledSegment> _segments = [];
+  final List<_PendingUiPulse> _pendingUiPulses = [];
 
-  Timer? _nextPulseTimer;
+  Timer? _uiTimer;
+  Timer? _coalesceTimer;
+  bool _pendingCoalescedTransition = false;
+
   bool _isInitialized = false;
   bool _audioAvailable = false;
   bool _isPlaying = false;
+  bool _isBackgroundMode = false;
+  int _sessionGeneration = 0;
+
+  Bpm _bpm = const Bpm(Bpm.defaultValue);
+  TimeSignature _timeSignature = TimeSignature.fourFour;
+  Subdivision _subdivision = Subdivision.none;
   bool _isAccentEnabled = true;
   SoundSettings _soundSettings = const SoundSettings();
 
-  Bpm _bpm = Bpm.initial;
-  TimeSignature _timeSignature = TimeSignature.fourFour;
-  Subdivision _subdivision = Subdivision.none;
+  Duration _sessionStartTime = Duration.zero;
+  Duration? _lastProjectedUiTime;
 
-  Bpm? _pendingBpm;
-  TimeSignature? _pendingTimeSignature;
-  Subdivision? _pendingSubdivision;
-  bool? _pendingAccentEnabled;
-
-  int _currentBeat = 0;
-  int _currentSubdivision = 0;
-  Duration _nextTargetTimestamp = Duration.zero;
+  Duration _cachedHardwareLatency = Duration.zero;
+  Duration? _lastHardwareLatencySampleEngineTime;
 
   @override
   Stream<BeatEvent> get beatEvents => _beatController.stream;
@@ -57,22 +144,13 @@ class SoloudMetronomeEngine implements MetronomeEngine {
     if (_isInitialized) return;
     _isInitialized = true;
 
-    try {
-      final soloud = SoLoud.instance;
-      if (!soloud.isInitialized) {
-        await soloud.init(sampleRate: 44100, bufferSize: 512);
-      }
-      for (final sound in MetronomeSound.values) {
-        for (final accent in BeatAccent.values) {
-          final source = await soloud.loadAsset(sound.assetPathFor(accent));
-          _preloadedSounds[(sound, accent)] = source;
-        }
-      }
-      _audioAvailable = true;
-    } catch (_) {
-      // Fallback gracefully if running in a headless environment without audio output
-      _audioAvailable = false;
-    }
+    _audioAvailable = await _backend.initialize(
+      sampleRate: defaultSampleRate,
+      bufferSize: defaultBufferSize,
+      renderAheadFrames: defaultRenderAheadFrames,
+      devicePeriodFrames: defaultDevicePeriodFrames,
+      maxActiveVoiceCount: defaultMaxActiveVoiceCount,
+    );
   }
 
   @override
@@ -86,36 +164,72 @@ class SoloudMetronomeEngine implements MetronomeEngine {
     if (!_isInitialized) {
       await initialize();
     }
-    _nextPulseTimer?.cancel();
-    _clearPendingConfiguration();
+
+    _cancelTimersAndVoices();
+    _invalidateLatencyCache();
+    _sessionGeneration++;
 
     _bpm = bpm;
     _timeSignature = timeSignature;
     _subdivision = subdivision;
     _isAccentEnabled = isAccentEnabled;
     _soundSettings = soundSettings;
-    _currentBeat = 0;
-    _currentSubdivision = 0;
     _isPlaying = true;
 
-    _stopwatch
-      ..reset()
-      ..start();
-    _nextTargetTimestamp = Duration.zero;
+    if (_audioAvailable) {
+      // Keep the native output device continuously active so SoLoud's 500 ms
+      // idle auto-pause never freezes the audio clock at slow BPMs (<= 91 BPM)
+      // or during muted visual-only playback.
+      _backend.setAudioDeviceKeepAlive(true);
+    } else {
+      _fallbackStopwatch
+        ..reset()
+        ..start();
+    }
 
-    // Immediately fire Beat 1 (strong beat) on start (FR-PLY-02, NFR-LAT-01).
-    _emitCurrentPulseAndScheduleNext();
+    // Anchor Beat 1 strictly past the native mix write clock (`engineTime`) so
+    // Beat 1 renders at its exact sample position and Beat 1 -> Beat 2 equals
+    // one exact interval. In fallback mode there is no render-ahead ring.
+    final startTime = _audioAvailable
+        ? _safeCutoffTime()
+        : _currentPlayheadTime();
+
+    _sessionStartTime = startTime;
+    _lastProjectedUiTime = null;
+
+    final plan = RepeatingVoicePlan.start(
+      startTime: startTime,
+      bpm: bpm,
+      timeSignature: timeSignature,
+      subdivision: subdivision,
+      isAccentEnabled: isAccentEnabled,
+      clickScheduler: _clickScheduler,
+    );
+
+    final segment = _ScheduledSegment(
+      plan: plan,
+      soundSettings: _soundSettings,
+    );
+    _segments.add(segment);
+    _scheduleSegmentVoices(segment);
+
+    if (!_isBackgroundMode || !_audioAvailable) {
+      _pumpUiSchedule();
+      _restartUiTimer();
+    }
   }
 
   @override
   Future<void> stop() async {
-    _nextPulseTimer?.cancel();
-    _nextPulseTimer = null;
-    _clearPendingConfiguration();
+    _sessionGeneration++;
     _isPlaying = false;
-    _stopwatch.stop();
-    _currentBeat = 0;
-    _currentSubdivision = 0;
+    _cancelTimersAndVoices();
+    _invalidateLatencyCache();
+    _lastProjectedUiTime = null;
+    if (_audioAvailable) {
+      _backend.setAudioDeviceKeepAlive(false);
+    }
+    _fallbackStopwatch.stop();
   }
 
   @override
@@ -126,33 +240,49 @@ class SoloudMetronomeEngine implements MetronomeEngine {
     bool? isAccentEnabled,
     SoundSettings? soundSettings,
   }) {
-    if (bpm != null) {
-      _bpm = bpm;
-      _pendingBpm = null;
+    final nextBpm = bpm ?? _bpm;
+    final nextSignature = timeSignature ?? _timeSignature;
+    final nextSubdivision = subdivision ?? _subdivision;
+    final nextAccent = isAccentEnabled ?? _isAccentEnabled;
+    final nextSound = soundSettings ?? _soundSettings;
+
+    final changed =
+        nextBpm != _bpm ||
+        nextSignature != _timeSignature ||
+        nextSubdivision != _subdivision ||
+        nextAccent != _isAccentEnabled ||
+        nextSound != _soundSettings;
+
+    if (!changed) return;
+
+    _bpm = nextBpm;
+    _timeSignature = nextSignature;
+    _subdivision = nextSubdivision;
+    _isAccentEnabled = nextAccent;
+    _soundSettings = nextSound;
+
+    if (!_isPlaying) return;
+
+    if (_coalesceTimer != null) {
+      // Coalesce rapid updates (e.g. slider drags) into one trailing rebuild.
+      _pendingCoalescedTransition = true;
+      return;
     }
-    if (timeSignature != null) {
-      _timeSignature = timeSignature;
-      _pendingTimeSignature = null;
-      if (_currentBeat >= _timeSignature.numerator) {
-        _currentBeat = 0;
-      }
-    }
-    if (subdivision != null) {
-      _pendingSubdivision = null;
-      if (subdivision != _subdivision) {
-        _subdivision = subdivision;
-        // Apply subdivision change cleanly from the next beat (FR-SUB-03)
-        if (_currentSubdivision >= _subdivision.pulsesPerBeat) {
-          _currentSubdivision = 0;
+
+    _applyTransition(atNextBar: false);
+    if (configCoalesceWindow > Duration.zero) {
+      final generation = _sessionGeneration;
+      _coalesceTimer = Timer(configCoalesceWindow, () {
+        _coalesceTimer = null;
+        if (!_isPlaying || _sessionGeneration != generation) {
+          _pendingCoalescedTransition = false;
+          return;
         }
-      }
-    }
-    if (isAccentEnabled != null) {
-      _isAccentEnabled = isAccentEnabled;
-      _pendingAccentEnabled = null;
-    }
-    if (soundSettings != null) {
-      _soundSettings = soundSettings;
+        if (_pendingCoalescedTransition) {
+          _pendingCoalescedTransition = false;
+          _applyTransition(atNextBar: false);
+        }
+      });
     }
   }
 
@@ -163,20 +293,23 @@ class SoloudMetronomeEngine implements MetronomeEngine {
     Subdivision? subdivision,
     bool? isAccentEnabled,
   }) {
-    if (!_isPlaying) {
-      _clearPendingConfiguration();
-      updateConfiguration(
-        bpm: bpm,
-        timeSignature: timeSignature,
-        subdivision: subdivision,
-        isAccentEnabled: isAccentEnabled,
-      );
-      return;
-    }
-    if (bpm != null) _pendingBpm = bpm;
-    if (timeSignature != null) _pendingTimeSignature = timeSignature;
-    if (subdivision != null) _pendingSubdivision = subdivision;
-    if (isAccentEnabled != null) _pendingAccentEnabled = isAccentEnabled;
+    final nextBpm = bpm ?? _bpm;
+    final nextSignature = timeSignature ?? _timeSignature;
+    final nextSubdivision = subdivision ?? _subdivision;
+    final nextAccent = isAccentEnabled ?? _isAccentEnabled;
+
+    _bpm = nextBpm;
+    _timeSignature = nextSignature;
+    _subdivision = nextSubdivision;
+    _isAccentEnabled = nextAccent;
+
+    if (!_isPlaying) return;
+
+    _coalesceTimer?.cancel();
+    _coalesceTimer = null;
+    _pendingCoalescedTransition = false;
+
+    _applyTransition(atNextBar: true);
   }
 
   @override
@@ -188,97 +321,341 @@ class SoloudMetronomeEngine implements MetronomeEngine {
     if (!_isInitialized) {
       await initialize();
     }
-    final clampedVolume = volume.clamp(0.0, 1.0);
+    final clampedVolume = volume.isFinite ? volume.clamp(0.0, 1.0) : 0.0;
     if (clampedVolume <= 0.0) return;
 
     if (_audioAvailable) {
-      final source = _preloadedSounds[(sound, accent)];
-      if (source != null) {
-        SoLoud.instance.play(source, volume: clampedVolume);
-        return;
-      }
+      _backend.playImmediate(
+        sound: sound,
+        accent: accent,
+        volume: clampedVolume,
+      );
+      return;
     }
-    SystemSound.play(SystemSoundType.click);
+    _playFallbackClick();
   }
 
-  void _applyPendingBarConfigurationIfDownbeat() {
-    if (_currentBeat != 0 || _currentSubdivision != 0) return;
-    if (_pendingBpm != null) _bpm = _pendingBpm!;
-    if (_pendingTimeSignature != null) _timeSignature = _pendingTimeSignature!;
-    if (_pendingSubdivision != null) _subdivision = _pendingSubdivision!;
-    if (_pendingAccentEnabled != null) {
-      _isAccentEnabled = _pendingAccentEnabled!;
-    }
-    _clearPendingConfiguration();
-  }
+  @override
+  void setBackgroundMode(bool isBackground) {
+    if (_isBackgroundMode == isBackground) return;
+    _isBackgroundMode = isBackground;
+    _invalidateLatencyCache();
 
-  void _clearPendingConfiguration() {
-    _pendingBpm = null;
-    _pendingTimeSignature = null;
-    _pendingSubdivision = null;
-    _pendingAccentEnabled = null;
-  }
-
-  void _emitCurrentPulseAndScheduleNext() {
     if (!_isPlaying) return;
 
-    _applyPendingBarConfigurationIfDownbeat();
-
-    final accent = _scheduler.resolveAccent(
-      timeSignature: _timeSignature,
-      beatIndex: _currentBeat,
-      subdivisionIndex: _currentSubdivision,
-      isAccentEnabled: _isAccentEnabled,
-    );
-
-    _triggerSound(accent);
-
-    final event = BeatEvent(
-      beatIndex: _currentBeat,
-      subdivisionIndex: _currentSubdivision,
-      accent: accent,
-      timestamp: _stopwatch.elapsed,
-    );
-
-    if (!_beatController.isClosed) {
-      _beatController.add(event);
+    if (isBackground && _audioAvailable) {
+      // Native repeating voices keep firing on the audio thread with zero
+      // Dart involvement. Pause UI timers and drop pending visual pulses.
+      _uiTimer?.cancel();
+      _uiTimer = null;
+      _cancelPendingUiPulses();
+    } else if (!isBackground && _audioAvailable) {
+      // Returning to foreground: fast-forward visual projection to the
+      // current audible timeline so we never burst missed background beats.
+      final engineNow = _currentEngineTime();
+      final totalLatency = _effectiveUiLatency(engineNow);
+      final audibleNow = engineNow > totalLatency
+          ? engineNow - totalLatency
+          : Duration.zero;
+      if (_lastProjectedUiTime == null || audibleNow > _lastProjectedUiTime!) {
+        _lastProjectedUiTime = audibleNow;
+      }
+      _pumpUiSchedule();
+      _restartUiTimer();
     }
-
-    // Advance indices for the next pulse
-    final nextPos = _scheduler.nextPulsePosition(
-      currentBeat: _currentBeat,
-      currentSubdivision: _currentSubdivision,
-      timeSignature: _timeSignature,
-      subdivision: _subdivision,
-    );
-    _currentBeat = nextPos.beatIndex;
-    _currentSubdivision = nextPos.subdivisionIndex;
-
-    // Drift-compensated scheduling against the monotonic Stopwatch
-    final interval = _scheduler.pulseInterval(
-      bpm: _bpm,
-      subdivision: _subdivision,
-    );
-    _nextTargetTimestamp += interval;
-    final now = _stopwatch.elapsed;
-    final delay = _nextTargetTimestamp - now;
-    final clampedDelay = delay.isNegative ? Duration.zero : delay;
-
-    _nextPulseTimer = Timer(clampedDelay, _emitCurrentPulseAndScheduleNext);
   }
 
-  void _triggerSound(BeatAccent accent) {
-    final volume = _soundSettings.effectiveVolumeFor(accent);
-    if (volume <= 0.0) return;
+  /// Computes a safe schedule/reschedule cutoff strictly ahead of both the
+  /// output playhead and the render-ahead mix write clock (`engineTime`).
+  Duration _safeCutoffTime() {
+    final playheadNow = _currentPlayheadTime();
+    final engineNow = _currentEngineTime();
+    final latestClock = engineNow > playheadNow ? engineNow : playheadNow;
+    return latestClock + rescheduleGuardMargin;
+  }
 
+  void _applyTransition({required bool atNextBar}) {
+    if (!_isPlaying || _segments.isEmpty) return;
+
+    final cutoff = _audioAvailable ? _safeCutoffTime() : _currentPlayheadTime();
+
+    // Cancel any future segments that have not started playing yet.
+    while (_segments.length > 1 && _segments.last.plan.activeFrom > cutoff) {
+      final cancelled = _segments.removeLast();
+      _stopSegmentVoicesImmediately(cancelled);
+    }
+
+    final base = _segments.last;
+    final nextPlan = RepeatingVoicePlan.transition(
+      from: base.plan,
+      cutoff: cutoff,
+      bpm: _bpm,
+      timeSignature: _timeSignature,
+      subdivision: _subdivision,
+      isAccentEnabled: _isAccentEnabled,
+      atNextBar: atNextBar,
+      clickScheduler: _clickScheduler,
+    );
+
+    final switchTime = nextPlan.activeFrom;
+    final stopTime = switchTime > _transitionStopLead
+        ? switchTime - _transitionStopLead
+        : Duration.zero;
+
+    base.endTime = switchTime;
     if (_audioAvailable) {
-      final source = _preloadedSounds[(_soundSettings.sound, accent)];
-      if (source != null) {
-        SoLoud.instance.play(source, volume: volume);
-        return;
+      for (final voice in base.voices) {
+        if (voice.firstPassTime >= switchTime) {
+          _backend.stopVoice(voice.handleId);
+        } else {
+          _backend.stopScheduled(voice.handleId, stopTime);
+        }
       }
     }
-    // Fallback to subtle system click when native audio device is unavailable
+
+    final nextSegment = _ScheduledSegment(
+      plan: nextPlan,
+      soundSettings: _soundSettings,
+    );
+    _segments.add(nextSegment);
+    _scheduleSegmentVoices(nextSegment);
+
+    // Discard any pending UI pulses at or after the switch point so they are
+    // re-projected from the new segment.
+    _pendingUiPulses.removeWhere((pending) {
+      if (pending.audioTime >= switchTime) {
+        pending.timer?.cancel();
+        return true;
+      }
+      return false;
+    });
+    if (_lastProjectedUiTime != null && _lastProjectedUiTime! >= switchTime) {
+      _lastProjectedUiTime = switchTime - const Duration(microseconds: 1);
+    }
+
+    if (!_isBackgroundMode || !_audioAvailable) {
+      _pumpUiSchedule();
+    }
+  }
+
+  void _scheduleSegmentVoices(_ScheduledSegment segment) {
+    if (!_audioAvailable) return;
+    for (final voice in segment.plan.voices) {
+      final volume = segment.soundSettings.effectiveVolumeFor(voice.accent);
+      if (volume <= 0.0) continue;
+      final handleId = _backend.playScheduled(
+        sound: segment.soundSettings.sound,
+        accent: voice.accent,
+        atTime: voice.firstPassTime,
+        volume: volume,
+        repeatEvery: segment.plan.barPeriod,
+      );
+      if (handleId != null) {
+        segment.voices.add(
+          _TrackedRepeatingVoice(
+            handleId: handleId,
+            firstPassTime: voice.firstPassTime,
+          ),
+        );
+      }
+    }
+  }
+
+  void _stopSegmentVoicesImmediately(_ScheduledSegment segment) {
+    if (!_audioAvailable) return;
+    for (final voice in segment.voices) {
+      _backend.stopVoice(voice.handleId);
+    }
+    segment.voices.clear();
+  }
+
+  void _restartUiTimer() {
+    _uiTimer?.cancel();
+    if (!_isPlaying) return;
+    if (_isBackgroundMode && _audioAvailable) return;
+    _uiTimer = Timer.periodic(uiTickInterval, (_) => _pumpUiSchedule());
+  }
+
+  void _pumpUiSchedule() {
+    if (!_isPlaying || _segments.isEmpty) return;
+    if (_isBackgroundMode && _audioAvailable) return;
+
+    final engineNow = _currentEngineTime();
+    final horizon = engineNow + uiLookahead;
+
+    for (final segment in _segments) {
+      final pulses = segment.plan.pulsesInRange(
+        after: _lastProjectedUiTime,
+        upTo: horizon,
+        sessionStart: _sessionStartTime,
+        until: segment.endTime,
+      );
+      for (final pulse in pulses) {
+        _pendingUiPulses.add(
+          _PendingUiPulse(
+            audioTime: pulse.audioTime,
+            event: pulse.toBeatEvent(),
+          ),
+        );
+        _lastProjectedUiTime = pulse.audioTime;
+      }
+    }
+
+    // Prune retired segments whose last pulse has already been projected.
+    final projectedThrough = _lastProjectedUiTime;
+    if (projectedThrough != null) {
+      while (_segments.length > 1) {
+        final end = _segments.first.endTime;
+        if (end != null && end <= projectedThrough) {
+          _segments.removeAt(0);
+        } else {
+          break;
+        }
+      }
+    }
+
+    _flushUiPulses();
+  }
+
+  void _flushUiPulses() {
+    if (!_isPlaying || _pendingUiPulses.isEmpty) return;
+
+    // Avoid redundant FFI clock & OS latency queries when every queued UI
+    // pulse already has a precision timer armed.
+    var hasUnarmed = false;
+    for (final pending in _pendingUiPulses) {
+      if (!pending.isArmed) {
+        hasUnarmed = true;
+        break;
+      }
+    }
+    if (!hasUnarmed) return;
+
+    // Wait until the native output device has transitioned into `started`
+    // state after an idle wakeup (`ma_device_start`) so UI pulses never fire
+    // against a stationary audio clock before sound begins leaving the DAC.
+    if (_audioAvailable &&
+        !_isBackgroundMode &&
+        !_backend.isAudioDeviceStarted()) {
+      return;
+    }
+
+    final engineNow = _currentEngineTime();
+    final totalLatency = _effectiveUiLatency(engineNow);
+    final generation = _sessionGeneration;
+
+    List<_PendingUiPulse>? immediate;
+
+    for (final pending in _pendingUiPulses) {
+      if (pending.isArmed) continue;
+
+      final remaining = (pending.audioTime - engineNow) + totalLatency;
+      if (remaining <= Duration.zero) {
+        (immediate ??= <_PendingUiPulse>[]).add(pending);
+      } else if ((!_isBackgroundMode || !_audioAvailable) &&
+          remaining <= uiArmHorizon) {
+        pending.timer = Timer(remaining, () {
+          if (!_isPlaying || _sessionGeneration != generation) return;
+          _pendingUiPulses.remove(pending);
+          _emitUiPulse(pending);
+        });
+      }
+    }
+
+    if (immediate != null) {
+      for (final item in immediate) {
+        _pendingUiPulses.remove(item);
+        _emitUiPulse(item);
+      }
+    }
+  }
+
+  void _emitUiPulse(_PendingUiPulse item) {
+    if (!_isPlaying) return;
+
+    if (!_audioAvailable) {
+      final volume = _soundSettings.effectiveVolumeFor(item.event.accent);
+      if (volume > 0.0) {
+        _playFallbackClick();
+      }
+    }
+
+    if (!_beatController.isClosed) {
+      _beatController.add(item.event);
+    }
+  }
+
+  void _cancelPendingUiPulses() {
+    for (final pending in _pendingUiPulses) {
+      pending.timer?.cancel();
+    }
+    _pendingUiPulses.clear();
+  }
+
+  void _cancelTimersAndVoices() {
+    _uiTimer?.cancel();
+    _uiTimer = null;
+
+    _coalesceTimer?.cancel();
+    _coalesceTimer = null;
+    _pendingCoalescedTransition = false;
+
+    _cancelPendingUiPulses();
+
+    for (final segment in _segments) {
+      _stopSegmentVoicesImmediately(segment);
+    }
+    _segments.clear();
+  }
+
+  Duration _currentPlayheadTime() {
+    if (_audioAvailable) {
+      return _backend.getPlayheadTime();
+    }
+    return _fallbackClockOverride?.call() ?? _fallbackStopwatch.elapsed;
+  }
+
+  Duration _currentEngineTime() {
+    if (_audioAvailable) {
+      return _backend.getEngineTime();
+    }
+    return _fallbackClockOverride?.call() ?? _fallbackStopwatch.elapsed;
+  }
+
+  Duration _effectiveUiLatency(Duration engineNow) {
+    if (!_audioAvailable) return Duration.zero;
+    final lastSample = _lastHardwareLatencySampleEngineTime;
+    if (lastSample == null ||
+        engineNow < lastSample ||
+        engineNow - lastSample >= _hardwareLatencyRefreshInterval) {
+      final rawHardware = _backend.getHardwareOutputLatency();
+      _cachedHardwareLatency = rawHardware.isNegative
+          ? Duration.zero
+          : (rawHardware > _maxHardwareLatencyCeiling
+                ? _maxHardwareLatencyCeiling
+                : rawHardware);
+      _lastHardwareLatencySampleEngineTime = engineNow;
+    }
+    // Compensate for Flutter's display presentation latency only against
+    // external OS/hardware delay so zero-hardware-latency paths never emit
+    // ahead of the render-ahead playhead.
+    final compensatedHardware = _cachedHardwareLatency > uiPresentationLeadTime
+        ? _cachedHardwareLatency - uiPresentationLeadTime
+        : Duration.zero;
+    return _backend.getOutputLatency() + compensatedHardware;
+  }
+
+  void _invalidateLatencyCache() {
+    _lastHardwareLatencySampleEngineTime = null;
+    _cachedHardwareLatency = Duration.zero;
+  }
+
+  void _playFallbackClick() {
+    final trigger = _fallbackClickTrigger;
+    if (trigger != null) {
+      trigger();
+      return;
+    }
     SystemSound.play(SystemSoundType.click);
   }
 
@@ -286,10 +663,32 @@ class SoloudMetronomeEngine implements MetronomeEngine {
   Future<void> dispose() async {
     await stop();
     if (_audioAvailable) {
-      try {
-        await SoLoud.instance.disposeAllSources();
-      } catch (_) {}
+      await _backend.dispose();
     }
     await _beatController.close();
   }
+}
+
+class _ScheduledSegment {
+  _ScheduledSegment({required this.plan, required this.soundSettings});
+
+  final RepeatingVoicePlan plan;
+  final SoundSettings soundSettings;
+  final List<_TrackedRepeatingVoice> voices = [];
+  Duration? endTime;
+}
+
+class const _TrackedRepeatingVoice({
+  required final int handleId,
+  required final Duration firstPassTime,
+});
+
+class _PendingUiPulse {
+  _PendingUiPulse({required this.audioTime, required this.event});
+
+  final Duration audioTime;
+  final BeatEvent event;
+  Timer? timer;
+
+  bool get isArmed => timer != null;
 }

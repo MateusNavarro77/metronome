@@ -33,18 +33,9 @@ class PresetsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final explicitViewModel = viewModel;
-    if (explicitViewModel != null) {
-      return ListenableBuilder(
-        listenable: explicitViewModel,
-        builder: (context, _) => _PresetsViewBody(
-          viewModel: explicitViewModel,
-          onNavigateToMetronome: onNavigateToMetronome,
-        ),
-      );
-    }
+    final resolvedViewModel = viewModel ?? context.read<PresetsViewModel>();
     return _PresetsViewBody(
-      viewModel: context.watch<PresetsViewModel>(),
+      viewModel: resolvedViewModel,
       onNavigateToMetronome: onNavigateToMetronome,
     );
   }
@@ -60,6 +51,235 @@ class _PresetsViewBody extends StatefulWidget {
   State<_PresetsViewBody> createState() => _PresetsViewBodyState();
 }
 
+class _PresetsViewBodyState extends State<_PresetsViewBody> {
+  late final TextEditingController _searchController;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController = TextEditingController(
+      text: widget.viewModel.searchQuery,
+    );
+    widget.viewModel.hasSearchQueryListenable.addListener(_syncSearchText);
+  }
+
+  @override
+  void didUpdateWidget(covariant _PresetsViewBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.viewModel != widget.viewModel) {
+      oldWidget.viewModel.hasSearchQueryListenable.removeListener(
+        _syncSearchText,
+      );
+      widget.viewModel.hasSearchQueryListenable.addListener(_syncSearchText);
+      _syncSearchText();
+    }
+  }
+
+  void _syncSearchText() {
+    if (!mounted) return;
+    final query = widget.viewModel.searchQuery;
+    if (_searchController.text != query) {
+      _searchController.text = query;
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.viewModel.hasSearchQueryListenable.removeListener(_syncSearchText);
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openCreatePresetSheet() async {
+    final vm = widget.viewModel;
+    final result = await showPresetEditorSheet(
+      context,
+      initialBpm: vm.currentBpm,
+      initialTimeSignature: vm.currentTimeSignature,
+      initialSubdivision: vm.currentSubdivision,
+      initialAccentEnabled: vm.currentAccentEnabled,
+    );
+    if (result == null) return;
+
+    await vm.createPreset(
+      name: result.name,
+      bpm: result.bpm,
+      timeSignature: result.timeSignature,
+      subdivision: result.subdivision,
+      isAccentEnabled: result.isAccentEnabled,
+      isFavorite: result.isFavorite,
+      note: result.note,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final vm = widget.viewModel;
+
+    return Scaffold(
+      backgroundColor: context.colorScheme.surface,
+      body: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: context.dimens.maxContentWidth,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Architectural Header Bar (static across search/filter/list updates)
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    context.dimens.spaceMd,
+                    context.dimens.spaceSm,
+                    context.dimens.spaceMd,
+                    context.dimens.spaceSm,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        l10n.presetsHeader,
+                        style: context.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: context.colorScheme.onSurface,
+                        ),
+                      ),
+                      M3EButton.filled(
+                        key: const Key('create_preset_button'),
+                        size: M3EButtonSize.sm,
+                        icon: const Icon(Icons.add_rounded, size: 20),
+                        onPressed: _openCreatePresetSheet,
+                        label: Text(l10n.newPresetButton),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Search bar (FR-PRE-05) — rebuilds only when empty/non-empty flips
+                ValueListenableBuilder<bool>(
+                  valueListenable: vm.hasSearchQueryListenable,
+                  builder: (context, hasQuery, _) {
+                    return M3ESearchBar(
+                      key: const Key('presets_search_field'),
+                      controller: _searchController,
+                      hintText: l10n.searchPresetsPlaceholder,
+                      margin: context.dimens.spaceMd,
+                      focusedMargin: context.dimens.spaceSm,
+                      leading: const Icon(Icons.search_rounded),
+                      trailing: hasQuery
+                          ? [
+                              M3EIconButton(
+                                key: const Key('presets_search_clear_button'),
+                                variant: M3EIconButtonVariant.standard,
+                                size: M3EIconButtonSize.sm,
+                                tooltip: l10n.clearSearchTooltip,
+                                onPressed: () {
+                                  _searchController.clear();
+                                  vm.setSearchQuery('');
+                                },
+                                icon: const Icon(Icons.close_rounded, size: 18),
+                              ),
+                            ]
+                          : null,
+                      onChanged: vm.setSearchQuery,
+                    );
+                  },
+                ),
+
+                // Quick filter chips (All / Favorites) — isolated from search/active changes
+                ValueListenableBuilder<PresetsFilterState>(
+                  valueListenable: vm.filterStateListenable,
+                  builder: (context, filter, _) {
+                    if (filter.totalCount == 0) {
+                      return const SizedBox.shrink();
+                    }
+                    return Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        context.dimens.spaceMd,
+                        context.dimens.spaceSm,
+                        context.dimens.spaceMd,
+                        0,
+                      ),
+                      child: M3EChipGroup(
+                        groupLabel: l10n.presetsHeader,
+                        child: Wrap(
+                          spacing: context.dimens.spaceSm,
+                          children: [
+                            M3EChip(
+                              key: const Key('presets_filter_all_chip'),
+                              label: l10n.filterAllLabel(filter.totalCount),
+                              type: M3EChipType.filter,
+                              selected: !filter.favoritesOnly,
+                              onPressed: () {
+                                HapticFeedback.selectionClick();
+                                vm.setFavoritesOnly(false);
+                              },
+                            ),
+                            M3EChip(
+                              key: const Key('presets_filter_favorites_chip'),
+                              label: l10n.filterFavoritesLabel(
+                                filter.favoriteCount,
+                              ),
+                              type: M3EChipType.filter,
+                              leading: Icon(
+                                filter.favoritesOnly
+                                    ? Icons.star_rounded
+                                    : Icons.star_outline_rounded,
+                                size: 16,
+                              ),
+                              selected: filter.favoritesOnly,
+                              onPressed: () {
+                                HapticFeedback.selectionClick();
+                                vm.setFavoritesOnly(!filter.favoritesOnly);
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                SizedBox(height: context.dimens.spaceSmPlus4),
+
+                // Preset List or Empty State
+                Expanded(
+                  key: const ValueKey('presets_list_expanded'),
+                  child: _PresetsListSection(
+                    viewModel: vm,
+                    searchController: _searchController,
+                    onCreatePreset: _openCreatePresetSheet,
+                    onNavigateToMetronome: widget.onNavigateToMetronome,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PresetsListSection extends StatefulWidget {
+  const _PresetsListSection({
+    required this.viewModel,
+    required this.searchController,
+    required this.onCreatePreset,
+    this.onNavigateToMetronome,
+  });
+
+  final PresetsViewModel viewModel;
+  final TextEditingController searchController;
+  final VoidCallback onCreatePreset;
+  final VoidCallback? onNavigateToMetronome;
+
+  @override
+  State<_PresetsListSection> createState() => _PresetsListSectionState();
+}
+
 class _PresetListEntry {
   _PresetListEntry({required this.preset, required this.controller});
 
@@ -68,11 +288,10 @@ class _PresetListEntry {
   bool isRemoving = false;
 }
 
-class _PresetsViewBodyState extends State<_PresetsViewBody>
+class _PresetsListSectionState extends State<_PresetsListSection>
     with TickerProviderStateMixin {
   static const Duration _listAnimationDuration = Duration(milliseconds: 260);
 
-  late final TextEditingController _searchController;
   late List<_PresetListEntry> _entries;
   final Map<String, bool> _optimisticFavorites = <String, bool>{};
   final Map<String, Timer> _pendingFavoriteTimers = <String, Timer>{};
@@ -81,10 +300,7 @@ class _PresetsViewBodyState extends State<_PresetsViewBody>
   @override
   void initState() {
     super.initState();
-    _searchController = TextEditingController(
-      text: widget.viewModel.searchQuery,
-    );
-    _entries = widget.viewModel.filteredPresets
+    _entries = widget.viewModel.listStateListenable.value.filteredPresets
         .map(
           (preset) => _PresetListEntry(
             preset: preset,
@@ -96,25 +312,26 @@ class _PresetsViewBodyState extends State<_PresetsViewBody>
           ),
         )
         .toList();
-    widget.viewModel.addListener(_onViewModelChanged);
+    widget.viewModel.listStateListenable.addListener(_onListStateChanged);
   }
 
   @override
-  void didUpdateWidget(covariant _PresetsViewBody oldWidget) {
+  void didUpdateWidget(covariant _PresetsListSection oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.viewModel != widget.viewModel) {
-      oldWidget.viewModel.removeListener(_onViewModelChanged);
-      widget.viewModel.addListener(_onViewModelChanged);
-      _syncDisplayedPresets(widget.viewModel.filteredPresets);
-    }
-    if (_searchController.text != widget.viewModel.searchQuery) {
-      _searchController.text = widget.viewModel.searchQuery;
+      oldWidget.viewModel.listStateListenable.removeListener(
+        _onListStateChanged,
+      );
+      widget.viewModel.listStateListenable.addListener(_onListStateChanged);
+      _syncDisplayedPresets(
+        widget.viewModel.listStateListenable.value.filteredPresets,
+      );
     }
   }
 
   @override
   void dispose() {
-    widget.viewModel.removeListener(_onViewModelChanged);
+    widget.viewModel.listStateListenable.removeListener(_onListStateChanged);
     for (final timer in _pendingFavoriteTimers.values) {
       timer.cancel();
     }
@@ -123,7 +340,6 @@ class _PresetsViewBodyState extends State<_PresetsViewBody>
       entry.controller.dispose();
     }
     _entries.clear();
-    _searchController.dispose();
     super.dispose();
   }
 
@@ -134,9 +350,11 @@ class _PresetsViewBodyState extends State<_PresetsViewBody>
         : _listAnimationDuration;
   }
 
-  void _onViewModelChanged() {
+  void _onListStateChanged() {
     if (!mounted) return;
-    _syncDisplayedPresets(widget.viewModel.filteredPresets);
+    _syncDisplayedPresets(
+      widget.viewModel.listStateListenable.value.filteredPresets,
+    );
   }
 
   void _startRemoveEntry(_PresetListEntry entry) {
@@ -270,28 +488,6 @@ class _PresetsViewBodyState extends State<_PresetsViewBody>
 
         await widget.viewModel.toggleFavorite(preset.id);
       },
-    );
-  }
-
-  Future<void> _openCreatePresetSheet() async {
-    final vm = widget.viewModel;
-    final result = await showPresetEditorSheet(
-      context,
-      initialBpm: vm.currentBpm,
-      initialTimeSignature: vm.currentTimeSignature,
-      initialSubdivision: vm.currentSubdivision,
-      initialAccentEnabled: vm.currentAccentEnabled,
-    );
-    if (result == null) return;
-
-    await vm.createPreset(
-      name: result.name,
-      bpm: result.bpm,
-      timeSignature: result.timeSignature,
-      subdivision: result.subdivision,
-      isAccentEnabled: result.isAccentEnabled,
-      isFavorite: result.isFavorite,
-      note: result.note,
     );
   }
 
@@ -529,187 +725,59 @@ class _PresetsViewBodyState extends State<_PresetsViewBody>
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
     final vm = widget.viewModel;
+    final listState = vm.listStateListenable.value;
     final allPresets = vm.allPresets;
-    final presets = vm.filteredPresets;
+    final presets = listState.filteredPresets;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final showEmptyState = presets.every(
+      (preset) => _pendingSwipeDeletedIds.contains(preset.id),
+    );
 
-    return Scaffold(
-      backgroundColor: context.colorScheme.surface,
-      body: SafeArea(
-        bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: context.dimens.maxContentWidth,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Architectural Header Bar
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    context.dimens.spaceMd,
-                    context.dimens.spaceSm,
-                    context.dimens.spaceMd,
-                    context.dimens.spaceSm,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        l10n.presetsHeader,
-                        style: context.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: context.colorScheme.onSurface,
-                        ),
-                      ),
-                      M3EButton.filled(
-                        key: const Key('create_preset_button'),
-                        size: M3EButtonSize.sm,
-                        icon: const Icon(Icons.add_rounded, size: 20),
-                        onPressed: _openCreatePresetSheet,
-                        label: Text(l10n.newPresetButton),
-                      ),
-                    ],
-                  ),
+    return Stack(
+      children: [
+        ListView.builder(
+          padding: EdgeInsets.fromLTRB(
+            context.dimens.spaceMd,
+            0,
+            context.dimens.spaceMd,
+            context.dimens.spaceLg + bottomInset,
+          ),
+          itemCount: _entries.length,
+          itemBuilder: _buildPresetEntryItem,
+        ),
+        Positioned.fill(
+          child: IgnorePointer(
+            ignoring: !showEmptyState,
+            child: AnimatedOpacity(
+              opacity: showEmptyState ? 1.0 : 0.0,
+              duration: _effectiveListDuration,
+              curve: Curves.easeOutCubic,
+              child: SingleChildScrollView(
+                key: const ValueKey('presets_empty_state'),
+                padding: EdgeInsets.fromLTRB(
+                  context.dimens.spaceMd,
+                  context.dimens.spaceMd,
+                  context.dimens.spaceMd,
+                  context.dimens.spaceMd + bottomInset,
                 ),
-
-                // Search bar (FR-PRE-05)
-                M3ESearchBar(
-                  key: const Key('presets_search_field'),
-                  controller: _searchController,
-                  hintText: l10n.searchPresetsPlaceholder,
-                  margin: context.dimens.spaceMd,
-                  focusedMargin: context.dimens.spaceSm,
-                  leading: const Icon(Icons.search_rounded),
-                  trailing: vm.searchQuery.isNotEmpty
-                      ? [
-                          M3EIconButton(
-                            key: const Key('presets_search_clear_button'),
-                            variant: M3EIconButtonVariant.standard,
-                            size: M3EIconButtonSize.sm,
-                            tooltip: l10n.clearSearchTooltip,
-                            onPressed: () {
-                              _searchController.clear();
-                              vm.setSearchQuery('');
-                            },
-                            icon: const Icon(Icons.close_rounded, size: 18),
-                          ),
-                        ]
-                      : null,
-                  onChanged: vm.setSearchQuery,
-                ),
-
-                // Quick filter chips (All / Favorites)
-                if (allPresets.isNotEmpty) ...[
-                  SizedBox(height: context.dimens.spaceSm),
-                  Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: context.dimens.spaceMd,
-                    ),
-                    child: M3EChipGroup(
-                      groupLabel: l10n.presetsHeader,
-                      child: Wrap(
-                        spacing: context.dimens.spaceSm,
-                        children: [
-                          M3EChip(
-                            key: const Key('presets_filter_all_chip'),
-                            label: l10n.filterAllLabel(allPresets.length),
-                            type: M3EChipType.filter,
-                            selected: !vm.favoritesOnly,
-                            onPressed: () {
-                              HapticFeedback.selectionClick();
-                              vm.setFavoritesOnly(false);
-                            },
-                          ),
-                          M3EChip(
-                            key: const Key('presets_filter_favorites_chip'),
-                            label: l10n.filterFavoritesLabel(vm.favoriteCount),
-                            type: M3EChipType.filter,
-                            leading: Icon(
-                              vm.favoritesOnly
-                                  ? Icons.star_rounded
-                                  : Icons.star_outline_rounded,
-                              size: 16,
-                            ),
-                            selected: vm.favoritesOnly,
-                            onPressed: () {
-                              HapticFeedback.selectionClick();
-                              vm.setFavoritesOnly(!vm.favoritesOnly);
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
+                child: _EmptyPresetsCard(
+                  hasAnyPresets: allPresets.any(
+                    (preset) => !_pendingSwipeDeletedIds.contains(preset.id),
                   ),
-                ],
-                SizedBox(height: context.dimens.spaceSmPlus4),
-
-                // Preset List or Empty State
-                Expanded(
-                  key: const ValueKey('presets_list_expanded'),
-                  child: Stack(
-                    children: [
-                      ListView.builder(
-                        padding: EdgeInsets.fromLTRB(
-                          context.dimens.spaceMd,
-                          0,
-                          context.dimens.spaceMd,
-                          context.dimens.spaceLg + bottomInset,
-                        ),
-                        itemCount: _entries.length,
-                        itemBuilder: _buildPresetEntryItem,
-                      ),
-                      Positioned.fill(
-                        child: Builder(
-                          builder: (context) {
-                            final showEmptyState = presets.every(
-                              (preset) =>
-                                  _pendingSwipeDeletedIds.contains(preset.id),
-                            );
-                            return IgnorePointer(
-                              ignoring: !showEmptyState,
-                              child: AnimatedOpacity(
-                                opacity: showEmptyState ? 1.0 : 0.0,
-                                duration: _effectiveListDuration,
-                                curve: Curves.easeOutCubic,
-                                child: SingleChildScrollView(
-                                  key: const ValueKey('presets_empty_state'),
-                                  padding: EdgeInsets.fromLTRB(
-                                    context.dimens.spaceMd,
-                                    context.dimens.spaceMd,
-                                    context.dimens.spaceMd,
-                                    context.dimens.spaceMd + bottomInset,
-                                  ),
-                                  child: _EmptyPresetsCard(
-                                    hasAnyPresets: allPresets.any(
-                                      (preset) => !_pendingSwipeDeletedIds
-                                          .contains(preset.id),
-                                    ),
-                                    favoritesOnly: vm.favoritesOnly,
-                                    searchQuery: vm.searchQuery,
-                                    onCreatePreset: _openCreatePresetSheet,
-                                    onClearFilters: () {
-                                      _searchController.clear();
-                                      vm.clearFilters();
-                                    },
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
+                  favoritesOnly: listState.favoritesOnly,
+                  searchQuery: listState.searchQuery,
+                  onCreatePreset: widget.onCreatePreset,
+                  onClearFilters: () {
+                    widget.searchController.clear();
+                    vm.clearFilters();
+                  },
                 ),
-              ],
+              ),
             ),
           ),
         ),
-      ),
+      ],
     );
   }
 

@@ -17,8 +17,6 @@ class BpmControlSection extends StatefulWidget {
     super.key,
     required this.bpm,
     required this.tempoMarking,
-    required this.isPlaying,
-    this.isDownbeatActive = false,
     this.isCompact = false,
     this.usePhysicalStyle = false,
     this.sliderPosition = BpmSliderPosition.right,
@@ -31,8 +29,6 @@ class BpmControlSection extends StatefulWidget {
 
   final int bpm;
   final TempoMarking tempoMarking;
-  final bool isPlaying;
-  final bool isDownbeatActive;
   final bool isCompact;
   final bool usePhysicalStyle;
   final BpmSliderPosition sliderPosition;

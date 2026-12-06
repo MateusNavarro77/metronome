@@ -83,101 +83,96 @@ class _MetronomeViewState extends State<MetronomeView> {
       backgroundColor: context.colorScheme.surface,
       body: SafeArea(
         bottom: false,
-        child: ListenableBuilder(
-          listenable: viewModel,
-          builder: (context, _) {
-            final isDownbeatActive =
-                viewModel.isPlaying &&
-                viewModel.isAccentEnabled &&
-                viewModel.currentBeat == 0 &&
-                viewModel.currentSubdivision == 0;
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth > context.dimens.wideBreakpoint;
+            final availableHeight = (constraints.maxHeight - bottomInset).clamp(
+              0.0,
+              double.infinity,
+            );
+            final isCompactHeight =
+                availableHeight < context.dimens.compactHeightBreakpoint;
+            final gap = isCompactHeight
+                ? context.dimens.spaceXs + 2
+                : context.dimens.spaceMd;
+            final horizontalPadding = isWide
+                ? context.dimens.spaceLg
+                : context.dimens.spaceMd;
+            final verticalPadding = isCompactHeight
+                ? context.dimens.spaceXs
+                : context.dimens.spaceSm;
 
-            return LayoutBuilder(
-              builder: (context, constraints) {
-                final isWide =
-                    constraints.maxWidth > context.dimens.wideBreakpoint;
-                final availableHeight = (constraints.maxHeight - bottomInset)
-                    .clamp(0.0, double.infinity);
-                final isCompactHeight =
-                    availableHeight < context.dimens.compactHeightBreakpoint;
-                final gap = isCompactHeight
-                    ? context.dimens.spaceXs + 2
-                    : context.dimens.spaceMd;
-                final horizontalPadding = isWide
-                    ? context.dimens.spaceLg
-                    : context.dimens.spaceMd;
-                final verticalPadding = isCompactHeight
-                    ? context.dimens.spaceXs
-                    : context.dimens.spaceSm;
-
-                return Center(
+            return Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: context.dimens.maxContentWidth,
+                ),
+                child: SingleChildScrollView(
+                  physics: _isSliderFocused
+                      ? const NeverScrollableScrollPhysics()
+                      : const ClampingScrollPhysics(),
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
-                      maxWidth: context.dimens.maxContentWidth,
+                      minHeight: constraints.maxHeight,
                     ),
-                    child: SingleChildScrollView(
-                      physics: _isSliderFocused
-                          ? const NeverScrollableScrollPhysics()
-                          : const ClampingScrollPhysics(),
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minHeight: constraints.maxHeight,
-                        ),
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            horizontalPadding,
-                            verticalPadding,
-                            horizontalPadding,
-                            bottomInset + verticalPadding,
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        horizontalPadding,
+                        verticalPadding,
+                        horizontalPadding,
+                        bottomInset + verticalPadding,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Top Section: Header + Visual Pulse Indicator + Compact Rhythm Pill (FR-VIS-01, UI-09)
+                          Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              // Top Section: Header + Visual Pulse Indicator + Compact Rhythm Pill (FR-VIS-01, UI-09)
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  _HeaderBar(
-                                    isPlaying: viewModel.isPlaying,
-                                    canSavePresets: viewModel.canSavePresets,
-                                    onSavePreset: () => _onSavePreset(context),
-                                    onOpenSettings: widget.onOpenSettings,
-                                  ),
-                                  SizedBox(height: gap),
-                                  BeatIndicatorBar(
-                                    timeSignature: viewModel.timeSignature,
-                                    subdivision: viewModel.subdivision,
-                                    isPlaying: viewModel.isPlaying,
-                                    isAccentEnabled: viewModel.isAccentEnabled,
-                                    currentBeat: viewModel.currentBeat,
-                                    currentSubdivision:
-                                        viewModel.currentSubdivision,
-                                    isCompact: isCompactHeight,
-                                  ),
-                                  SizedBox(height: context.dimens.spaceSm),
-                                  MeterAndSubdivisionSection(
-                                    selectedTimeSignature:
-                                        viewModel.timeSignature,
-                                    selectedSubdivision: viewModel.subdivision,
-                                    isAccentEnabled: viewModel.isAccentEnabled,
+                              _HeaderBar(
+                                canSavePresets: viewModel.canSavePresets,
+                                onSavePreset: () => _onSavePreset(context),
+                                onOpenSettings: widget.onOpenSettings,
+                              ),
+                              SizedBox(height: gap),
+                              BeatIndicatorBar(
+                                configListenable:
+                                    viewModel.beatIndicatorConfigListenable,
+                                currentBeatListenable:
+                                    viewModel.currentBeatListenable,
+                                currentSubdivisionListenable:
+                                    viewModel.currentSubdivisionListenable,
+                                isCompact: isCompactHeight,
+                              ),
+                              SizedBox(height: context.dimens.spaceSm),
+                              ValueListenableBuilder<MeterConfigState>(
+                                valueListenable: viewModel.meterListenable,
+                                builder: (context, meter, _) {
+                                  return MeterAndSubdivisionSection(
+                                    selectedTimeSignature: meter.timeSignature,
+                                    selectedSubdivision: meter.subdivision,
+                                    isAccentEnabled: meter.isAccentEnabled,
                                     isCompact: isCompactHeight,
                                     onTimeSignatureSelected:
                                         viewModel.selectTimeSignature,
                                     onSubdivisionSelected:
                                         viewModel.selectSubdivision,
                                     onToggleAccent: viewModel.toggleAccent,
-                                  ),
-                                ],
+                                  );
+                                },
                               ),
-                              SizedBox(height: gap),
-                              // Hero BPM Control Section (FR-BPM-01..04, FR-AND-01..02)
-                              BpmControlSection(
-                                bpm: viewModel.bpmValue,
-                                tempoMarking: viewModel.tempoMarking,
-                                isPlaying: viewModel.isPlaying,
-                                isDownbeatActive: isDownbeatActive,
+                            ],
+                          ),
+                          SizedBox(height: gap),
+                          // Hero BPM Control Section (FR-BPM-01..04, FR-AND-01..02)
+                          ValueListenableBuilder<TempoDisplayState>(
+                            valueListenable: viewModel.tempoListenable,
+                            builder: (context, tempo, _) {
+                              return BpmControlSection(
+                                bpm: tempo.bpmValue,
+                                tempoMarking: tempo.tempoMarking,
                                 isCompact: isCompactHeight,
                                 usePhysicalStyle:
                                     widget.usePhysicalMetronomeStyle,
@@ -189,47 +184,61 @@ class _MetronomeViewState extends State<MetronomeView> {
                                     viewModel.stopContinuousBpmAdjustment,
                                 onSliderChanged: viewModel.setBpm,
                                 onSliderFocusChanged: _handleSliderFocusChanged,
-                              ),
-                              SizedBox(height: gap),
-                              // Transport Controls (Tap tempo + Circular Play/Stop Pulse CTA)
-                              TransportControlsBar(
-                                isPlaying: viewModel.isPlaying,
-                                isDownbeatActive: isDownbeatActive,
+                              );
+                            },
+                          ),
+                          SizedBox(height: gap),
+                          // Transport Controls (Tap tempo + Circular Play/Stop Pulse CTA)
+                          ValueListenableBuilder<bool>(
+                            valueListenable: viewModel.isPlayingListenable,
+                            builder: (context, isPlaying, _) {
+                              return TransportControlsBar(
+                                isPlaying: isPlaying,
                                 isCompact: isCompactHeight,
                                 onTogglePlayStop: viewModel.togglePlayStop,
                                 onTapTempo: (timestamp) => viewModel
                                     .registerTapTempo(timestamp: timestamp),
-                              ),
-                              if (viewModel.activeSetlist != null &&
-                                  viewModel.currentSetlistPreset != null) ...[
-                                SizedBox(height: gap),
-                                ActiveSetlistStepperBar(
-                                  setlist: viewModel.activeSetlist!,
-                                  currentPreset:
-                                      viewModel.currentSetlistPreset!,
-                                  currentPosition:
-                                      viewModel.activeSetlistCurrentPosition,
-                                  totalCount: viewModel.activeSetlistTotal,
-                                  canStepPrevious:
-                                      viewModel.canStepPreviousSetlistItem,
-                                  canStepNext: viewModel.canStepNextSetlistItem,
-                                  hasPendingBarTransition:
-                                      viewModel.hasPendingBarTransition,
-                                  isCompact: isCompactHeight,
-                                  onPrevious: viewModel.previousSetlistItem,
-                                  onNext: viewModel.nextSetlistItem,
-                                  onDeactivate: viewModel.deactivateSetlist,
-                                ),
-                              ],
-                              SizedBox(height: gap),
-                            ],
+                              );
+                            },
                           ),
-                        ),
+                          ValueListenableBuilder<ActiveSetlistStepperState?>(
+                            valueListenable: viewModel.activeSetlistListenable,
+                            builder: (context, activeSetlist, _) {
+                              if (activeSetlist == null) {
+                                return SizedBox(height: gap);
+                              }
+                              return Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  SizedBox(height: gap),
+                                  ActiveSetlistStepperBar(
+                                    setlist: activeSetlist.setlist,
+                                    currentPreset: activeSetlist.currentPreset,
+                                    currentPosition:
+                                        activeSetlist.currentPosition,
+                                    totalCount: activeSetlist.totalCount,
+                                    canStepPrevious:
+                                        activeSetlist.canStepPrevious,
+                                    canStepNext: activeSetlist.canStepNext,
+                                    hasPendingBarTransition:
+                                        activeSetlist.hasPendingBarTransition,
+                                    isCompact: isCompactHeight,
+                                    onPrevious: viewModel.previousSetlistItem,
+                                    onNext: viewModel.nextSetlistItem,
+                                    onDeactivate: viewModel.deactivateSetlist,
+                                  ),
+                                  SizedBox(height: gap),
+                                ],
+                              );
+                            },
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                );
-              },
+                ),
+              ),
             );
           },
         ),
@@ -240,13 +249,11 @@ class _MetronomeViewState extends State<MetronomeView> {
 
 class _HeaderBar extends StatelessWidget {
   const _HeaderBar({
-    required this.isPlaying,
     required this.canSavePresets,
     required this.onSavePreset,
     this.onOpenSettings,
   });
 
-  final bool isPlaying;
   final bool canSavePresets;
   final VoidCallback onSavePreset;
   final VoidCallback? onOpenSettings;

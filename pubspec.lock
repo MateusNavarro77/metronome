@@ -154,7 +154,7 @@ packages:
     source: hosted
     version: "2.1.0"
   fake_async:
-    dependency: transitive
+    dependency: "direct dev"
     description:
       name: fake_async
       sha256: "5368f224a74523e8d2e7399ea1638b37aecfca824a3cc4dfdf77bf1fa905ac44"
@@ -223,10 +223,10 @@ packages:
     dependency: "direct main"
     description:
       name: flutter_soloud
-      sha256: a6790d87ba46c7b5ee9f121810e2c442346698a0ef13403d450d734d60086208
+      sha256: b7b2a988186cc06bfa9847a4749b45fd0043ac747ae772822087428bd28eb7d2
       url: "https://pub.dev"
     source: hosted
-    version: "5.3.2"
+    version: "5.5.0"
   flutter_test:
     dependency: "direct dev"
     description: flutter
