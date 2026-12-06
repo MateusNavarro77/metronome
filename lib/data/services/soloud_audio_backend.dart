@@ -40,12 +40,15 @@ abstract interface class SoloudAudioBackend {
   bool isAudioDeviceStarted();
 
   /// Schedules [sound]/[accent] at absolute engine time [atTime] with sample
+  /// accuracy. When [repeatEvery] is non-null, SoLoud repeats the sound
+  /// natively on the audio thread every [repeatEvery] with fractional-sample
   /// accuracy. Returns an opaque voice handle ID when a voice was allocated.
   int? playScheduled({
     required MetronomeSound sound,
     required BeatAccent accent,
     required Duration atTime,
     required double volume,
+    Duration? repeatEvery,
   });
 
   /// Plays [sound]/[accent] immediately (used for timbre preview auditions).
@@ -55,8 +58,12 @@ abstract interface class SoloudAudioBackend {
     required double volume,
   });
 
-  /// Stops a previously scheduled or active voice by its handle ID.
+  /// Stops a previously scheduled or active voice immediately by its handle ID.
   void stopVoice(int handleId);
+
+  /// Stops a previously scheduled or active voice at an exact absolute engine
+  /// time [atTime] with sample accuracy.
+  void stopScheduled(int handleId, Duration atTime);
 
   /// Controls whether the native audio output device stays continuously active
   /// across silent intervals between beats.
@@ -208,6 +215,7 @@ class FlutterSoloudAudioBackend implements SoloudAudioBackend {
     required BeatAccent accent,
     required Duration atTime,
     required double volume,
+    Duration? repeatEvery,
   }) {
     if (!_initialized) return null;
     final safeVolume = _sanitizeVolume(volume);
@@ -221,6 +229,7 @@ class FlutterSoloudAudioBackend implements SoloudAudioBackend {
         source,
         _clampNonNegative(atTime),
         volume: safeVolume,
+        repeatEvery: repeatEvery,
       );
       return handle.isError ? null : handle.id;
     } catch (_) {
@@ -251,6 +260,17 @@ class FlutterSoloudAudioBackend implements SoloudAudioBackend {
     if (!_initialized || handleId < 0) return;
     try {
       SoLoud.instance.stop(SoundHandle(handleId));
+    } catch (_) {}
+  }
+
+  @override
+  void stopScheduled(int handleId, Duration atTime) {
+    if (!_initialized || handleId < 0) return;
+    try {
+      SoLoud.instance.stopScheduled(
+        SoundHandle(handleId),
+        _clampNonNegative(atTime),
+      );
     } catch (_) {}
   }
 
