@@ -295,8 +295,18 @@ void main() {
         await tester.tap(find.text('Open'));
         await tester.pumpAndSettle();
 
-        // Summary card removes the old header and places the wide toggle button below pills.
+        // Unified elevated card uses ExpansionTile with summary pills in title and toggle label in subtitle.
         expect(find.text('Configurações do metrônomo'), findsNothing);
+        final summaryCardFinder = find.byKey(
+          const Key('preset_editor_params_summary'),
+        );
+        expect(
+          find.descendant(
+            of: summaryCardFinder,
+            matching: find.byType(ExpansionTile),
+          ),
+          findsOneWidget,
+        );
         final toggleFinder = find.byKey(
           const Key('preset_editor_customize_toggle'),
         );
@@ -306,13 +316,20 @@ void main() {
         final toggleRect = tester.getRect(toggleFinder);
         check(toggleRect.right).isLessOrEqual(320.0);
 
-        // Expand parameters and verify 183 BPM stepper + chips + accent row stay inside 320dp.
+        // Expand parameters inside the same elevated card and verify 183 BPM controls stay inside 320dp.
         await tester.ensureVisible(toggleFinder);
         await tester.pumpAndSettle();
         await tester.tap(toggleFinder);
         await tester.pumpAndSettle();
 
         expect(find.text('Ocultar ajustes'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: summaryCardFinder,
+            matching: find.byKey(const Key('preset_editor_params_expanded')),
+          ),
+          findsOneWidget,
+        );
         await tester.ensureVisible(
           find.byKey(const Key('preset_editor_bpm_value')),
         );
@@ -325,6 +342,17 @@ void main() {
         );
         check(bpmTextRect.right).isLessOrEqual(incBtnRect.left + 1.0);
         check(incBtnRect.right).isLessOrEqual(320.0);
+
+        // Collapse again via ExpansionTile header.
+        await tester.ensureVisible(toggleFinder);
+        await tester.pumpAndSettle();
+        await tester.tap(toggleFinder);
+        await tester.pumpAndSettle();
+        expect(find.text('Personalizar ajustes'), findsOneWidget);
+        expect(
+          find.byKey(const Key('preset_editor_params_expanded')),
+          findsNothing,
+        );
       },
     );
 
