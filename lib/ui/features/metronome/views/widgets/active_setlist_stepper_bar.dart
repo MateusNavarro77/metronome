@@ -78,23 +78,27 @@ class ActiveSetlistStepperBar extends StatelessWidget {
                 ),
               ),
               if (hasPendingBarTransition) ...[
-                Container(
-                  key: const Key('setlist_pending_transition_badge'),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: context.dimens.spaceSm,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: context.colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(
-                      context.dimens.radiusFull,
+                Flexible(
+                  child: Container(
+                    key: const Key('setlist_pending_transition_badge'),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: context.dimens.spaceSm,
+                      vertical: 2,
                     ),
-                  ),
-                  child: Text(
-                    l10n.nextBarBadge,
-                    style: context.textTheme.labelSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: context.colorScheme.onPrimaryContainer,
+                    decoration: BoxDecoration(
+                      color: context.colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(
+                        context.dimens.radiusFull,
+                      ),
+                    ),
+                    child: Text(
+                      l10n.nextBarBadge,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: context.colorScheme.onPrimaryContainer,
+                      ),
                     ),
                   ),
                 ),

@@ -701,7 +701,7 @@
   "@presetSettingsSummaryLabel": {
     "description": "Label for the compact summary of metronome settings in the preset editor"
   },
-  "customizeParametersButton": "Customize",
+  "customizeParametersButton": "Customize settings",
   "@customizeParametersButton": {
     "description": "Button label to expand detailed musical parameter editors in the preset sheet"
   },

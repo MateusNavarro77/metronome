@@ -12,6 +12,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/active_status_badge.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/list_action_sheet.dart';
+import '../../../core/widgets/responsive_page_header.dart';
 import '../../../core/widgets/swipeable_action_card.dart';
 import '../view_models/setlists_view_model.dart';
 import 'widgets/setlist_detail_sheet.dart';
@@ -219,21 +220,24 @@ class _SetlistsViewBody extends StatelessWidget {
                     context.dimens.spaceSmPlus4,
                   ),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        l10n.setlistsHeader,
-                        style: context.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: context.colorScheme.onSurface,
+                      Expanded(
+                        child: Text(
+                          l10n.setlistsHeader,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: context.colorScheme.onSurface,
+                          ),
                         ),
                       ),
-                      M3EButton.filled(
-                        key: const Key('create_setlist_button'),
-                        size: M3EButtonSize.sm,
-                        icon: const Icon(Icons.add_rounded, size: 20),
+                      SizedBox(width: context.dimens.spaceSm),
+                      ResponsiveHeaderActionButton(
+                        buttonKey: const Key('create_setlist_button'),
+                        icon: Icons.add_rounded,
+                        label: l10n.newSetlistButton,
                         onPressed: () => _createSetlist(context),
-                        label: Text(l10n.newSetlistButton),
                       ),
                     ],
                   ),

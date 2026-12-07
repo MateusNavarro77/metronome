@@ -488,7 +488,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get presetSettingsSummaryLabel => 'Metronome settings';
 
   @override
-  String get customizeParametersButton => 'Customize';
+  String get customizeParametersButton => 'Customize settings';
 
   @override
   String get hideParametersButton => 'Hide options';

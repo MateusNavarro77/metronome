@@ -15,6 +15,7 @@ import '../../../core/widgets/active_status_badge.dart';
 import '../../../core/widgets/animated_favorite_button.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/list_action_sheet.dart';
+import '../../../core/widgets/responsive_page_header.dart';
 import '../../../core/widgets/swipeable_action_card.dart';
 import '../../setlists/views/widgets/setlist_name_dialog.dart';
 import '../view_models/presets_view_model.dart';
@@ -138,21 +139,24 @@ class _PresetsViewBodyState extends State<_PresetsViewBody> {
                     context.dimens.spaceSm,
                   ),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        l10n.presetsHeader,
-                        style: context.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: context.colorScheme.onSurface,
+                      Expanded(
+                        child: Text(
+                          l10n.presetsHeader,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: context.colorScheme.onSurface,
+                          ),
                         ),
                       ),
-                      M3EButton.filled(
-                        key: const Key('create_preset_button'),
-                        size: M3EButtonSize.sm,
-                        icon: const Icon(Icons.add_rounded, size: 20),
+                      SizedBox(width: context.dimens.spaceSm),
+                      ResponsiveHeaderActionButton(
+                        buttonKey: const Key('create_preset_button'),
+                        icon: Icons.add_rounded,
+                        label: l10n.newPresetButton,
                         onPressed: _openCreatePresetSheet,
-                        label: Text(l10n.newPresetButton),
                       ),
                     ],
                   ),
@@ -1311,7 +1315,7 @@ class _SelectSetlistForPresetSheet extends StatelessWidget {
         key: const Key('select_setlist_for_preset_sheet'),
         top: false,
         child: Padding(
-          padding: EdgeInsets.all(context.dimens.spaceLg),
+          padding: EdgeInsets.all(context.modalHorizontalPadding),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,

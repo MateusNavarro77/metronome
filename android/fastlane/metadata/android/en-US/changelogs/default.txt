@@ -1,1 +1,2 @@
 • Improved precision
+• Better UX on small screens

@@ -899,7 +899,7 @@ abstract class AppLocalizations {
   /// Button label to expand detailed musical parameter editors in the preset sheet
   ///
   /// In en, this message translates to:
-  /// **'Customize'**
+  /// **'Customize settings'**
   String get customizeParametersButton;
 
   /// Button label to collapse detailed musical parameter editors in the preset sheet

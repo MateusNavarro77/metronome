@@ -13,12 +13,14 @@ class TransportControlsBar extends StatefulWidget {
     super.key,
     required this.isPlaying,
     this.isCompact = false,
+    this.isExtraCompact = false,
     required this.onTogglePlayStop,
     required this.onTapTempo,
   });
 
   final bool isPlaying;
   final bool isCompact;
+  final bool isExtraCompact;
   final VoidCallback onTogglePlayStop;
   final ValueChanged<Duration?> onTapTempo;
 
@@ -46,9 +48,14 @@ class _TransportControlsBarState extends State<TransportControlsBar> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final controlHeight = widget.isCompact
-        ? context.dimens.pulseButtonSizeCompact
-        : context.dimens.pulseButtonSize;
+    final controlHeight = widget.isExtraCompact
+        ? context.dimens.pulseButtonSizeExtraCompact
+        : (widget.isCompact
+              ? context.dimens.pulseButtonSizeCompact
+              : context.dimens.pulseButtonSize);
+    final iconSize = widget.isExtraCompact
+        ? 34.0
+        : (widget.isCompact ? 42.0 : 50.0);
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -95,11 +102,14 @@ class _TransportControlsBarState extends State<TransportControlsBar> {
                             color: _tapPressed
                                 ? context.colorScheme.onPrimaryContainer
                                 : context.colorScheme.onSurface,
-                            size: widget.isCompact ? 24 : 28,
+                            size: widget.isExtraCompact
+                                ? 22
+                                : (widget.isCompact ? 24 : 28),
                           ),
                           SizedBox(width: context.dimens.spaceSmPlus2),
                           Text(
                             l10n.tapTempoLabel,
+                            maxLines: 1,
                             style: context.textTheme.labelMedium?.copyWith(
                               fontSize: widget.isCompact ? 13 : 15,
                               fontWeight: FontWeight.w700,
@@ -133,7 +143,7 @@ class _TransportControlsBarState extends State<TransportControlsBar> {
             width: controlHeight,
             height: controlHeight,
             hPadding: 0,
-            iconSize: widget.isCompact ? 42 : 50,
+            iconSize: iconSize,
           ),
           shape: M3EButtonShape.round,
           isSelected: widget.isPlaying,

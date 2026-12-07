@@ -150,7 +150,7 @@
   "presetAutoNameFormat": "{bpm} BPM · {timeSignature}",
   "closeSheetTooltip": "Fechar",
   "presetSettingsSummaryLabel": "Configurações do metrônomo",
-  "customizeParametersButton": "Personalizar",
+  "customizeParametersButton": "Personalizar ajustes",
   "hideParametersButton": "Ocultar ajustes",
   "presetNamePlaceholder": "ex: Levada de Abertura",
   "presetNoteLabel": "Nota (opcional)",

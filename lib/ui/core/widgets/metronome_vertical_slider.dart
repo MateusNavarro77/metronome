@@ -51,6 +51,7 @@ class MetronomeVerticalSlider extends StatefulWidget {
     required this.sliderSemanticLabel,
     required this.sliderSemanticValue,
     this.compact = false,
+    this.extraCompact = false,
     this.enableFocusOverlay = true,
     this.spotlightKey,
     this.spotlightBuilder,
@@ -94,6 +95,9 @@ class MetronomeVerticalSlider extends StatefulWidget {
   /// Whether to render a more compact vertical footprint for short viewports.
   final bool compact;
 
+  /// Whether to render an extra-compact vertical footprint for very short viewports.
+  final bool extraCompact;
+
   /// Whether pressing/dragging the slider shows the full-screen blur overlay.
   final bool enableFocusOverlay;
 
@@ -125,6 +129,7 @@ class _MetronomeVerticalSliderState extends State<MetronomeVerticalSlider>
   static const double _restWidth = 64.0;
   static const double _restTrackHeightNormal = 160.0;
   static const double _restTrackHeightCompact = 108.0;
+  static const double _restTrackHeightExtraCompact = 82.0;
   static const double _buttonVisualSizeNormal = 40.0;
   static const double _buttonVisualSizeCompact = 32.0;
   static const double _buttonGap = 4.0;
@@ -164,11 +169,13 @@ class _MetronomeVerticalSliderState extends State<MetronomeVerticalSlider>
   int _lastHapticMs = 0;
   final Stopwatch _hapticWatch = Stopwatch()..start();
 
-  double get _restTrackHeight =>
-      widget.compact ? _restTrackHeightCompact : _restTrackHeightNormal;
+  double get _restTrackHeight => widget.extraCompact
+      ? _restTrackHeightExtraCompact
+      : (widget.compact ? _restTrackHeightCompact : _restTrackHeightNormal);
 
-  double get _buttonVisualSize =>
-      widget.compact ? _buttonVisualSizeCompact : _buttonVisualSizeNormal;
+  double get _buttonVisualSize => (widget.compact || widget.extraCompact)
+      ? _buttonVisualSizeCompact
+      : _buttonVisualSizeNormal;
 
   double get _valueSpan => (widget.max - widget.min).toDouble();
 

@@ -490,7 +490,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get presetSettingsSummaryLabel => 'Configurações do metrônomo';
 
   @override
-  String get customizeParametersButton => 'Personalizar';
+  String get customizeParametersButton => 'Personalizar ajustes';
 
   @override
   String get hideParametersButton => 'Ocultar ajustes';

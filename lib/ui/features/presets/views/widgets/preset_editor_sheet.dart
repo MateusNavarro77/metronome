@@ -146,12 +146,22 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
   }
 
   Widget _buildHeader(BuildContext context, AppLocalizations l10n) {
+    final horizontalPadding = context.modalHorizontalPadding;
+    final trailingPadding = context.isCompactWidth
+        ? context.dimens.spaceSm
+        : context.dimens.spaceSmPlus4;
+    final isCompactScreen =
+        context.isCompactWidth ||
+        MediaQuery.sizeOf(context).height <
+            context.dimens.compactHeightBreakpoint;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
           padding: EdgeInsets.only(
-            top: context.dimens.spaceSmPlus4,
+            top: isCompactScreen
+                ? context.dimens.spaceSm
+                : context.dimens.spaceSmPlus4,
             bottom: context.dimens.spaceXs,
           ),
           child: Center(
@@ -171,10 +181,10 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
         Padding(
           key: const Key('preset_editor_header'),
           padding: EdgeInsets.fromLTRB(
-            context.dimens.spaceLg,
-            context.dimens.spaceXs,
-            context.dimens.spaceSmPlus4,
-            context.dimens.spaceSm,
+            horizontalPadding,
+            isCompactScreen ? 0.0 : context.dimens.spaceXs,
+            trailingPadding,
+            isCompactScreen ? context.dimens.spaceXs : context.dimens.spaceSm,
           ),
           child: Row(
             children: [
@@ -232,357 +242,383 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
     );
   }
 
-  Widget _buildParametersSummaryCard(
+  Widget _buildParametersExpansionCard(
     BuildContext context,
     AppLocalizations l10n,
   ) {
+    final cardPadding = context.isCompactWidth
+        ? context.dimens.spaceSmPlus4
+        : context.dimens.spaceMd;
+    final dividerColor = context.colorScheme.outlineVariant.withValues(
+      alpha: 0.4,
+    );
+    final bpmTextScaler = MediaQuery.textScalerOf(context)
+        .clamp(maxScaleFactor: 1.2);
+
     return M3ECard(
       key: const Key('preset_editor_params_summary'),
       variant: M3ECardVariant.elevated,
-      padding: EdgeInsets.all(context.dimens.spaceMd),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                l10n.presetSettingsSummaryLabel,
-                style: context.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: context.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              M3EButton.text(
-                key: const Key('preset_editor_customize_toggle'),
-                size: M3EButtonSize.xs,
-                onPressed: () {
-                  setState(() {
-                    _showParameters = !_showParameters;
-                  });
-                },
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      _showParameters
-                          ? l10n.hideParametersButton
-                          : l10n.customizeParametersButton,
-                    ),
-                    SizedBox(width: context.dimens.spaceXs),
-                    Icon(
-                      _showParameters
-                          ? Icons.expand_less_rounded
-                          : Icons.tune_rounded,
-                      size: 16,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+      padding: EdgeInsets.zero,
+      child: ExpansionTile(
+        initiallyExpanded: _showParameters,
+        maintainState: false,
+        shape: const Border(),
+        collapsedShape: const Border(),
+        backgroundColor: Colors.transparent,
+        collapsedBackgroundColor: Colors.transparent,
+        tilePadding: EdgeInsets.symmetric(
+          horizontal: cardPadding,
+          vertical: context.dimens.spaceXs,
+        ),
+        childrenPadding: EdgeInsets.fromLTRB(
+          cardPadding,
+          0,
+          cardPadding,
+          cardPadding,
+        ),
+        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+        iconColor: context.colorScheme.onSurfaceVariant,
+        collapsedIconColor: context.colorScheme.onSurfaceVariant,
+        onExpansionChanged: (expanded) {
+          setState(() {
+            _showParameters = expanded;
+          });
+        },
+        title: Wrap(
+          spacing: context.dimens.spaceSm,
+          runSpacing: context.dimens.spaceSm,
+          children: [
+            _SummaryBadge(label: l10n.bpmWithUnit(_bpm.value)),
+            _SummaryBadge(label: _timeSignature.label),
+            _SummaryBadge(
+              label:
+                  '${_subdivision.symbol} ${_subdivision.localizedLabel(l10n)}',
+            ),
+            _SummaryBadge(
+              label: _isAccentEnabled
+                  ? l10n.accentOnBadge
+                  : l10n.accentOffBadge,
+            ),
+          ],
+        ),
+        subtitle: Padding(
+          padding: EdgeInsets.only(top: context.dimens.spaceSm),
+          child: Text(
+            _showParameters
+                ? l10n.hideParametersButton
+                : l10n.customizeParametersButton,
+            key: const Key('preset_editor_customize_toggle'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: context.colorScheme.primary,
+            ),
           ),
-          SizedBox(height: context.dimens.spaceSm),
-          Wrap(
-            spacing: context.dimens.spaceSm,
-            runSpacing: context.dimens.spaceSm,
-            children: [
-              _SummaryBadge(label: l10n.bpmWithUnit(_bpm.value)),
-              _SummaryBadge(label: _timeSignature.label),
-              _SummaryBadge(
-                label:
-                    '${_subdivision.symbol} ${_subdivision.localizedLabel(l10n)}',
-              ),
-              _SummaryBadge(
-                label: _isAccentEnabled
-                    ? l10n.accentOnBadge
-                    : l10n.accentOffBadge,
-              ),
-            ],
+        ),
+        children: [
+          Divider(height: 1, thickness: 1, color: dividerColor),
+          SizedBox(height: context.dimens.spaceMd),
+          _buildMusicalParameterSections(
+            context,
+            l10n,
+            dividerColor: dividerColor,
+            bpmTextScaler: bpmTextScaler,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildMusicalParameterCards(
+  Widget _buildMusicalParameterSections(
     BuildContext context,
-    AppLocalizations l10n,
-  ) {
+    AppLocalizations l10n, {
+    required Color dividerColor,
+    required TextScaler bpmTextScaler,
+  }) {
+    final sectionDivider = Padding(
+      padding: EdgeInsets.symmetric(vertical: context.dimens.spaceMd),
+      child: Divider(height: 1, thickness: 1, color: dividerColor),
+    );
+
     return Column(
       key: const Key('preset_editor_params_expanded'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
         // BPM editor section
-        M3ECard(
-          variant: M3ECardVariant.elevated,
-          padding: EdgeInsets.all(context.dimens.spaceMd),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    l10n.tempoSectionLabel,
-                    style: context.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: context.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  Text(
-                    _bpm.tempoMarking.label,
-                    style: context.textTheme.labelMedium?.copyWith(
-                      color: context.colorScheme.secondary,
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: context.dimens.spaceSm),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _CircleIconButton(
-                    buttonKey: const Key('preset_editor_bpm_decrement'),
-                    icon: Icons.remove_rounded,
-                    semanticLabel: l10n.decreasePresetBpmSemantics,
-                    enabled: _bpm.value > Bpm.min,
-                    onTap: () => setState(() {
-                      _bpm = _bpm.adjust(-1);
-                    }),
-                  ),
-                  Text(
-                    l10n.bpmWithUnit(_bpm.value),
-                    key: const Key('preset_editor_bpm_value'),
-                    style: context.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: context.colorScheme.onSurface,
-                    ),
-                  ),
-                  _CircleIconButton(
-                    buttonKey: const Key('preset_editor_bpm_increment'),
-                    icon: Icons.add_rounded,
-                    semanticLabel: l10n.increasePresetBpmSemantics,
-                    enabled: _bpm.value < Bpm.max,
-                    onTap: () => setState(() {
-                      _bpm = _bpm.adjust(1);
-                    }),
-                  ),
-                ],
-              ),
-              SizedBox(height: context.dimens.spaceXs),
-              M3ESlider(
-                key: const Key('preset_editor_bpm_slider'),
-                value: _bpm.value.toDouble(),
-                min: Bpm.min.toDouble(),
-                max: Bpm.max.toDouble(),
-                divisions: Bpm.max - Bpm.min,
-                size: M3ESliderSize.xs,
-                label: l10n.bpmWithUnit(_bpm.value),
-                onChanged: (value) {
-                  setState(() {
-                    _bpm = Bpm.clamped(value.round());
-                  });
-                },
-              ),
-            ],
-          ),
-        ),
-        SizedBox(height: context.dimens.spaceSmPlus4),
-
-        // Time signature section
-        M3ECard(
-          variant: M3ECardVariant.elevated,
-          padding: EdgeInsets.all(context.dimens.spaceMd),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    l10n.timeSignatureSheetTitle,
-                    style: context.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: context.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  Text(
-                    _timeSignature.label,
-                    key: const Key('preset_editor_time_sig_value'),
-                    style: context.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: context.colorScheme.primary,
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: context.dimens.spaceSm),
-              Row(
-                children: TimeSignature.presets.map((sig) {
-                  final selected = sig == _timeSignature;
-                  return Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: context.dimens.spaceXs,
-                      ),
-                      child: _SelectChip(
-                        chipKey: Key('preset_editor_time_sig_${sig.label}'),
-                        label: sig.label,
-                        isSelected: selected,
-                        onTap: () => setState(() {
-                          _timeSignature = sig;
-                        }),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-              SizedBox(height: context.dimens.spaceSmPlus2),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    l10n.beatsCountLabel(_timeSignature.numerator),
-                    style: context.textTheme.bodyMedium?.copyWith(
-                      color: context.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _CircleIconButton(
-                        buttonKey: const Key(
-                          'preset_editor_numerator_decrement',
-                        ),
-                        icon: Icons.remove_rounded,
-                        semanticLabel: l10n.decreaseBeatsPerBarSemantics,
-                        enabled: _timeSignature.numerator > 1,
-                        onTap: () => setState(() {
-                          _timeSignature = TimeSignature(
-                            _timeSignature.numerator - 1,
-                            _timeSignature.denominator,
-                          );
-                        }),
-                      ),
-                      SizedBox(width: context.dimens.spaceSm),
-                      _CircleIconButton(
-                        buttonKey: const Key(
-                          'preset_editor_numerator_increment',
-                        ),
-                        icon: Icons.add_rounded,
-                        semanticLabel: l10n.increaseBeatsPerBarSemantics,
-                        enabled: _timeSignature.numerator < 16,
-                        onTap: () => setState(() {
-                          _timeSignature = TimeSignature(
-                            _timeSignature.numerator + 1,
-                            _timeSignature.denominator,
-                          );
-                        }),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              SizedBox(height: context.dimens.spaceSm),
-              Row(
-                children: _validDenominators.map((denom) {
-                  final selected = _timeSignature.denominator == denom;
-                  return Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: context.dimens.spaceXs,
-                      ),
-                      child: _SelectChip(
-                        chipKey: Key('preset_editor_denominator_$denom'),
-                        label: '/$denom',
-                        isSelected: selected,
-                        onTap: () => setState(() {
-                          _timeSignature = TimeSignature(
-                            _timeSignature.numerator,
-                            denom,
-                          );
-                        }),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ],
-          ),
-        ),
-        SizedBox(height: context.dimens.spaceSmPlus4),
-
-        // Subdivision selector
-        M3ECard(
-          variant: M3ECardVariant.elevated,
-          padding: EdgeInsets.all(context.dimens.spaceMd),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                l10n.subdivisionCaption,
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                l10n.tempoSectionLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: context.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w600,
                   color: context.colorScheme.onSurfaceVariant,
                 ),
               ),
-              SizedBox(height: context.dimens.spaceSm),
-              Wrap(
-                spacing: context.dimens.spaceSm,
-                runSpacing: context.dimens.spaceSm,
-                children: Subdivision.values.map((sub) {
-                  final selected = sub == _subdivision;
-                  return _SelectChip(
-                    chipKey: Key('preset_editor_subdivision_${sub.name}'),
-                    label: '${sub.symbol} ${sub.localizedLabel(l10n)}',
-                    isSelected: selected,
-                    onTap: () => setState(() {
-                      _subdivision = sub;
-                    }),
-                  );
-                }).toList(),
+            ),
+            SizedBox(width: context.dimens.spaceSm),
+            Text(
+              _bpm.tempoMarking.label,
+              style: context.textTheme.labelMedium?.copyWith(
+                color: context.colorScheme.secondary,
               ),
-            ],
+            ),
+          ],
+        ),
+        SizedBox(height: context.dimens.spaceSm),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            _CircleIconButton(
+              buttonKey: const Key('preset_editor_bpm_decrement'),
+              icon: Icons.remove_rounded,
+              semanticLabel: l10n.decreasePresetBpmSemantics,
+              enabled: _bpm.value > Bpm.min,
+              onTap: () => setState(() {
+                _bpm = _bpm.adjust(-1);
+              }),
+            ),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: context.dimens.spaceSm,
+                ),
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      l10n.bpmWithUnit(_bpm.value),
+                      key: const Key('preset_editor_bpm_value'),
+                      maxLines: 1,
+                      textScaler: bpmTextScaler,
+                      style: context.textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: context.colorScheme.onSurface,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            _CircleIconButton(
+              buttonKey: const Key('preset_editor_bpm_increment'),
+              icon: Icons.add_rounded,
+              semanticLabel: l10n.increasePresetBpmSemantics,
+              enabled: _bpm.value < Bpm.max,
+              onTap: () => setState(() {
+                _bpm = _bpm.adjust(1);
+              }),
+            ),
+          ],
+        ),
+        SizedBox(height: context.dimens.spaceXs),
+        M3ESlider(
+          key: const Key('preset_editor_bpm_slider'),
+          value: _bpm.value.toDouble(),
+          min: Bpm.min.toDouble(),
+          max: Bpm.max.toDouble(),
+          divisions: Bpm.max - Bpm.min,
+          size: M3ESliderSize.xs,
+          label: l10n.bpmWithUnit(_bpm.value),
+          onChanged: (value) {
+            setState(() {
+              _bpm = Bpm.clamped(value.round());
+            });
+          },
+        ),
+        sectionDivider,
+
+        // Time signature section
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                l10n.timeSignatureSheetTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: context.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            SizedBox(width: context.dimens.spaceSm),
+            Text(
+              _timeSignature.label,
+              key: const Key('preset_editor_time_sig_value'),
+              style: context.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: context.colorScheme.primary,
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: context.dimens.spaceSm),
+        Row(
+          children: TimeSignature.presets.map((sig) {
+            final selected = sig == _timeSignature;
+            return Expanded(
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: context.isCompactWidth
+                      ? 2.0
+                      : context.dimens.spaceXs,
+                ),
+                child: _SelectChip(
+                  chipKey: Key('preset_editor_time_sig_${sig.label}'),
+                  label: sig.label,
+                  isSelected: selected,
+                  onTap: () => setState(() {
+                    _timeSignature = sig;
+                  }),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+        SizedBox(height: context.dimens.spaceSmPlus2),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                l10n.beatsCountLabel(_timeSignature.numerator),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: context.textTheme.bodyMedium?.copyWith(
+                  color: context.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            SizedBox(width: context.dimens.spaceSm),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _CircleIconButton(
+                  buttonKey: const Key('preset_editor_numerator_decrement'),
+                  icon: Icons.remove_rounded,
+                  semanticLabel: l10n.decreaseBeatsPerBarSemantics,
+                  enabled: _timeSignature.numerator > 1,
+                  onTap: () => setState(() {
+                    _timeSignature = TimeSignature(
+                      _timeSignature.numerator - 1,
+                      _timeSignature.denominator,
+                    );
+                  }),
+                ),
+                SizedBox(width: context.dimens.spaceSm),
+                _CircleIconButton(
+                  buttonKey: const Key('preset_editor_numerator_increment'),
+                  icon: Icons.add_rounded,
+                  semanticLabel: l10n.increaseBeatsPerBarSemantics,
+                  enabled: _timeSignature.numerator < 16,
+                  onTap: () => setState(() {
+                    _timeSignature = TimeSignature(
+                      _timeSignature.numerator + 1,
+                      _timeSignature.denominator,
+                    );
+                  }),
+                ),
+              ],
+            ),
+          ],
+        ),
+        SizedBox(height: context.dimens.spaceSm),
+        Row(
+          children: _validDenominators.map((denom) {
+            final selected = _timeSignature.denominator == denom;
+            return Expanded(
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: context.isCompactWidth
+                      ? 2.0
+                      : context.dimens.spaceXs,
+                ),
+                child: _SelectChip(
+                  chipKey: Key('preset_editor_denominator_$denom'),
+                  label: '/$denom',
+                  isSelected: selected,
+                  onTap: () => setState(() {
+                    _timeSignature = TimeSignature(
+                      _timeSignature.numerator,
+                      denom,
+                    );
+                  }),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+        sectionDivider,
+
+        // Subdivision selector
+        Text(
+          l10n.subdivisionCaption,
+          style: context.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: context.colorScheme.onSurfaceVariant,
           ),
         ),
-        SizedBox(height: context.dimens.spaceSmPlus4),
+        SizedBox(height: context.dimens.spaceSm),
+        Wrap(
+          spacing: context.dimens.spaceSm,
+          runSpacing: context.dimens.spaceSm,
+          children: Subdivision.values.map((sub) {
+            final selected = sub == _subdivision;
+            return _SelectChip(
+              chipKey: Key('preset_editor_subdivision_${sub.name}'),
+              label: '${sub.symbol} ${sub.localizedLabel(l10n)}',
+              isSelected: selected,
+              onTap: () => setState(() {
+                _subdivision = sub;
+              }),
+            );
+          }).toList(),
+        ),
+        sectionDivider,
 
         // Downbeat accent toggle
-        M3ECard(
-          variant: M3ECardVariant.elevated,
-          padding: EdgeInsets.symmetric(
-            horizontal: context.dimens.spaceMd,
-            vertical: context.dimens.spaceSm,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
                 l10n.accentOnBeat1Label,
                 style: context.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w600,
                   color: context.colorScheme.onSurface,
                 ),
               ),
-              M3ESwitch(
-                key: const Key('preset_editor_accent_toggle'),
-                value: _isAccentEnabled,
-                selectedIcon: const Icon(Icons.check_rounded),
-                onChanged: (value) {
-                  setState(() {
-                    _isAccentEnabled = value;
-                  });
-                },
-              ),
-            ],
-          ),
+            ),
+            SizedBox(width: context.dimens.spaceSm),
+            M3ESwitch(
+              key: const Key('preset_editor_accent_toggle'),
+              value: _isAccentEnabled,
+              selectedIcon: const Icon(Icons.check_rounded),
+              onChanged: (value) {
+                setState(() {
+                  _isAccentEnabled = value;
+                });
+              },
+            ),
+          ],
         ),
       ],
     );
   }
 
   Widget _buildStickyFooter(BuildContext context, AppLocalizations l10n) {
+    final horizontalPadding = context.modalHorizontalPadding;
+    final isCompactScreen =
+        context.isCompactWidth ||
+        MediaQuery.sizeOf(context).height <
+            context.dimens.compactHeightBreakpoint;
     return Container(
       key: const Key('preset_editor_footer'),
       decoration: BoxDecoration(
@@ -593,10 +629,10 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
         ),
       ),
       padding: EdgeInsets.fromLTRB(
-        context.dimens.spaceLg,
-        context.dimens.spaceSmPlus4,
-        context.dimens.spaceLg,
-        context.dimens.spaceMd,
+        horizontalPadding,
+        isCompactScreen ? context.dimens.spaceSm : context.dimens.spaceSmPlus4,
+        horizontalPadding,
+        isCompactScreen ? context.dimens.spaceSmPlus2 : context.dimens.spaceMd,
       ),
       child: SizedBox(
         width: double.infinity,
@@ -617,7 +653,13 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
     final l10n = context.l10n;
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final maxSheetHeight = MediaQuery.sizeOf(context).height * 0.9;
-    final isCompactMode = !_isEditing && !widget.initiallyExpandedParameters;
+    final isCompactScreen =
+        context.isCompactWidth ||
+        MediaQuery.sizeOf(context).height <
+            context.dimens.compactHeightBreakpoint;
+    final fieldGap = isCompactScreen
+        ? context.dimens.spaceSm
+        : context.dimens.spaceSmPlus4;
 
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
@@ -637,10 +679,14 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
               Flexible(
                 child: SingleChildScrollView(
                   padding: EdgeInsets.fromLTRB(
-                    context.dimens.spaceLg,
-                    context.dimens.spaceMd,
-                    context.dimens.spaceLg,
-                    context.dimens.spaceLg,
+                    context.modalHorizontalPadding,
+                    isCompactScreen
+                        ? context.dimens.spaceSmPlus2
+                        : context.dimens.spaceMd,
+                    context.modalHorizontalPadding,
+                    isCompactScreen
+                        ? context.dimens.spaceMd
+                        : context.dimens.spaceLg,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -654,7 +700,7 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
                         placeholder: _autoGeneratedName(l10n),
                         textInputAction: TextInputAction.next,
                       ),
-                      SizedBox(height: context.dimens.spaceSmPlus4),
+                      SizedBox(height: fieldGap),
 
                       M3ETextField(
                         key: const Key('preset_note_input'),
@@ -662,31 +708,16 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
                         variant: M3ETextFieldVariant.outlined,
                         label: l10n.presetNoteLabel,
                         placeholder: l10n.presetNotePlaceholder,
-                        maxLines: 2,
+                        maxLines: isCompactScreen ? 1 : 2,
                         textInputAction: TextInputAction.done,
                       ),
-                      SizedBox(height: context.dimens.spaceMd),
+                      SizedBox(
+                        height: isCompactScreen
+                            ? context.dimens.spaceSmPlus4
+                            : context.dimens.spaceMd,
+                      ),
 
-                      if (isCompactMode) ...[
-                        _buildParametersSummaryCard(context, l10n),
-                        AnimatedSize(
-                          duration: const Duration(milliseconds: 220),
-                          curve: Curves.easeOutCubic,
-                          alignment: Alignment.topCenter,
-                          child: _showParameters
-                              ? Padding(
-                                  padding: EdgeInsets.only(
-                                    top: context.dimens.spaceSmPlus4,
-                                  ),
-                                  child: _buildMusicalParameterCards(
-                                    context,
-                                    l10n,
-                                  ),
-                                )
-                              : const SizedBox.shrink(),
-                        ),
-                      ] else
-                        _buildMusicalParameterCards(context, l10n),
+                      _buildParametersExpansionCard(context, l10n),
                     ],
                   ),
                 ),
@@ -770,18 +801,24 @@ class _SelectChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final content = Text(label, maxLines: 1, overflow: TextOverflow.ellipsis);
+    final content = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(label, maxLines: 1),
+    );
+    final size = context.isCompactWidth
+        ? M3EButtonSize.xs.copyWith(hPadding: context.dimens.spaceSm)
+        : M3EButtonSize.xs;
     if (isSelected) {
       return M3EButton.filled(
         key: chipKey,
-        size: M3EButtonSize.xs,
+        size: size,
         onPressed: onTap,
         child: content,
       );
     }
     return M3EButton.tonal(
       key: chipKey,
-      size: M3EButtonSize.xs,
+      size: size,
       onPressed: onTap,
       child: content,
     );
