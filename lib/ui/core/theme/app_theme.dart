@@ -29,8 +29,10 @@ class MetronomeDimens {
   final double minTouchTarget = 48.0;
   final double pulseButtonSize = 96.0;
   final double pulseButtonSizeCompact = 80.0;
+  final double pulseButtonSizeExtraCompact = 60.0;
   final double tapTempoHeight = 96.0;
   final double tapTempoHeightCompact = 80.0;
+  final double tapTempoHeightExtraCompact = 60.0;
   final double stepperButtonSize = 56.0;
   final double stepperIconSize = 28.0;
   final double badgeDotSize = 8.0;
@@ -38,13 +40,20 @@ class MetronomeDimens {
   final double sliderTrackHeight = 6.0;
   final double sliderThumbRadius = 10.0;
   final double maxContentWidth = 560.0;
+  final double compactWidthBreakpoint = 360.0;
   final double wideBreakpoint = 680.0;
   final double compactHeightBreakpoint = 680.0;
+  final double extraCompactHeightBreakpoint = 520.0;
   final double beatPillContainerHeight = 40.0;
+  final double beatPillContainerHeightCompact = 32.0;
   final double beatCapsuleActiveDownbeat = 38.0;
+  final double beatCapsuleActiveDownbeatCompact = 30.0;
   final double beatCapsuleInactiveDownbeat = 32.0;
+  final double beatCapsuleInactiveDownbeatCompact = 26.0;
   final double beatCapsuleActiveRegular = 28.0;
+  final double beatCapsuleActiveRegularCompact = 22.0;
   final double beatCapsuleInactiveRegular = 22.0;
+  final double beatCapsuleInactiveRegularCompact = 18.0;
   final double subdivisionPulseActiveWidth = 14.0;
   final double subdivisionPulseInactiveWidth = 8.0;
   final double subdivisionPulseHeight = 6.0;
@@ -60,6 +69,14 @@ extension MetronomeContextTheme on BuildContext {
 
   /// Metronome-specific layout, radius, and sizing tokens.
   MetronomeDimens get dimens => MetronomeDimens.instance;
+
+  /// Whether the viewport width is narrower than [MetronomeDimens.compactWidthBreakpoint].
+  bool get isCompactWidth =>
+      MediaQuery.sizeOf(this).width < dimens.compactWidthBreakpoint;
+
+  /// Horizontal padding adapted for narrow (`< 360dp`) screens in modal sheets.
+  double get modalHorizontalPadding =>
+      isCompactWidth ? dimens.spaceMd : dimens.spaceLg;
 
   /// Current [ThemeData].
   ThemeData get theme => Theme.of(this);

@@ -6,6 +6,7 @@ import '../../../../domain/models/bpm_slider_position.dart';
 import '../../../core/l10n/l10n_extensions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/responsive_page_header.dart';
 import '../../presets/views/widgets/preset_editor_sheet.dart';
 import '../view_models/metronome_view_model.dart';
 import 'widgets/active_setlist_stepper_bar.dart';
@@ -86,21 +87,31 @@ class _MetronomeViewState extends State<MetronomeView> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final isWide = constraints.maxWidth > context.dimens.wideBreakpoint;
+            final isCompactWidth =
+                constraints.maxWidth < context.dimens.compactWidthBreakpoint;
             final availableHeight = (constraints.maxHeight - bottomInset).clamp(
               0.0,
               double.infinity,
             );
             final isCompactHeight =
                 availableHeight < context.dimens.compactHeightBreakpoint;
-            final gap = isCompactHeight
-                ? context.dimens.spaceXs + 2
-                : context.dimens.spaceMd;
+            final isExtraCompactHeight =
+                availableHeight < context.dimens.extraCompactHeightBreakpoint;
+            final gap = isExtraCompactHeight
+                ? context.dimens.spaceXs
+                : (isCompactHeight
+                      ? context.dimens.spaceXs + 2
+                      : context.dimens.spaceMd);
             final horizontalPadding = isWide
                 ? context.dimens.spaceLg
-                : context.dimens.spaceMd;
-            final verticalPadding = isCompactHeight
-                ? context.dimens.spaceXs
-                : context.dimens.spaceSm;
+                : (isCompactWidth
+                      ? context.dimens.spaceSmPlus4
+                      : context.dimens.spaceMd);
+            final verticalPadding = isExtraCompactHeight
+                ? 2.0
+                : (isCompactHeight
+                      ? context.dimens.spaceXs
+                      : context.dimens.spaceSm);
 
             return Center(
               child: ConstrainedBox(
@@ -133,6 +144,7 @@ class _MetronomeViewState extends State<MetronomeView> {
                             children: [
                               _HeaderBar(
                                 canSavePresets: viewModel.canSavePresets,
+                                isCompactWidth: isCompactWidth,
                                 onSavePreset: () => _onSavePreset(context),
                                 onOpenSettings: widget.onOpenSettings,
                               ),
@@ -146,7 +158,11 @@ class _MetronomeViewState extends State<MetronomeView> {
                                     viewModel.currentSubdivisionListenable,
                                 isCompact: isCompactHeight,
                               ),
-                              SizedBox(height: context.dimens.spaceSm),
+                              SizedBox(
+                                height: isExtraCompactHeight
+                                    ? context.dimens.spaceXs
+                                    : context.dimens.spaceSm,
+                              ),
                               ValueListenableBuilder<MeterConfigState>(
                                 valueListenable: viewModel.meterListenable,
                                 builder: (context, meter, _) {
@@ -174,6 +190,7 @@ class _MetronomeViewState extends State<MetronomeView> {
                                 bpm: tempo.bpmValue,
                                 tempoMarking: tempo.tempoMarking,
                                 isCompact: isCompactHeight,
+                                isExtraCompact: isExtraCompactHeight,
                                 usePhysicalStyle:
                                     widget.usePhysicalMetronomeStyle,
                                 sliderPosition: widget.bpmSliderPosition,
@@ -195,6 +212,7 @@ class _MetronomeViewState extends State<MetronomeView> {
                               return TransportControlsBar(
                                 isPlaying: isPlaying,
                                 isCompact: isCompactHeight,
+                                isExtraCompact: isExtraCompactHeight,
                                 onTogglePlayStop: viewModel.togglePlayStop,
                                 onTapTempo: (timestamp) => viewModel
                                     .registerTapTempo(timestamp: timestamp),
@@ -205,7 +223,9 @@ class _MetronomeViewState extends State<MetronomeView> {
                             valueListenable: viewModel.activeSetlistListenable,
                             builder: (context, activeSetlist, _) {
                               if (activeSetlist == null) {
-                                return SizedBox(height: gap);
+                                return isExtraCompactHeight
+                                    ? const SizedBox.shrink()
+                                    : SizedBox(height: gap);
                               }
                               return Column(
                                 mainAxisSize: MainAxisSize.min,
@@ -250,11 +270,13 @@ class _MetronomeViewState extends State<MetronomeView> {
 class _HeaderBar extends StatelessWidget {
   const _HeaderBar({
     required this.canSavePresets,
+    required this.isCompactWidth,
     required this.onSavePreset,
     this.onOpenSettings,
   });
 
   final bool canSavePresets;
+  final bool isCompactWidth;
   final VoidCallback onSavePreset;
   final VoidCallback? onOpenSettings;
 
@@ -262,23 +284,31 @@ class _HeaderBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          l10n.metronomeHeader,
-          style: context.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: context.colorScheme.onSurface,
+        Expanded(
+          child: Text(
+            l10n.metronomeHeader,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: context.colorScheme.onSurface,
+            ),
           ),
         ),
-        if (canSavePresets)
-          M3EButton.tonal(
-            key: const Key('save_preset_header_button'),
-            size: M3EButtonSize.xs,
-            icon: const Icon(Icons.bookmark_add_outlined),
-            label: Text(l10n.savePresetAction),
+        if (canSavePresets) ...[
+          SizedBox(width: context.dimens.spaceSm),
+          ResponsiveHeaderActionButton(
+            buttonKey: const Key('save_preset_header_button'),
+            icon: Icons.bookmark_add_outlined,
+            label: l10n.savePresetAction,
+            style: ResponsiveHeaderActionStyle.tonal,
+            buttonSize: M3EButtonSize.xs,
+            iconSize: 18,
+            isCompactWidth: isCompactWidth,
             onPressed: onSavePreset,
           ),
+        ],
       ],
     );
   }

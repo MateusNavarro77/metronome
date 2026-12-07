@@ -9,6 +9,7 @@ import '../../../../../domain/models/preset.dart';
 import '../../../../core/l10n/l10n_extensions.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/responsive_page_header.dart';
 import '../../../../core/widgets/swipeable_action_card.dart';
 import '../../view_models/setlists_view_model.dart';
 import 'setlist_name_dialog.dart';
@@ -171,9 +172,9 @@ class SetlistDetailSheet extends StatelessWidget {
             top: false,
             child: Padding(
               padding: EdgeInsets.fromLTRB(
-                context.dimens.spaceLg,
+                context.modalHorizontalPadding,
                 context.dimens.spaceSmPlus4,
-                context.dimens.spaceLg,
+                context.modalHorizontalPadding,
                 context.dimens.spaceLg,
               ),
               child: Column(
@@ -218,12 +219,12 @@ class SetlistDetailSheet extends StatelessWidget {
                         ),
                       ),
                       SizedBox(width: context.dimens.spaceXs),
-                      M3EButton.filled(
-                        key: const Key('setlist_add_preset_button'),
-                        size: M3EButtonSize.sm,
-                        icon: const Icon(Icons.add_rounded, size: 18),
+                      ResponsiveHeaderActionButton(
+                        buttonKey: const Key('setlist_add_preset_button'),
+                        icon: Icons.add_rounded,
+                        label: l10n.addPresetButton,
+                        iconSize: 18,
                         onPressed: () => _openAddPresetPicker(context),
-                        label: Text(l10n.addPresetButton),
                       ),
                     ],
                   ),
@@ -587,7 +588,7 @@ class _AddPresetPickerSheetState extends State<_AddPresetPickerSheet> {
         key: const Key('add_preset_picker_sheet'),
         top: false,
         child: Padding(
-          padding: EdgeInsets.all(context.dimens.spaceLg),
+          padding: EdgeInsets.all(context.modalHorizontalPadding),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,

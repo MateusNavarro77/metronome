@@ -60,7 +60,7 @@ class MeterAndSubdivisionSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final subdivisionLabel = selectedSubdivision.localizedLabel(l10n);
-    final buttonSize = M3EButtonSize.sm;
+    final buttonSize = isCompact ? M3EButtonSize.xs : M3EButtonSize.sm;
     final segmentGap = context.m3e.buttonGroupTheme
         .metricsFor(
           buttonSize,
@@ -74,75 +74,80 @@ class MeterAndSubdivisionSection extends StatelessWidget {
     final hasAccentToggle = onToggleAccent != null;
 
     return Center(
-      child: Row(
-        key: const Key('meter_and_subdivision_pill_bar'),
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // 1. Time Signature trigger segment
-          M3EButton.tonal(
-            key: const Key('time_signature_selector_button'),
-            size: buttonSize,
-            shape: M3EButtonShape.round,
-            isGroupConnected: true,
-            isFirstInGroup: true,
-            isLastInGroup: false,
-            tooltip: l10n.timeSignatureCaption,
-            semanticLabel: l10n.timeSignatureSelectorSemantics(
-              selectedTimeSignature.label,
-            ),
-            onPressed: () => _openTimeSignatureSheet(context),
-            child: Text(
-              selectedTimeSignature.label,
-              key: const Key('active_time_signature_label'),
-              maxLines: 1,
-              style: labelStyle,
-            ),
-          ),
-          SizedBox(width: segmentGap),
-          // 2. Subdivision trigger segment (symbol + compact multiplier)
-          M3EButton.tonal(
-            key: const Key('subdivision_selector_button'),
-            size: buttonSize,
-            shape: M3EButtonShape.round,
-            isGroupConnected: true,
-            isFirstInGroup: false,
-            isLastInGroup: !hasAccentToggle,
-            tooltip: l10n.subdivisionCaption,
-            semanticLabel: l10n.subdivisionSelectorSemantics(subdivisionLabel),
-            onPressed: () => _openSubdivisionSheet(context),
-            child: Text(
-              '${selectedSubdivision.symbol} ${selectedSubdivision.shortLabel}',
-              key: const Key('active_subdivision_label'),
-              maxLines: 1,
-              style: labelStyle,
-            ),
-          ),
-          if (hasAccentToggle) ...[
-            SizedBox(width: segmentGap),
-            // 3. Accent toggle segment (filled highlight when enabled, subtle when disabled)
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          key: const Key('meter_and_subdivision_pill_bar'),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // 1. Time Signature trigger segment
             M3EButton.tonal(
-              key: const Key('accent_toggle_button'),
-              size: buttonSize.copyWith(hPadding: 0, width: 44),
+              key: const Key('time_signature_selector_button'),
+              size: buttonSize,
+              shape: M3EButtonShape.round,
+              isGroupConnected: true,
+              isFirstInGroup: true,
+              isLastInGroup: false,
+              tooltip: l10n.timeSignatureCaption,
+              semanticLabel: l10n.timeSignatureSelectorSemantics(
+                selectedTimeSignature.label,
+              ),
+              onPressed: () => _openTimeSignatureSheet(context),
+              child: Text(
+                selectedTimeSignature.label,
+                key: const Key('active_time_signature_label'),
+                maxLines: 1,
+                style: labelStyle,
+              ),
+            ),
+            SizedBox(width: segmentGap),
+            // 2. Subdivision trigger segment (symbol + compact multiplier)
+            M3EButton.tonal(
+              key: const Key('subdivision_selector_button'),
+              size: buttonSize,
               shape: M3EButtonShape.round,
               isGroupConnected: true,
               isFirstInGroup: false,
-              isLastInGroup: true,
-              isSelected: isAccentEnabled,
-              tooltip: isAccentEnabled
-                  ? l10n.downbeatAccentOnTooltip
-                  : l10n.downbeatAccentOffTooltip,
-              semanticLabel: isAccentEnabled
-                  ? l10n.downbeatAccentOnSemantics
-                  : l10n.downbeatAccentOffSemantics,
-              icon: Icon(
-                Icons.volume_mute_rounded,
-                color: context.colorScheme.onSurfaceVariant,
+              isLastInGroup: !hasAccentToggle,
+              tooltip: l10n.subdivisionCaption,
+              semanticLabel: l10n.subdivisionSelectorSemantics(
+                subdivisionLabel,
               ),
-              selectedIcon: const Icon(Icons.volume_up_rounded),
-              onPressed: onToggleAccent,
+              onPressed: () => _openSubdivisionSheet(context),
+              child: Text(
+                '${selectedSubdivision.symbol} ${selectedSubdivision.shortLabel}',
+                key: const Key('active_subdivision_label'),
+                maxLines: 1,
+                style: labelStyle,
+              ),
             ),
+            if (hasAccentToggle) ...[
+              SizedBox(width: segmentGap),
+              // 3. Accent toggle segment (filled highlight when enabled, subtle when disabled)
+              M3EButton.tonal(
+                key: const Key('accent_toggle_button'),
+                size: buttonSize.copyWith(hPadding: 0, width: 44),
+                shape: M3EButtonShape.round,
+                isGroupConnected: true,
+                isFirstInGroup: false,
+                isLastInGroup: true,
+                isSelected: isAccentEnabled,
+                tooltip: isAccentEnabled
+                    ? l10n.downbeatAccentOnTooltip
+                    : l10n.downbeatAccentOffTooltip,
+                semanticLabel: isAccentEnabled
+                    ? l10n.downbeatAccentOnSemantics
+                    : l10n.downbeatAccentOffSemantics,
+                icon: Icon(
+                  Icons.volume_mute_rounded,
+                  color: context.colorScheme.onSurfaceVariant,
+                ),
+                selectedIcon: const Icon(Icons.volume_up_rounded),
+                onPressed: onToggleAccent,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -274,26 +279,29 @@ class _TimeSignatureBottomSheetState extends State<TimeSignatureBottomSheet> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.beatsPerBarLabel,
-                      style: context.textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: context.colorScheme.onSurface,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.beatsPerBarLabel,
+                        style: context.textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: context.colorScheme.onSurface,
+                        ),
                       ),
-                    ),
-                    SizedBox(height: context.dimens.spaceXs),
-                    Text(
-                      l10n.numeratorRangeLabel,
-                      style: context.textTheme.bodyMedium?.copyWith(
-                        fontSize: 12,
-                        color: context.colorScheme.onSurfaceVariant,
+                      SizedBox(height: context.dimens.spaceXs),
+                      Text(
+                        l10n.numeratorRangeLabel,
+                        style: context.textTheme.bodyMedium?.copyWith(
+                          fontSize: 12,
+                          color: context.colorScheme.onSurfaceVariant,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
+                SizedBox(width: context.dimens.spaceSm),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -523,13 +531,14 @@ class _SonicModalSheetContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final horizontalPadding = context.modalHorizontalPadding;
     return SafeArea(
       top: false,
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
-          context.dimens.spaceLg,
+          horizontalPadding,
           context.dimens.spaceXs,
-          context.dimens.spaceLg,
+          horizontalPadding,
           context.dimens.spaceLg,
         ),
         child: Column(
@@ -539,14 +548,21 @@ class _SonicModalSheetContainer extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  title,
-                  style: context.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: context.colorScheme.onSurface,
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: context.colorScheme.onSurface,
+                    ),
                   ),
                 ),
-                ?trailing,
+                if (trailing != null) ...[
+                  SizedBox(width: context.dimens.spaceSm),
+                  trailing!,
+                ],
               ],
             ),
             SizedBox(height: context.dimens.spaceMd),
@@ -613,7 +629,7 @@ class _SelectionPill extends StatelessWidget {
       isSelected: isSelected,
       semanticLabel: semanticLabel,
       onPressed: onTap,
-      child: Text(label),
+      child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1)),
     );
   }
 }

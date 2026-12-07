@@ -18,6 +18,7 @@ class BpmControlSection extends StatefulWidget {
     required this.bpm,
     required this.tempoMarking,
     this.isCompact = false,
+    this.isExtraCompact = false,
     this.usePhysicalStyle = false,
     this.sliderPosition = BpmSliderPosition.right,
     required this.onAdjustBpm,
@@ -30,6 +31,7 @@ class BpmControlSection extends StatefulWidget {
   final int bpm;
   final TempoMarking tempoMarking;
   final bool isCompact;
+  final bool isExtraCompact;
   final bool usePhysicalStyle;
   final BpmSliderPosition sliderPosition;
   final ValueChanged<int> onAdjustBpm;
@@ -77,6 +79,7 @@ class _BpmControlSectionState extends State<BpmControlSection> {
         bpm: widget.bpm,
         tempoMarking: widget.tempoMarking,
         isCompact: widget.isCompact,
+        isExtraCompact: widget.isExtraCompact,
         onAdjustBpm: widget.onAdjustBpm,
         onStartHoldAdjust: widget.onStartHoldAdjust,
         onStopHoldAdjust: widget.onStopHoldAdjust,
@@ -85,9 +88,9 @@ class _BpmControlSectionState extends State<BpmControlSection> {
     }
 
     final l10n = context.l10n;
-    final verticalPad = widget.isCompact
-        ? context.dimens.spaceXs
-        : context.dimens.spaceSm;
+    final verticalPad = widget.isExtraCompact
+        ? 0.0
+        : (widget.isCompact ? context.dimens.spaceXs : context.dimens.spaceSm);
 
     final heroDisplay = Expanded(
       child: Opacity(
@@ -100,6 +103,7 @@ class _BpmControlSectionState extends State<BpmControlSection> {
               bpm: widget.bpm,
               tempoMarking: widget.tempoMarking,
               isCompact: widget.isCompact,
+              isExtraCompact: widget.isExtraCompact,
               isOverlayCopy: false,
             ),
           ),
@@ -113,6 +117,7 @@ class _BpmControlSectionState extends State<BpmControlSection> {
       min: Bpm.min,
       max: Bpm.max,
       compact: widget.isCompact,
+      extraCompact: widget.isExtraCompact,
       decrementSemanticLabel: l10n.decreaseBpmSemantics,
       incrementSemanticLabel: l10n.increaseBpmSemantics,
       sliderSemanticLabel: l10n.bpmSliderSemantics,
@@ -127,6 +132,7 @@ class _BpmControlSectionState extends State<BpmControlSection> {
           bpm: liveBpm,
           tempoMarking: TempoMarking.fromBpm(liveBpm),
           isCompact: widget.isCompact,
+          isExtraCompact: widget.isExtraCompact,
           isOverlayCopy: true,
         ),
       ),
@@ -157,6 +163,7 @@ class _ClassicBpmControl extends StatelessWidget {
     required this.bpm,
     required this.tempoMarking,
     required this.isCompact,
+    required this.isExtraCompact,
     required this.onAdjustBpm,
     required this.onStartHoldAdjust,
     required this.onStopHoldAdjust,
@@ -166,6 +173,7 @@ class _ClassicBpmControl extends StatelessWidget {
   final int bpm;
   final TempoMarking tempoMarking;
   final bool isCompact;
+  final bool isExtraCompact;
   final ValueChanged<int> onAdjustBpm;
   final ValueChanged<int> onStartHoldAdjust;
   final VoidCallback onStopHoldAdjust;
@@ -174,14 +182,21 @@ class _ClassicBpmControl extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final verticalPad = isCompact
+    final isCompactWidth = context.isCompactWidth;
+    final horizontalPad = isCompactWidth
         ? context.dimens.spaceSm
         : context.dimens.spaceMd;
+    final verticalPad = isExtraCompact
+        ? 0.0
+        : (isCompact ? context.dimens.spaceSm : context.dimens.spaceMd);
+    final numberFontSize = isExtraCompact ? 44.0 : (isCompact ? 52.0 : 64.0);
+    final heroTextScaler = MediaQuery.textScalerOf(context)
+        .clamp(maxScaleFactor: 1.15);
 
     return Padding(
       key: BpmControlSection.classicSectionKey,
       padding: EdgeInsets.symmetric(
-        horizontal: context.dimens.spaceMd,
+        horizontal: horizontalPad,
         vertical: verticalPad,
       ),
       child: Column(
@@ -191,7 +206,7 @@ class _ClassicBpmControl extends StatelessWidget {
           Container(
             padding: EdgeInsets.symmetric(
               horizontal: context.dimens.spaceMd,
-              vertical: context.dimens.spaceXs,
+              vertical: isExtraCompact ? 2.0 : context.dimens.spaceXs,
             ),
             decoration: BoxDecoration(
               color: context.colorScheme.surfaceContainerHigh,
@@ -206,7 +221,9 @@ class _ClassicBpmControl extends StatelessWidget {
             ),
           ),
           SizedBox(
-            height: isCompact ? context.dimens.spaceXs : context.dimens.spaceSm,
+            height: isExtraCompact
+                ? 2.0
+                : (isCompact ? context.dimens.spaceXs : context.dimens.spaceSm),
           ),
           // Hero BPM value flanked by - and + buttons
           Row(
@@ -217,42 +234,46 @@ class _ClassicBpmControl extends StatelessWidget {
                 icon: Icons.remove_rounded,
                 semanticLabel: l10n.decreaseBpmSemantics,
                 enabled: bpm > Bpm.min,
+                compact: isExtraCompact || isCompactWidth,
                 onTap: () => onAdjustBpm(-1),
                 onHoldStart: () => onStartHoldAdjust(-1),
                 onHoldEnd: onStopHoldAdjust,
               ),
               Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Semantics(
-                      label: l10n.bpmValueSemantics(bpm, tempoMarking.label),
-                      child: Text(
-                        '$bpm',
-                        key: const Key('bpm_value_text'),
-                        textAlign: TextAlign.center,
-                        style: isCompact
-                            ? context.textTheme.displayLarge?.copyWith(
-                                fontSize: 52,
-                                fontWeight: FontWeight.w700,
-                                height: 1.0,
-                                color: context.colorScheme.onSurface,
-                              )
-                            : context.textTheme.displayLarge?.copyWith(
-                                fontSize: 64,
-                                fontWeight: FontWeight.w700,
-                                height: 1.0,
-                                color: context.colorScheme.onSurface,
-                              ),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: context.dimens.spaceSm,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Semantics(
+                        label: l10n.bpmValueSemantics(bpm, tempoMarking.label),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            '$bpm',
+                            key: const Key('bpm_value_text'),
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            textScaler: heroTextScaler,
+                            style: context.textTheme.displayLarge?.copyWith(
+                              fontSize: numberFontSize,
+                              fontWeight: FontWeight.w700,
+                              height: 1.0,
+                              color: context.colorScheme.onSurface,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                    Text(
-                      l10n.bpmUnit,
-                      style: context.textTheme.labelMedium?.copyWith(
-                        color: context.colorScheme.onSurfaceVariant,
+                      Text(
+                        l10n.bpmUnit,
+                        style: context.textTheme.labelMedium?.copyWith(
+                          color: context.colorScheme.onSurfaceVariant,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               _ClassicStepperButton(
@@ -260,6 +281,7 @@ class _ClassicBpmControl extends StatelessWidget {
                 icon: Icons.add_rounded,
                 semanticLabel: l10n.increaseBpmSemantics,
                 enabled: bpm < Bpm.max,
+                compact: isExtraCompact || isCompactWidth,
                 onTap: () => onAdjustBpm(1),
                 onHoldStart: () => onStartHoldAdjust(1),
                 onHoldEnd: onStopHoldAdjust,
@@ -275,7 +297,9 @@ class _ClassicBpmControl extends StatelessWidget {
               value: bpm.toDouble(),
               min: Bpm.min.toDouble(),
               max: Bpm.max.toDouble(),
-              size: isCompact ? M3ESliderSize.xs : M3ESliderSize.s,
+              size: (isCompact || isExtraCompact)
+                  ? M3ESliderSize.xs
+                  : M3ESliderSize.s,
               label: '$bpm',
               onChanged: (value) => onSliderChanged(value.round()),
             ),
@@ -312,6 +336,7 @@ class _ClassicStepperButton extends StatelessWidget {
     required this.icon,
     required this.semanticLabel,
     required this.enabled,
+    required this.compact,
     required this.onTap,
     required this.onHoldStart,
     required this.onHoldEnd,
@@ -321,6 +346,7 @@ class _ClassicStepperButton extends StatelessWidget {
   final IconData icon;
   final String semanticLabel;
   final bool enabled;
+  final bool compact;
   final VoidCallback onTap;
   final VoidCallback onHoldStart;
   final VoidCallback onHoldEnd;
@@ -334,7 +360,7 @@ class _ClassicStepperButton extends StatelessWidget {
       child: M3EIconButton(
         key: buttonKey,
         variant: M3EIconButtonVariant.tonal,
-        size: M3EIconButtonSize.md,
+        size: compact ? M3EIconButtonSize.sm : M3EIconButtonSize.md,
         shape: M3EIconButtonShapeVariant.round,
         icon: Icon(icon),
         tooltip: semanticLabel,
@@ -350,18 +376,22 @@ class _BpmHeroDisplay extends StatelessWidget {
     required this.bpm,
     required this.tempoMarking,
     required this.isCompact,
+    required this.isExtraCompact,
     required this.isOverlayCopy,
   });
 
   final int bpm;
   final TempoMarking tempoMarking;
   final bool isCompact;
+  final bool isExtraCompact;
   final bool isOverlayCopy;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final numberFontSize = isCompact ? 72.0 : 96.0;
+    final numberFontSize = isExtraCompact ? 56.0 : (isCompact ? 72.0 : 96.0);
+    final heroTextScaler = MediaQuery.textScalerOf(context)
+        .clamp(maxScaleFactor: 1.15);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -370,7 +400,7 @@ class _BpmHeroDisplay extends StatelessWidget {
         Container(
           padding: EdgeInsets.symmetric(
             horizontal: context.dimens.spaceMd,
-            vertical: context.dimens.spaceXs,
+            vertical: isExtraCompact ? 2.0 : context.dimens.spaceXs,
           ),
           decoration: BoxDecoration(
             color: context.colorScheme.surfaceContainerHigh,
@@ -399,6 +429,7 @@ class _BpmHeroDisplay extends StatelessWidget {
               key: isOverlayCopy ? null : const Key('bpm_value_text'),
               textAlign: TextAlign.center,
               maxLines: 1,
+              textScaler: heroTextScaler,
               style: context.textTheme.displayLarge?.copyWith(
                 fontSize: numberFontSize,
                 fontWeight: FontWeight.w700,

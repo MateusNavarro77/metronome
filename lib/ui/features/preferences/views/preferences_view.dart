@@ -145,7 +145,6 @@ class _PreferencesHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         if (canPop) ...[
           M3EIconButton(
@@ -155,23 +154,31 @@ class _PreferencesHeader extends StatelessWidget {
             tooltip: l10n.backToMetronomeTooltip,
             onPressed: () => Navigator.of(context).pop(),
           ),
-          Text(
-            l10n.preferencesHeader,
-            style: context.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: context.colorScheme.onSurface,
+          Expanded(
+            child: Text(
+              l10n.preferencesHeader,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: context.colorScheme.onSurface,
+              ),
             ),
           ),
           const SizedBox(width: 48.0),
         ] else ...[
-          Text(
-            l10n.preferencesHeader,
-            style: context.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: context.colorScheme.onSurface,
+          Expanded(
+            child: Text(
+              l10n.preferencesHeader,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: context.colorScheme.onSurface,
+              ),
             ),
           ),
-          const SizedBox.shrink(),
         ],
       ],
     );
@@ -192,11 +199,13 @@ class _SectionHeader extends StatelessWidget {
         children: [
           Icon(icon, size: 18, color: context.colorScheme.primary),
           SizedBox(width: context.dimens.spaceSm),
-          Text(
-            title,
-            style: context.textTheme.titleSmall?.copyWith(
-              color: context.colorScheme.onSurface,
-              fontWeight: FontWeight.w700,
+          Expanded(
+            child: Text(
+              title,
+              style: context.textTheme.titleSmall?.copyWith(
+                color: context.colorScheme.onSurface,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
@@ -400,13 +409,18 @@ class _SliderPositionTile extends StatelessWidget {
               ),
               SizedBox(width: context.dimens.spaceSm),
               Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.textTheme.labelLarge?.copyWith(
-                    color: foreground,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: context.textTheme.labelLarge?.copyWith(
+                      color: foreground,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                    ),
                   ),
                 ),
               ),
@@ -878,7 +892,7 @@ class _SoundTimbreTile extends StatelessWidget {
               Expanded(
                 child: Text(
                   soundLabel,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: context.textTheme.labelLarge?.copyWith(
                     color: foreground,

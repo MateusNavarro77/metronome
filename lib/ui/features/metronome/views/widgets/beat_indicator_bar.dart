@@ -39,11 +39,15 @@ class BeatIndicatorBar extends StatelessWidget {
         final timeSignature = config.timeSignature;
         final subdivision = config.subdivision;
         final beatCount = timeSignature.numerator;
+        final isCompactWidth = context.isCompactWidth;
+        final horizontalCardPadding = (beatCount > 8 && isCompactWidth)
+            ? context.dimens.spaceSm
+            : context.dimens.spaceMd;
 
         final card = M3ECard(
           variant: M3ECardVariant.elevated,
           padding: EdgeInsets.symmetric(
-            horizontal: context.dimens.spaceMd,
+            horizontal: horizontalCardPadding,
             vertical: isCompact
                 ? context.dimens.spaceSm
                 : context.dimens.spaceMd,
@@ -64,13 +68,14 @@ class BeatIndicatorBar extends StatelessWidget {
                     child: Padding(
                       padding: EdgeInsets.symmetric(
                         horizontal: beatCount > 8
-                            ? 2.0
+                            ? (isCompactWidth ? 1.0 : 2.0)
                             : context.dimens.spaceXs,
                       ),
                       child: _ReactiveBeatCapsule(
                         index: index,
                         isDownbeat: isDownbeat,
                         isMedium: isMedium,
+                        isCompact: isCompact,
                         isPlaying: config.isPlaying,
                         currentBeatListenable: currentBeatListenable,
                       ),
@@ -79,19 +84,26 @@ class BeatIndicatorBar extends StatelessWidget {
                 }),
               ),
               if (subdivision != Subdivision.none) ...[
-                SizedBox(height: context.dimens.spaceSm),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(subdivision.pulsesPerBeat, (
-                    subIndex,
-                  ) {
-                    return _ReactiveSubdivisionPill(
-                      subIndex: subIndex,
-                      isPlaying: config.isPlaying,
-                      currentSubdivisionListenable:
-                          currentSubdivisionListenable,
-                    );
-                  }),
+                SizedBox(
+                  height: isCompact
+                      ? context.dimens.spaceXs
+                      : context.dimens.spaceSm,
+                ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(subdivision.pulsesPerBeat, (
+                      subIndex,
+                    ) {
+                      return _ReactiveSubdivisionPill(
+                        subIndex: subIndex,
+                        isPlaying: config.isPlaying,
+                        currentSubdivisionListenable:
+                            currentSubdivisionListenable,
+                      );
+                    }),
+                  ),
                 ),
               ],
             ],
@@ -123,6 +135,7 @@ class _ReactiveBeatCapsule extends StatefulWidget {
     required this.index,
     required this.isDownbeat,
     required this.isMedium,
+    required this.isCompact,
     required this.isPlaying,
     required this.currentBeatListenable,
   });
@@ -130,6 +143,7 @@ class _ReactiveBeatCapsule extends StatefulWidget {
   final int index;
   final bool isDownbeat;
   final bool isMedium;
+  final bool isCompact;
   final bool isPlaying;
   final ValueListenable<int> currentBeatListenable;
 
@@ -180,6 +194,7 @@ class _ReactiveBeatCapsuleState extends State<_ReactiveBeatCapsule> {
       isActive: _isActive,
       isDownbeat: widget.isDownbeat,
       isMedium: widget.isMedium,
+      isCompact: widget.isCompact,
     );
   }
 }
@@ -268,12 +283,14 @@ class _BeatCapsule extends StatelessWidget {
     required this.isActive,
     required this.isDownbeat,
     required this.isMedium,
+    required this.isCompact,
   });
 
   final int beatNumber;
   final bool isActive;
   final bool isDownbeat;
   final bool isMedium;
+  final bool isCompact;
 
   @override
   Widget build(BuildContext context) {
@@ -298,16 +315,26 @@ class _BeatCapsule extends StatelessWidget {
     }
 
     // Distinguish Beat 1 by height/shape as well as color (FR-VIS-01, UI-13)
-    final double targetHeight = isDownbeat
-        ? (isActive
-              ? context.dimens.beatCapsuleActiveDownbeat
-              : context.dimens.beatCapsuleInactiveDownbeat)
-        : (isActive
-              ? context.dimens.beatCapsuleActiveRegular
-              : context.dimens.beatCapsuleInactiveRegular);
+    final double targetHeight = isCompact
+        ? (isDownbeat
+              ? (isActive
+                    ? context.dimens.beatCapsuleActiveDownbeatCompact
+                    : context.dimens.beatCapsuleInactiveDownbeatCompact)
+              : (isActive
+                    ? context.dimens.beatCapsuleActiveRegularCompact
+                    : context.dimens.beatCapsuleInactiveRegularCompact))
+        : (isDownbeat
+              ? (isActive
+                    ? context.dimens.beatCapsuleActiveDownbeat
+                    : context.dimens.beatCapsuleInactiveDownbeat)
+              : (isActive
+                    ? context.dimens.beatCapsuleActiveRegular
+                    : context.dimens.beatCapsuleInactiveRegular));
 
     return SizedBox(
-      height: context.dimens.beatPillContainerHeight,
+      height: isCompact
+          ? context.dimens.beatPillContainerHeightCompact
+          : context.dimens.beatPillContainerHeight,
       child: Center(
         child: AnimatedContainer(
           // Instant 0 ms attack on beat onset eliminates visual lag behind the

@@ -146,12 +146,22 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
   }
 
   Widget _buildHeader(BuildContext context, AppLocalizations l10n) {
+    final horizontalPadding = context.modalHorizontalPadding;
+    final trailingPadding = context.isCompactWidth
+        ? context.dimens.spaceSm
+        : context.dimens.spaceSmPlus4;
+    final isCompactScreen =
+        context.isCompactWidth ||
+        MediaQuery.sizeOf(context).height <
+            context.dimens.compactHeightBreakpoint;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
           padding: EdgeInsets.only(
-            top: context.dimens.spaceSmPlus4,
+            top: isCompactScreen
+                ? context.dimens.spaceSm
+                : context.dimens.spaceSmPlus4,
             bottom: context.dimens.spaceXs,
           ),
           child: Center(
@@ -171,10 +181,10 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
         Padding(
           key: const Key('preset_editor_header'),
           padding: EdgeInsets.fromLTRB(
-            context.dimens.spaceLg,
-            context.dimens.spaceXs,
-            context.dimens.spaceSmPlus4,
-            context.dimens.spaceSm,
+            horizontalPadding,
+            isCompactScreen ? 0.0 : context.dimens.spaceXs,
+            trailingPadding,
+            isCompactScreen ? context.dimens.spaceXs : context.dimens.spaceSm,
           ),
           child: Row(
             children: [
@@ -236,52 +246,17 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
     BuildContext context,
     AppLocalizations l10n,
   ) {
+    final cardPadding = context.isCompactWidth
+        ? context.dimens.spaceSmPlus4
+        : context.dimens.spaceMd;
+
     return M3ECard(
       key: const Key('preset_editor_params_summary'),
       variant: M3ECardVariant.elevated,
-      padding: EdgeInsets.all(context.dimens.spaceMd),
+      padding: EdgeInsets.all(cardPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                l10n.presetSettingsSummaryLabel,
-                style: context.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: context.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              M3EButton.text(
-                key: const Key('preset_editor_customize_toggle'),
-                size: M3EButtonSize.xs,
-                onPressed: () {
-                  setState(() {
-                    _showParameters = !_showParameters;
-                  });
-                },
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      _showParameters
-                          ? l10n.hideParametersButton
-                          : l10n.customizeParametersButton,
-                    ),
-                    SizedBox(width: context.dimens.spaceXs),
-                    Icon(
-                      _showParameters
-                          ? Icons.expand_less_rounded
-                          : Icons.tune_rounded,
-                      size: 16,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: context.dimens.spaceSm),
           Wrap(
             spacing: context.dimens.spaceSm,
             runSpacing: context.dimens.spaceSm,
@@ -299,6 +274,32 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
               ),
             ],
           ),
+          SizedBox(height: context.dimens.spaceSmPlus4),
+          SizedBox(
+            width: double.infinity,
+            child: M3EButton.tonal(
+              key: const Key('preset_editor_customize_toggle'),
+              size: M3EButtonSize.sm,
+              icon: Icon(
+                _showParameters
+                    ? Icons.expand_less_rounded
+                    : Icons.tune_rounded,
+                size: 18,
+              ),
+              label: Text(
+                _showParameters
+                    ? l10n.hideParametersButton
+                    : l10n.customizeParametersButton,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              onPressed: () {
+                setState(() {
+                  _showParameters = !_showParameters;
+                });
+              },
+            ),
+          ),
         ],
       ),
     );
@@ -308,6 +309,12 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
     BuildContext context,
     AppLocalizations l10n,
   ) {
+    final cardPadding = context.isCompactWidth
+        ? context.dimens.spaceSmPlus4
+        : context.dimens.spaceMd;
+    final bpmTextScaler = MediaQuery.textScalerOf(context)
+        .clamp(maxScaleFactor: 1.2);
+
     return Column(
       key: const Key('preset_editor_params_expanded'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -316,20 +323,25 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
         // BPM editor section
         M3ECard(
           variant: M3ECardVariant.elevated,
-          padding: EdgeInsets.all(context.dimens.spaceMd),
+          padding: EdgeInsets.all(cardPadding),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    l10n.tempoSectionLabel,
-                    style: context.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: context.colorScheme.onSurfaceVariant,
+                  Expanded(
+                    child: Text(
+                      l10n.tempoSectionLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: context.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
+                  SizedBox(width: context.dimens.spaceSm),
                   Text(
                     _bpm.tempoMarking.label,
                     style: context.textTheme.labelMedium?.copyWith(
@@ -351,12 +363,26 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
                       _bpm = _bpm.adjust(-1);
                     }),
                   ),
-                  Text(
-                    l10n.bpmWithUnit(_bpm.value),
-                    key: const Key('preset_editor_bpm_value'),
-                    style: context.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: context.colorScheme.onSurface,
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: context.dimens.spaceSm,
+                      ),
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            l10n.bpmWithUnit(_bpm.value),
+                            key: const Key('preset_editor_bpm_value'),
+                            maxLines: 1,
+                            textScaler: bpmTextScaler,
+                            style: context.textTheme.headlineMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: context.colorScheme.onSurface,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                   _CircleIconButton(
@@ -393,20 +419,25 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
         // Time signature section
         M3ECard(
           variant: M3ECardVariant.elevated,
-          padding: EdgeInsets.all(context.dimens.spaceMd),
+          padding: EdgeInsets.all(cardPadding),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    l10n.timeSignatureSheetTitle,
-                    style: context.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: context.colorScheme.onSurfaceVariant,
+                  Expanded(
+                    child: Text(
+                      l10n.timeSignatureSheetTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: context.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
+                  SizedBox(width: context.dimens.spaceSm),
                   Text(
                     _timeSignature.label,
                     key: const Key('preset_editor_time_sig_value'),
@@ -424,7 +455,9 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
                   return Expanded(
                     child: Padding(
                       padding: EdgeInsets.symmetric(
-                        horizontal: context.dimens.spaceXs,
+                        horizontal: context.isCompactWidth
+                            ? 2.0
+                            : context.dimens.spaceXs,
                       ),
                       child: _SelectChip(
                         chipKey: Key('preset_editor_time_sig_${sig.label}'),
@@ -442,12 +475,17 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    l10n.beatsCountLabel(_timeSignature.numerator),
-                    style: context.textTheme.bodyMedium?.copyWith(
-                      color: context.colorScheme.onSurfaceVariant,
+                  Expanded(
+                    child: Text(
+                      l10n.beatsCountLabel(_timeSignature.numerator),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.bodyMedium?.copyWith(
+                        color: context.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
+                  SizedBox(width: context.dimens.spaceSm),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -491,7 +529,9 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
                   return Expanded(
                     child: Padding(
                       padding: EdgeInsets.symmetric(
-                        horizontal: context.dimens.spaceXs,
+                        horizontal: context.isCompactWidth
+                            ? 2.0
+                            : context.dimens.spaceXs,
                       ),
                       child: _SelectChip(
                         chipKey: Key('preset_editor_denominator_$denom'),
@@ -516,7 +556,7 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
         // Subdivision selector
         M3ECard(
           variant: M3ECardVariant.elevated,
-          padding: EdgeInsets.all(context.dimens.spaceMd),
+          padding: EdgeInsets.all(cardPadding),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -552,19 +592,22 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
         M3ECard(
           variant: M3ECardVariant.elevated,
           padding: EdgeInsets.symmetric(
-            horizontal: context.dimens.spaceMd,
+            horizontal: cardPadding,
             vertical: context.dimens.spaceSm,
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                l10n.accentOnBeat1Label,
-                style: context.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: context.colorScheme.onSurface,
+              Expanded(
+                child: Text(
+                  l10n.accentOnBeat1Label,
+                  style: context.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: context.colorScheme.onSurface,
+                  ),
                 ),
               ),
+              SizedBox(width: context.dimens.spaceSm),
               M3ESwitch(
                 key: const Key('preset_editor_accent_toggle'),
                 value: _isAccentEnabled,
@@ -583,6 +626,11 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
   }
 
   Widget _buildStickyFooter(BuildContext context, AppLocalizations l10n) {
+    final horizontalPadding = context.modalHorizontalPadding;
+    final isCompactScreen =
+        context.isCompactWidth ||
+        MediaQuery.sizeOf(context).height <
+            context.dimens.compactHeightBreakpoint;
     return Container(
       key: const Key('preset_editor_footer'),
       decoration: BoxDecoration(
@@ -593,10 +641,10 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
         ),
       ),
       padding: EdgeInsets.fromLTRB(
-        context.dimens.spaceLg,
-        context.dimens.spaceSmPlus4,
-        context.dimens.spaceLg,
-        context.dimens.spaceMd,
+        horizontalPadding,
+        isCompactScreen ? context.dimens.spaceSm : context.dimens.spaceSmPlus4,
+        horizontalPadding,
+        isCompactScreen ? context.dimens.spaceSmPlus2 : context.dimens.spaceMd,
       ),
       child: SizedBox(
         width: double.infinity,
@@ -618,6 +666,13 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final maxSheetHeight = MediaQuery.sizeOf(context).height * 0.9;
     final isCompactMode = !_isEditing && !widget.initiallyExpandedParameters;
+    final isCompactScreen =
+        context.isCompactWidth ||
+        MediaQuery.sizeOf(context).height <
+            context.dimens.compactHeightBreakpoint;
+    final fieldGap = isCompactScreen
+        ? context.dimens.spaceSm
+        : context.dimens.spaceSmPlus4;
 
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
@@ -637,10 +692,14 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
               Flexible(
                 child: SingleChildScrollView(
                   padding: EdgeInsets.fromLTRB(
-                    context.dimens.spaceLg,
-                    context.dimens.spaceMd,
-                    context.dimens.spaceLg,
-                    context.dimens.spaceLg,
+                    context.modalHorizontalPadding,
+                    isCompactScreen
+                        ? context.dimens.spaceSmPlus2
+                        : context.dimens.spaceMd,
+                    context.modalHorizontalPadding,
+                    isCompactScreen
+                        ? context.dimens.spaceMd
+                        : context.dimens.spaceLg,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -654,7 +713,7 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
                         placeholder: _autoGeneratedName(l10n),
                         textInputAction: TextInputAction.next,
                       ),
-                      SizedBox(height: context.dimens.spaceSmPlus4),
+                      SizedBox(height: fieldGap),
 
                       M3ETextField(
                         key: const Key('preset_note_input'),
@@ -662,10 +721,14 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
                         variant: M3ETextFieldVariant.outlined,
                         label: l10n.presetNoteLabel,
                         placeholder: l10n.presetNotePlaceholder,
-                        maxLines: 2,
+                        maxLines: isCompactScreen ? 1 : 2,
                         textInputAction: TextInputAction.done,
                       ),
-                      SizedBox(height: context.dimens.spaceMd),
+                      SizedBox(
+                        height: isCompactScreen
+                            ? context.dimens.spaceSmPlus4
+                            : context.dimens.spaceMd,
+                      ),
 
                       if (isCompactMode) ...[
                         _buildParametersSummaryCard(context, l10n),
@@ -770,18 +833,24 @@ class _SelectChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final content = Text(label, maxLines: 1, overflow: TextOverflow.ellipsis);
+    final content = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(label, maxLines: 1),
+    );
+    final size = context.isCompactWidth
+        ? M3EButtonSize.xs.copyWith(hPadding: context.dimens.spaceSm)
+        : M3EButtonSize.xs;
     if (isSelected) {
       return M3EButton.filled(
         key: chipKey,
-        size: M3EButtonSize.xs,
+        size: size,
         onPressed: onTap,
         child: content,
       );
     }
     return M3EButton.tonal(
       key: chipKey,
-      size: M3EButtonSize.xs,
+      size: size,
       onPressed: onTap,
       child: content,
     );
