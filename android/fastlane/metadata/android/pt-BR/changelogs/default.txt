@@ -1,1 +1,2 @@
 • Melhoria na precisão do metrônomo
+• Melhorias de experiência do Usuário em telas menores
