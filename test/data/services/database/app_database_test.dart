@@ -242,5 +242,10 @@ void main() {
       check(all.map((s) => s.id).toList()).deepEquals(['s1', 's_mid', 's2']);
       check(all[1].presetIds).deepEquals(['p1', 'p1']);
     });
+
+    test('defaultDatabaseFactory selects web factory when isWeb is true', () {
+      check(() => AppDatabase.defaultDatabaseFactory(isWeb: true))
+          .throws<UnsupportedError>();
+    });
   });
 }
