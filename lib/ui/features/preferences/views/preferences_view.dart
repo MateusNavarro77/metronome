@@ -19,11 +19,19 @@ import '../view_models/preferences_view_model.dart';
 /// Preferences and settings screen using Material 3 Expressive theming
 /// (FR-CFG-04, FR-SND-01..08, UI-05).
 class PreferencesView extends StatelessWidget {
-  const PreferencesView({super.key, this.showBackButton});
+  const PreferencesView({
+    super.key,
+    this.showBackButton,
+    this.showBackgroundPlaybackOption = !kIsWeb,
+  });
 
   /// Explicit flag to control back button visibility.
   /// When omitted, checks [Navigator.canPop].
   final bool? showBackButton;
+
+  /// Whether to show the mobile background-playback notification toggle.
+  /// Defaults to `false` on Web where native media notifications do not apply.
+  final bool showBackgroundPlaybackOption;
 
   @override
   Widget build(BuildContext context) {
@@ -113,7 +121,11 @@ class PreferencesView extends StatelessWidget {
                             title: l10n.playbackSectionHeader,
                           ),
                           SizedBox(height: context.dimens.spaceSm),
-                          _PlaybackSectionCard(viewModel: viewModel),
+                          _PlaybackSectionCard(
+                            viewModel: viewModel,
+                            showBackgroundPlaybackOption:
+                                showBackgroundPlaybackOption,
+                          ),
                           SizedBox(height: context.dimens.spaceLg),
                           _SectionHeader(
                             key: const Key('about_section_header'),
@@ -1040,9 +1052,13 @@ class _VolumeSliderRow extends StatelessWidget {
 }
 
 class _PlaybackSectionCard extends StatelessWidget {
-  const _PlaybackSectionCard({required this.viewModel});
+  const _PlaybackSectionCard({
+    required this.viewModel,
+    required this.showBackgroundPlaybackOption,
+  });
 
   final PreferencesViewModel viewModel;
+  final bool showBackgroundPlaybackOption;
 
   @override
   Widget build(BuildContext context) {
@@ -1071,19 +1087,21 @@ class _PlaybackSectionCard extends StatelessWidget {
                 value: keepScreenAwake,
                 onChanged: viewModel.setKeepScreenAwake,
               ),
-              SizedBox(height: context.dimens.spaceSmPlus4),
-              const Divider(height: 1),
-              SizedBox(height: context.dimens.spaceSmPlus4),
-              _PlaybackToggleRow(
-                switchKey: const Key('background_playback_switch'),
-                icon: backgroundEnabled
-                    ? Icons.notifications_active_rounded
-                    : Icons.notifications_off_outlined,
-                title: l10n.backgroundPlaybackTitle,
-                subtitle: l10n.backgroundPlaybackSubtitle,
-                value: backgroundEnabled,
-                onChanged: viewModel.setBackgroundPlaybackEnabled,
-              ),
+              if (showBackgroundPlaybackOption) ...[
+                SizedBox(height: context.dimens.spaceSmPlus4),
+                const Divider(height: 1),
+                SizedBox(height: context.dimens.spaceSmPlus4),
+                _PlaybackToggleRow(
+                  switchKey: const Key('background_playback_switch'),
+                  icon: backgroundEnabled
+                      ? Icons.notifications_active_rounded
+                      : Icons.notifications_off_outlined,
+                  title: l10n.backgroundPlaybackTitle,
+                  subtitle: l10n.backgroundPlaybackSubtitle,
+                  value: backgroundEnabled,
+                  onChanged: viewModel.setBackgroundPlaybackEnabled,
+                ),
+              ],
             ],
           ),
         );

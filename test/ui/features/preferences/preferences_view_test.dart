@@ -450,6 +450,42 @@ void main() {
       await tester.runAsync(() => GoogleFonts.pendingFonts());
       await tester.pump();
     });
+
+    testWidgets(
+      'hides background playback toggle when showBackgroundPlaybackOption is false',
+      (WidgetTester tester) async {
+        final repo = PreferencesRepository(preferences: null);
+        final viewModel = PreferencesViewModel(repository: repo);
+
+        await tester.pumpWidget(
+          ChangeNotifierProvider<PreferencesViewModel>.value(
+            value: viewModel,
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              darkTheme: AppTheme.darkTheme,
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const PreferencesView(showBackgroundPlaybackOption: false),
+            ),
+          ),
+        );
+
+        final keepAwakeFinder = find.byKey(
+          const Key('keep_screen_awake_switch'),
+        );
+        await tester.ensureVisible(keepAwakeFinder);
+        await tester.pumpAndSettle();
+
+        expect(keepAwakeFinder, findsOneWidget);
+        expect(
+          find.byKey(const Key('background_playback_switch')),
+          findsNothing,
+        );
+
+        await tester.runAsync(() => GoogleFonts.pendingFonts());
+        await tester.pump();
+      },
+    );
   });
 }
 

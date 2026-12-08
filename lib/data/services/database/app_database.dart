@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import 'migrations/database_migration.dart';
 
@@ -21,10 +23,16 @@ class AppDatabase {
   /// Highest schema version defined by [databaseMigrations].
   static int get latestVersion => databaseMigrations.last.version;
 
+  /// Resolves the platform default [DatabaseFactory], using
+  /// [databaseFactoryFfiWeb] on Web and `sqflite`'s [databaseFactory] elsewhere.
+  static DatabaseFactory defaultDatabaseFactory({bool isWeb = kIsWeb}) =>
+      isWeb ? databaseFactoryFfiWeb : databaseFactory;
+
   /// Opens (or creates) the SQLite database at [path], running any pending
   /// [migrations] in ascending version order.
   ///
   /// When [path] is omitted, resolves `<databasesPath>/metronome.db`.
+  /// Uses [databaseFactoryFfiWeb] by default on web platforms.
   static Future<AppDatabase> open({
     String? path,
     DatabaseFactory? factory,
@@ -32,7 +40,7 @@ class AppDatabase {
     bool singleInstance = true,
   }) async {
     final orderedMigrations = _validateAndSortMigrations(migrations);
-    final dbFactory = factory ?? databaseFactory;
+    final dbFactory = factory ?? defaultDatabaseFactory();
     final resolvedPath =
         path ?? p.join(await dbFactory.getDatabasesPath(), defaultDatabaseName);
     final targetVersion = orderedMigrations.last.version;
