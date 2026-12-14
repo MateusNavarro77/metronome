@@ -5,6 +5,7 @@
 - [`M3EProgressIndicator`](#m3eprogressindicator)
 - [`M3ELoadingIndicator`](#m3eloadingindicator)
 - [`M3ERefreshIndicator`](#m3erefreshindicator)
+- [`M3EScrollbar`](#m3escrollbar)
 - [`M3ETooltip` & `M3ESnackbar`](#m3etooltip--m3esnackbar)
 - [Expressive Shapes (`M3EShapeKind`, `M3EShapeContainer`, `M3EShapeClipper`)](#expressive-shapes)
 
@@ -68,6 +69,38 @@ M3ERefreshIndicator.contained(
 ```
 
 - **Constructors:** `M3ERefreshIndicator(...)`, `.contained(...)`, `.material(...)`, `.adaptive(...)`, `.noSpinner(...)`.
+
+---
+
+## `M3EScrollbar`
+
+Expressive overlay scrollbar (`1.2.4+`) drawn over a scrollable without adding a gutter, themed via `M3EScrollbarTheme` (`M3EThemeData.scrollbarTheme`).
+
+```dart
+final controller = ScrollController();
+
+// Visual-only (4dp thick, 0dp cross-axis inset)
+M3EScrollbar.nonInteractive(
+  controller: controller,
+  child: ListView.builder(
+    controller: controller,
+    itemCount: 40,
+    itemBuilder: (context, i) => M3EListItem(headline: 'Item $i'),
+  ),
+);
+
+// Interactive (8dp thick, 2dp cross-axis inset, thumb drag + track press)
+M3EScrollbar.interactive(
+  controller: controller,
+  onThumbDrag: (fraction) =>
+      controller.jumpTo(fraction * controller.position.maxScrollExtent),
+  onTrackPress: (fraction) =>
+      controller.jumpTo(fraction * controller.position.maxScrollExtent),
+  child: listView,
+);
+```
+
+- **Params:** `required ScrollController controller`, `required Widget child`, `axis = Axis.vertical`, `isFadeEnabled = true`, `fadeDuration`, `fadeDelay`, `thickness`, `thumbMinLength`, `thumbMaxLengthFraction`, `mainAxisTrackInset`, `crossAxisTrackInset`, plus `thumbColor`/`trackColor` (`.nonInteractive`) or `M3EScrollbarColors? colors` (`.interactive`).
 
 ---
 

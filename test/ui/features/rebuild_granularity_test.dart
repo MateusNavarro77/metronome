@@ -130,7 +130,7 @@ void main() {
 
       check(repoStateEmissions).equals(1);
       check(vmNotifications).equals(1);
-      check(vm.hasPendingBarTransition).isFalse();
+      check(vm.hasPendingBarTransition).isFalse;
 
       await repoSub.cancel();
       vm.dispose();

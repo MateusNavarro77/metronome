@@ -51,21 +51,21 @@ void main() {
     test(
       'enables wakelock on start and disables on stop when preference is true',
       () async {
-        check(coordinator.isKeepScreenAwakeEnabled).isTrue();
-        check(wakelockService.calls).isEmpty();
+        check(coordinator.isKeepScreenAwakeEnabled).isTrue;
+        check(wakelockService.calls).isEmpty;
 
         await metronomeRepo.start();
         await Future<void>.delayed(Duration.zero);
 
-        check(coordinator.isWakelockActive).isTrue();
-        check(wakelockService.isEnabled).isTrue();
+        check(coordinator.isWakelockActive).isTrue;
+        check(wakelockService.isEnabled).isTrue;
         check(wakelockService.calls).deepEquals([true]);
 
         await metronomeRepo.stop();
         await Future<void>.delayed(Duration.zero);
 
-        check(coordinator.isWakelockActive).isFalse();
-        check(wakelockService.isEnabled).isFalse();
+        check(coordinator.isWakelockActive).isFalse;
+        check(wakelockService.isEnabled).isFalse;
         check(wakelockService.calls).deepEquals([true, false]);
       },
     );
@@ -79,9 +79,9 @@ void main() {
         await metronomeRepo.start();
         await Future<void>.delayed(Duration.zero);
 
-        check(coordinator.isWakelockActive).isFalse();
-        check(wakelockService.isEnabled).isFalse();
-        check(wakelockService.calls).isEmpty();
+        check(coordinator.isWakelockActive).isFalse;
+        check(wakelockService.isEnabled).isFalse;
+        check(wakelockService.calls).isEmpty;
       },
     );
 
@@ -94,12 +94,12 @@ void main() {
 
         await preferencesRepo.setKeepScreenAwake(false);
         await coordinator.syncPreference();
-        check(coordinator.isWakelockActive).isFalse();
+        check(coordinator.isWakelockActive).isFalse;
         check(wakelockService.calls).deepEquals([true, false]);
 
         await preferencesRepo.setKeepScreenAwake(true);
         await coordinator.syncPreference();
-        check(coordinator.isWakelockActive).isTrue();
+        check(coordinator.isWakelockActive).isTrue;
         check(wakelockService.calls).deepEquals([true, false, true]);
       },
     );
@@ -107,15 +107,15 @@ void main() {
     test('releases wakelock on app background and re-acquires on resume if still playing', () async {
       await metronomeRepo.start();
       await Future<void>.delayed(Duration.zero);
-      check(wakelockService.isEnabled).isTrue();
+      check(wakelockService.isEnabled).isTrue;
 
       await coordinator.onAppBackgrounded();
-      check(coordinator.isWakelockActive).isFalse();
-      check(wakelockService.isEnabled).isFalse();
+      check(coordinator.isWakelockActive).isFalse;
+      check(wakelockService.isEnabled).isFalse;
 
       await coordinator.onAppResumed();
-      check(coordinator.isWakelockActive).isTrue();
-      check(wakelockService.isEnabled).isTrue();
+      check(coordinator.isWakelockActive).isTrue;
+      check(wakelockService.isEnabled).isTrue;
       check(wakelockService.calls).deepEquals([true, false, true]);
     });
 
@@ -128,19 +128,19 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       await coordinator.onAppResumed();
-      check(coordinator.isWakelockActive).isFalse();
-      check(wakelockService.isEnabled).isFalse();
+      check(coordinator.isWakelockActive).isFalse;
+      check(wakelockService.isEnabled).isFalse;
       check(wakelockService.calls).deepEquals([true, false]);
     });
 
     test('disables active wakelock on dispose', () async {
       await metronomeRepo.start();
       await Future<void>.delayed(Duration.zero);
-      check(wakelockService.isEnabled).isTrue();
+      check(wakelockService.isEnabled).isTrue;
 
       await coordinator.dispose();
-      check(coordinator.isWakelockActive).isFalse();
-      check(wakelockService.isEnabled).isFalse();
+      check(coordinator.isWakelockActive).isFalse;
+      check(wakelockService.isEnabled).isFalse;
       check(wakelockService.calls).deepEquals([true, false]);
     });
   });

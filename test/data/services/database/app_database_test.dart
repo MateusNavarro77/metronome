@@ -47,7 +47,7 @@ void main() {
       final appDb = await AppDatabase.openInMemory(factory: databaseFactoryFfi);
       addTearDown(appDb.close);
 
-      check(appDb.isOpen).isTrue();
+      check(appDb.isOpen).isTrue;
 
       final fkResult = await appDb.database.rawQuery('PRAGMA foreign_keys');
       check(fkResult.single['foreign_keys']).equals(1);
@@ -197,11 +197,11 @@ void main() {
           's1',
           remainingOrderedIds: const [],
         );
-        check(await setlistDao.getAll()).isEmpty();
+        check(await setlistDao.getAll()).isEmpty;
         check(await presetDao.getById('p2')).equals(p2);
 
         final orphanRows = await appDb.database.query('setlist_presets');
-        check(orphanRows).isEmpty();
+        check(orphanRows).isEmpty;
       },
     );
 

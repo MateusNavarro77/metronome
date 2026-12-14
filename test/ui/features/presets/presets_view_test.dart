@@ -122,7 +122,7 @@ void main() {
         final created = libraryRepo.presets.first;
         check(created.name).equals('Stage Opener');
         check(created.note).equals('4 bar count-in');
-        check(created.isFavorite).isTrue();
+        check(created.isFavorite).isTrue;
         check(created.bpm).equals(const Bpm(121));
         check(created.timeSignature).equals(TimeSignature.sixEight);
         check(created.subdivision).equals(Subdivision.triplet);
@@ -184,7 +184,7 @@ void main() {
         check(metronomeVm.bpmValue).equals(168);
         check(metronomeVm.timeSignature).equals(TimeSignature.threeFour);
         check(metronomeVm.subdivision).equals(Subdivision.triplet);
-        check(metronomeVm.isAccentEnabled).isFalse();
+        check(metronomeVm.isAccentEnabled).isFalse;
         expect(
           find.byKey(Key('preset_active_badge_${beta.id}')),
           findsOneWidget,
@@ -193,7 +193,7 @@ void main() {
         expect(find.text('Loaded "Beta Jazz"'), findsOneWidget);
         await tester.tap(find.text('Metronome'));
         await tester.pumpAndSettle();
-        check(navigatedToMetronome).isTrue();
+        check(navigatedToMetronome).isTrue;
         check(
           tester
               .widget<M3ECard>(find.byKey(Key('preset_card_${beta.id}')))
@@ -218,7 +218,7 @@ void main() {
         final alphaTop = tester.getTopLeft(
           find.byKey(Key('preset_card_${alpha.id}')),
         );
-        check(betaTop.dy < alphaTop.dy).isTrue();
+        check(betaTop.dy < alphaTop.dy).isTrue;
 
         // Favorites filter chip now shows only Beta Jazz
         await tester.tap(
@@ -296,7 +296,7 @@ void main() {
         await tester.tap(find.text('Delete'));
         await tester.pumpAndSettle();
 
-        check(libraryRepo.getPresetById(alpha.id)).isNull();
+        check(libraryRepo.getPresetById(alpha.id)).isNull;
         check(libraryRepo.getSetlistById(setlist.id)?.presetIds)
             .isNotNull()
             .deepEquals([beta.id]);
@@ -356,7 +356,7 @@ void main() {
           const Offset(-360, 0),
         );
         await tester.pumpAndSettle();
-        check(libraryRepo.getPresetById(groove.id)).isNull();
+        check(libraryRepo.getPresetById(groove.id)).isNull;
         expect(find.text('Deleted "Pocket Groove"'), findsOneWidget);
 
         // Tap Undo -> restores card
@@ -387,11 +387,11 @@ void main() {
       var notifications = 0;
       presetsVm.addListener(() => notifications++);
 
-      check(presetsVm.isPlayingListenable.value).isFalse();
+      check(presetsVm.isPlayingListenable.value).isFalse;
       await metronomeRepo.togglePlayStop();
       await Future<void>.delayed(Duration.zero);
       check(notifications).equals(0);
-      check(presetsVm.isPlayingListenable.value).isTrue();
+      check(presetsVm.isPlayingListenable.value).isTrue;
 
       engine.advancePulses(3);
       await Future<void>.delayed(Duration.zero);
@@ -465,7 +465,7 @@ void main() {
         check(
           tester.getTopLeft(find.byKey(Key('preset_card_${alpha.id}'))).dy <
               tester.getTopLeft(find.byKey(Key('preset_card_${beta.id}'))).dy,
-        ).isTrue();
+        ).isTrue;
 
         // Tap Beta's star button: star updates immediately while card stays
         // in place during the 280ms star bounce animation.
@@ -482,7 +482,7 @@ void main() {
         check(
           tester.getTopLeft(find.byKey(Key('preset_card_${alpha.id}'))).dy <
               tester.getTopLeft(find.byKey(Key('preset_card_${beta.id}'))).dy,
-        ).isTrue();
+        ).isTrue;
         check(libraryRepo.getPresetById(beta.id)?.isFavorite).equals(false);
 
         // Quick double-tap before 280ms reverts star and cancels reorder.
@@ -492,7 +492,7 @@ void main() {
         check(
           tester.getTopLeft(find.byKey(Key('preset_card_${alpha.id}'))).dy <
               tester.getTopLeft(find.byKey(Key('preset_card_${beta.id}'))).dy,
-        ).isTrue();
+        ).isTrue;
 
         // Tap once and settle -> Beta moves smoothly to the top.
         await tester.tap(find.byKey(Key('preset_favorite_button_${beta.id}')));
@@ -501,7 +501,7 @@ void main() {
         check(
           tester.getTopLeft(find.byKey(Key('preset_card_${beta.id}'))).dy <
               tester.getTopLeft(find.byKey(Key('preset_card_${alpha.id}'))).dy,
-        ).isTrue();
+        ).isTrue;
 
         // In Favorites-only filter, unfavoriting plays star animation first,
         // then smoothly removes the card.

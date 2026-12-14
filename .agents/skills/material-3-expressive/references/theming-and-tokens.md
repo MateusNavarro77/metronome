@@ -26,7 +26,7 @@ M3EMaterialApp(
 Key constructor parameters on `M3EMaterialApp`:
 - `required M3EThemeData data` (also `.light(seedColor: ...)` / `.dark(seedColor: ...)` / `.fromMaterial(ThemeData)`).
 - `bool? autoTheming`, `bool? dynamicColoring`, `Brightness? initialTheme`, `M3EThemeController? controller`.
-- `bool drawUnderSystemBars` (default edge-to-edge transparent bars).
+- `bool drawUnderSystemBars` (defaults to `false`; set `true` for edge-to-edge layout under transparent system bars).
 - Type-scale overrides on shell: `fontFamily`, `fontFamilyFallback`, `package`, `fontVariations`, `typeScaleMode`, `typeface` (`M3ETypefaceConfig(brand: ..., plain: ...)`), `variableFont` (`M3EVariableFontConfig(...)`).
 - Standard app parameters: `navigatorKey`, `scaffoldMessengerKey`, `routes`, `initialRoute`, `onGenerateRoute`, `home`, `title`, `locale`, `supportedLocales`, `localizationsDelegates`, `debugShowCheckedModeBanner`, etc.
 
@@ -86,15 +86,17 @@ class _ThemeHostState extends State<ThemeHost> {
 ## Colors (`M3EColorScheme`)
 
 Create schemes via:
-- `M3EColorScheme.light([Color? seed])` / `M3EColorScheme.dark([Color? seed])`
+- `M3EColorScheme.light()` / `M3EColorScheme.dark()` (seeded from baseline `#6750A4`)
+- `M3EColorScheme.fromSeed(Color seed, {Brightness brightness = Brightness.light})`
 - `M3EColorScheme.fromColorScheme(ColorScheme)` (for projecting Flutter `ColorScheme` onto M3E)
 - `scheme.harmonized()` (harmonizes semantic accents with `primary` via `dynamic_color`)
 
 Expressive roles beyond standard `ColorScheme`:
 - Standard M3 roles (`primary`, `onPrimary`, `primaryContainer`, ..., `surfaceContainerLowest`..`Highest`, `outline`, `outlineVariant`, `scrim`, `shadow`, `error`, etc.).
-- Expressive roles on `M3EColorScheme`: `emphasis`, `onEmphasis`, `info`, `success`, `warning`, `danger`, `surfaceStrong`, `onSurfaceStrong`, `outlineStrong`.
+- Expressive roles on `M3EColorScheme`: `info`, `success`, `warning`, `danger`, `surfaceStrong`, `onSurfaceStrong`, `outlineStrong`.
+- **Breaking in 1.2.4:** `emphasis` / `onEmphasis` on `M3EColorScheme` and `emphasisContainer` / `emphasisContent` on `M3EToolbarColors` were removed—use `primary` / `onPrimary` instead.
 
-Convert to Flutter `ThemeData`: `m3eData.toThemeData()`.
+Convert to Flutter `ThemeData`: `m3eData.toThemeData()`. Also note `material_ui ^1.13.0` defaults `ThemeData.typography` to `Typography.material2025` (populating `*Emphasized` slots).
 
 ---
 
@@ -145,7 +147,7 @@ Useful presets and utilities:
 - **`M3EMotion`:**
   - Durations: `short1`..`short4` (50–200ms), `medium1`..`medium4` (250–400ms), `long1`..`long4` (450–600ms), `extraLong1`..`extraLong4` (700–1000ms).
   - Curves: `standard`, `standardAccelerate`, `standardDecelerate`, `emphasized`, `emphasizedAccelerate`, `emphasizedDecelerate`, `linear`.
-  - Physics springs (`M3ESpring`): `spatialFast`, `spatialDefault`, `spatialSlow`, `expressiveSpatialFast`, `expressiveSpatialDefault`, `expressiveSpatialPress`, `expressiveSpatialSlow`, `effectsFast`, `effectsDefault`, `effectsSlow`.
+  - Physics springs (`M3ESpring`, powered by `motor ^2.0.0` where springs settle on target by default): `spatialFast`, `spatialDefault`, `spatialSlow`, `aospSpatial`, `expressiveSpatialFast`, `expressiveSpatialDefault`, `expressiveSpatialPress`, `expressiveSpatialSlow`, `effectsFast`, `effectsDefault`, `effectsSlow`.
 - **`M3EStateOpacity`:** `hover` (`0.08`), `focus` (`0.1`), `pressed` (`0.1`), `dragged` (`0.16`), `disabledContent` (`0.38`), `disabledContainer` (`0.12`).
 - **`M3EFocusRing` / `M3EFocusRingTheme`:** Outset keyboard focus indicator (`width: 2`, `gap: 2`), controlled via `M3EThemeData(keyboardFocusIndicators: true, focusRingTheme: M3EFocusRingTheme(...))`.
 - **`M3ETappable` & `M3EHapticFeedback`:** Shared tactile spring press wrapper and haptic feedback enum (`none`, `light`, `medium`, `heavy`, `selection`).

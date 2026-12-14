@@ -66,6 +66,7 @@ M3EIconButton(
 - **`M3EIconButtonWidth`:** `defaultWidth`, `narrow`, `wide`.
 - **`M3EIconButtonShapeVariant`:** `round` (default), `square`.
 - **Key params:** `required icon`, `onPressed`, `tooltip`, `semanticLabel`, `isSelected`, `selectedIcon`, `haptic`, `badgeValue`, `decoration`, `inflateHitTarget`.
+- **Semantics (1.2.3+):** Reports `enabled` state, and reports selection state **only** for toggle buttons (`isSelected != null`)—plain icon buttons are not announced as "not selected".
 - **Theme:** `M3EThemeData(iconButtonTheme: M3EIconButtonTheme(...))`.
 
 ---

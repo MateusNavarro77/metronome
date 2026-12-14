@@ -54,21 +54,21 @@ void main() {
       await repo.setBpmSliderPosition(BpmSliderPosition.left);
       check(repo.getBpmSliderPosition()).equals(BpmSliderPosition.left);
 
-      check(repo.getUsePhysicalMetronomeStyle()).isFalse();
+      check(repo.getUsePhysicalMetronomeStyle()).isFalse;
       await repo.setUsePhysicalMetronomeStyle(true);
-      check(repo.getUsePhysicalMetronomeStyle()).isTrue();
+      check(repo.getUsePhysicalMetronomeStyle()).isTrue;
 
-      check(repo.getAccentEnabled()).isTrue();
+      check(repo.getAccentEnabled()).isTrue;
       await repo.setAccentEnabled(false);
-      check(repo.getAccentEnabled()).isFalse();
+      check(repo.getAccentEnabled()).isFalse;
 
-      check(repo.getBackgroundPlaybackEnabled()).isTrue();
+      check(repo.getBackgroundPlaybackEnabled()).isTrue;
       await repo.setBackgroundPlaybackEnabled(false);
-      check(repo.getBackgroundPlaybackEnabled()).isFalse();
+      check(repo.getBackgroundPlaybackEnabled()).isFalse;
 
-      check(repo.getKeepScreenAwake()).isTrue();
+      check(repo.getKeepScreenAwake()).isTrue;
       await repo.setKeepScreenAwake(false);
-      check(repo.getKeepScreenAwake()).isFalse();
+      check(repo.getKeepScreenAwake()).isFalse;
     });
 
     test(
@@ -78,12 +78,12 @@ void main() {
         final prefs = await SharedPreferences.getInstance();
         final repo = PreferencesRepository(preferences: prefs);
 
-        check(repo.getKeepScreenAwake()).isTrue();
+        check(repo.getKeepScreenAwake()).isTrue;
         await repo.setKeepScreenAwake(false);
-        check(repo.getKeepScreenAwake()).isFalse();
+        check(repo.getKeepScreenAwake()).isFalse;
 
         final repo2 = PreferencesRepository(preferences: prefs);
-        check(repo2.getKeepScreenAwake()).isFalse();
+        check(repo2.getKeepScreenAwake()).isFalse;
       },
     );
 
@@ -94,12 +94,12 @@ void main() {
         final prefs = await SharedPreferences.getInstance();
         final repo = PreferencesRepository(preferences: prefs);
 
-        check(repo.getBackgroundPlaybackEnabled()).isTrue();
+        check(repo.getBackgroundPlaybackEnabled()).isTrue;
         await repo.setBackgroundPlaybackEnabled(false);
-        check(repo.getBackgroundPlaybackEnabled()).isFalse();
+        check(repo.getBackgroundPlaybackEnabled()).isFalse;
 
         final repo2 = PreferencesRepository(preferences: prefs);
-        check(repo2.getBackgroundPlaybackEnabled()).isFalse();
+        check(repo2.getBackgroundPlaybackEnabled()).isFalse;
       },
     );
 
@@ -108,12 +108,12 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final repo = PreferencesRepository(preferences: prefs);
 
-      check(repo.getAccentEnabled()).isTrue();
+      check(repo.getAccentEnabled()).isTrue;
       await repo.setAccentEnabled(false);
-      check(repo.getAccentEnabled()).isFalse();
+      check(repo.getAccentEnabled()).isFalse;
 
       final repo2 = PreferencesRepository(preferences: prefs);
-      check(repo2.getAccentEnabled()).isFalse();
+      check(repo2.getAccentEnabled()).isFalse;
     });
 
     test('defaults to accent enabled and persists accent preference', () async {
@@ -121,12 +121,12 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final repo = PreferencesRepository(preferences: prefs);
 
-      check(repo.getAccentEnabled()).isTrue();
+      check(repo.getAccentEnabled()).isTrue;
       await repo.setAccentEnabled(false);
-      check(repo.getAccentEnabled()).isFalse();
+      check(repo.getAccentEnabled()).isFalse;
 
       final repo2 = PreferencesRepository(preferences: prefs);
-      check(repo2.getAccentEnabled()).isFalse();
+      check(repo2.getAccentEnabled()).isFalse;
     });
 
     test('defaults sound settings and persists across instances', () async {
@@ -197,16 +197,16 @@ void main() {
         final prefs = await SharedPreferences.getInstance();
         final repo = PreferencesRepository(preferences: prefs);
 
-        check(repo.getUsePhysicalMetronomeStyle()).isFalse();
+        check(repo.getUsePhysicalMetronomeStyle()).isFalse;
 
         await repo.setUsePhysicalMetronomeStyle(true);
-        check(repo.getUsePhysicalMetronomeStyle()).isTrue();
+        check(repo.getUsePhysicalMetronomeStyle()).isTrue;
 
         final repo2 = PreferencesRepository(preferences: prefs);
-        check(repo2.getUsePhysicalMetronomeStyle()).isTrue();
+        check(repo2.getUsePhysicalMetronomeStyle()).isTrue;
 
         await repo2.setUsePhysicalMetronomeStyle(false);
-        check(repo2.getUsePhysicalMetronomeStyle()).isFalse();
+        check(repo2.getUsePhysicalMetronomeStyle()).isFalse;
       },
     );
 

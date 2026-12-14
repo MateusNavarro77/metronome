@@ -3,6 +3,7 @@
 ## Table of Contents
 - [`M3ECard` & `M3ECardGroup`](#m3ecard--m3ecardgroup)
 - [`M3EList` & `M3EListItem`](#m3elist--m3elistitem)
+- [`M3ESwipeToDismissBox`](#m3eswipetodismissbox)
 - [`M3ESelection` & `M3ESelectionAppBar`](#m3eselection--m3eselectionappbar)
 - [`M3ECarousel` & `M3EDivider`](#m3ecarousel--m3edivider)
 - [`M3EDialog`, `M3EBottomSheet` & `M3ESideSheet`](#m3edialog-m3ebottomsheet--m3esidesheet)
@@ -58,6 +59,31 @@ M3EList.scrollable(
 
 ---
 
+## `M3ESwipeToDismissBox`
+
+Generic RTL-aware swipe-to-dismiss container (`1.2.4+`) whose `content` slides over `backgroundContent` (default threshold `56` dp, fling velocity `125` dp/s).
+
+```dart
+final state = M3ESwipeToDismissBoxState();
+
+M3ESwipeToDismissBox(
+  state: state,
+  backgroundContent: ColoredBox(
+    color: M3ETheme.of(context).colorScheme.errorContainer,
+    child: const Align(
+      alignment: Alignment.centerRight,
+      child: Padding(padding: EdgeInsets.all(24), child: Icon(M3EIcons.delete)),
+    ),
+  ),
+  content: const M3ECard(variant: M3ECardVariant.filled, headline: Text('Item')),
+  onDismiss: (direction) {}, // M3ESwipeToDismissBoxValue.startToEnd | endToStart
+);
+
+// Programmatic control: state.dismiss(M3ESwipeToDismissBoxValue.endToStart), state.reset()
+```
+
+---
+
 ## `M3ESelection` & `M3ESelectionAppBar`
 
 Multi-select host pairing a contextual `M3ESelectionAppBar` with `M3EList` selection:
@@ -93,11 +119,11 @@ M3ESelection(
 All `.show` APIs require an ancestor `Navigator` / `Overlay`.
 
 ```dart
-// Basic dialog
+// Basic dialog (`title` is optional String? since 1.2.4; null starts content at top padding)
 M3EDialog.show<void>(
   context,
   dialog: M3EDialog(
-    title: 'Delete preset?', // String (required)
+    title: 'Delete preset?', // String? (optional; semanticLabel falls back to 'Dialog' if null)
     content: const Text('This action cannot be undone.'),
     actions: [
       M3EButton.text(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
@@ -136,10 +162,11 @@ M3ESideSheet.show<void>(
 
 - **`M3EAppBar`:** Constructors `.top(...)`, `.search(...)`, `.bottom(...)`, `.sliver(...)`.
   - Variants: `M3EAppBarVariant` (`small`, `mediumFlexible`, `largeFlexible`, `medium`, `large`).
-  - Shape & scroll hiding: `shapeFamily: round | square`, `density: regular | compact`, `hideOnScroll`, `hideMode: none | entire | actions`. Note: set `Scaffold(extendBodyBehindAppBar: true, ...)` when using collapsible `.top` or `.search` bars.
+  - Shape & scroll hiding: `shapeFamily: round | square`, `density: regular | compact`, `hideOnScroll`, `hideMode: none | entire | actions`. Note: set `Scaffold(extendBodyBehindAppBar: true, ...)` when using collapsible `.top` or `.search` bars. Since `1.2.4`, a title or search bar without `actions` ends at the same trailing inset (`16`) as its leading inset.
 - **`M3EToolbar`:** `M3EToolbar(...)` / `.floating(...)` / `.docked(...)`.
   - Actions: `actions: [M3EToolbarAction(icon: M3EIcons.edit, onPressed: ...), M3EToolbarWidget(child: ...)]`.
   - Optional paired FAB via `floatingActionButton` / `fabIcon` + `onFabPressed`.
+  - **Colors (`1.2.4+`):** `M3EToolbarColors` removed `emphasisContainer` / `emphasisContent`; use `primary` / `onPrimary` instead.
 
 ---
 
@@ -201,4 +228,5 @@ M3EMenu(
 )
 ```
 
-- `M3EMenu` also accepts hierarchical `children: [M3EMenuGroup(...), M3EMenuSubmenu(...), M3EMenuDivider(), M3EMenuSelectable(...), M3EMenuToggleable(...)]`.
+- `M3ETabs` truncates overflowing fixed tab labels with an ellipsis and keeps primary tabs with icons on one line (`1.2.3+`).
+- `M3EMenu` no longer shows an always-visible scrollbar on the menu surface (`1.2.4+`) and also accepts hierarchical `children: [M3EMenuGroup(...), M3EMenuSubmenu(...), M3EMenuDivider(), M3EMenuSelectable(...), M3EMenuToggleable(...)]`.

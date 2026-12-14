@@ -95,7 +95,7 @@ void main() {
       await metronomeRepo.start();
       await Future<void>.delayed(Duration.zero);
 
-      check(coordinator.isNotificationSessionActive).isTrue();
+      check(coordinator.isNotificationSessionActive).isTrue;
       check(service.permissionRequestCalls).equals(0);
       check(service.syncedSnapshots.length).equals(1);
       check(service.syncedSnapshots.last)
@@ -119,16 +119,16 @@ void main() {
         service.emitCommand(BackgroundPlaybackCommand.pause);
         await Future<void>.delayed(Duration.zero);
 
-        check(metronomeRepo.state.isPlaying).isFalse();
-        check(coordinator.isNotificationSessionActive).isTrue();
+        check(metronomeRepo.state.isPlaying).isFalse;
+        check(coordinator.isNotificationSessionActive).isTrue;
         check(service.dismissCalls).equals(0);
-        check(service.syncedSnapshots.last.isPlaying).isFalse();
+        check(service.syncedSnapshots.last.isPlaying).isFalse;
 
         service.emitCommand(BackgroundPlaybackCommand.play);
         await Future<void>.delayed(Duration.zero);
 
-        check(metronomeRepo.state.isPlaying).isTrue();
-        check(service.syncedSnapshots.last.isPlaying).isTrue();
+        check(metronomeRepo.state.isPlaying).isTrue;
+        check(service.syncedSnapshots.last.isPlaying).isTrue;
       },
     );
 
@@ -139,8 +139,8 @@ void main() {
       service.emitCommand(BackgroundPlaybackCommand.stop);
       await Future<void>.delayed(Duration.zero);
 
-      check(metronomeRepo.state.isPlaying).isFalse();
-      check(coordinator.isNotificationSessionActive).isFalse();
+      check(metronomeRepo.state.isPlaying).isFalse;
+      check(coordinator.isNotificationSessionActive).isFalse;
       check(service.dismissCalls).equals(1);
     });
 
@@ -174,11 +174,11 @@ void main() {
         await metronomeRepo.start();
         await Future<void>.delayed(Duration.zero);
 
-        check(coordinator.isNotificationSessionActive).isFalse();
-        check(service.syncedSnapshots).isEmpty();
+        check(coordinator.isNotificationSessionActive).isFalse;
+        check(service.syncedSnapshots).isEmpty;
 
         await coordinator.onAppBackgrounded();
-        check(metronomeRepo.state.isPlaying).isFalse();
+        check(metronomeRepo.state.isPlaying).isFalse;
       },
     );
 
@@ -190,8 +190,8 @@ void main() {
 
         await coordinator.onAppBackgrounded();
 
-        check(metronomeRepo.state.isPlaying).isTrue();
-        check(coordinator.isNotificationSessionActive).isTrue();
+        check(metronomeRepo.state.isPlaying).isTrue;
+        check(coordinator.isNotificationSessionActive).isTrue;
       },
     );
 
@@ -200,12 +200,12 @@ void main() {
       () async {
         await metronomeRepo.start();
         await Future<void>.delayed(Duration.zero);
-        check(coordinator.isNotificationSessionActive).isTrue();
+        check(coordinator.isNotificationSessionActive).isTrue;
 
         await prefsRepo.setBackgroundPlaybackEnabled(false);
         await coordinator.setBackgroundPlaybackEnabled(false);
 
-        check(coordinator.isNotificationSessionActive).isFalse();
+        check(coordinator.isNotificationSessionActive).isFalse;
         check(service.dismissCalls).equals(1);
       },
     );
@@ -215,7 +215,7 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       check(service.permissionRequestCalls).equals(0);
-      check(coordinator.isNotificationSessionActive).isTrue();
+      check(coordinator.isNotificationSessionActive).isTrue;
     });
   });
 }

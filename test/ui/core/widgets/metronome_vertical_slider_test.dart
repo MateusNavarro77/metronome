@@ -52,8 +52,8 @@ void main() {
           find.byKey(MetronomeVerticalSlider.decrementButtonKey),
         );
 
-        check(incrementRect.bottom <= trackRect.top).isTrue();
-        check(trackRect.bottom <= decrementRect.top).isTrue();
+        check(incrementRect.bottom <= trackRect.top).isTrue;
+        check(trackRect.bottom <= decrementRect.top).isTrue;
         check(trackRect.height).isGreaterThan(100.0);
 
         await tester.runAsync(() => GoogleFonts.pendingFonts());
@@ -86,7 +86,7 @@ void main() {
         await tester.pump();
 
         check(adjusted).deepEquals([-1, 1]);
-        check(focusEvents).isEmpty();
+        check(focusEvents).isEmpty;
         expect(
           find.byKey(MetronomeVerticalSlider.focusOverlayKey),
           findsNothing,
@@ -129,7 +129,7 @@ void main() {
           findsOneWidget,
         );
         expect(find.byType(BackdropFilter), findsOneWidget);
-        check(focusEvents.last).isTrue();
+        check(focusEvents.last).isTrue;
         // Zero-jump guarantee when grabbing the weight directly.
         check(currentBpm).equals(120);
 
@@ -151,7 +151,7 @@ void main() {
           find.byKey(MetronomeVerticalSlider.focusOverlayKey),
           findsNothing,
         );
-        check(focusEvents.last).isFalse();
+        check(focusEvents.last).isFalse;
       },
     );
 
@@ -199,7 +199,7 @@ void main() {
       );
       await tester.tap(find.byKey(MetronomeVerticalSlider.decrementButtonKey));
       await tester.pump();
-      check(adjusted).isEmpty();
+      check(adjusted).isEmpty;
 
       await tester.pumpWidget(
         buildHarness(
@@ -210,7 +210,7 @@ void main() {
       );
       await tester.tap(find.byKey(MetronomeVerticalSlider.incrementButtonKey));
       await tester.pump();
-      check(adjusted).isEmpty();
+      check(adjusted).isEmpty;
     });
   });
 }

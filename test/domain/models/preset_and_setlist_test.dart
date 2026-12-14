@@ -22,8 +22,8 @@ void main() {
         updatedAt: t0,
       );
 
-      check(preset.isAccentEnabled).isTrue();
-      check(preset.isFavorite).isFalse();
+      check(preset.isAccentEnabled).isTrue;
+      check(preset.isFavorite).isFalse;
       check(preset.note).equals('');
 
       final identical = Preset(
@@ -45,10 +45,10 @@ void main() {
         updatedAt: t1,
       );
       check(updated.bpm).equals(const Bpm(160));
-      check(updated.isFavorite).isTrue();
+      check(updated.isFavorite).isTrue;
       check(updated.note).equals('Ride cymbal pattern');
       check(updated.name).equals('Jazz Swing');
-      check(updated).not((it) => it.equals(preset));
+      check(updated).not(.it()..equals(preset));
     });
 
     test('serializes to JSON and round-trips accurately', () {
@@ -85,8 +85,8 @@ void main() {
       check(sanitized.bpm).equals(const Bpm(Bpm.max));
       check(sanitized.timeSignature).equals(const TimeSignature(16, 4));
       check(sanitized.subdivision).equals(Subdivision.none);
-      check(sanitized.isAccentEnabled).isTrue();
-      check(sanitized.isFavorite).isFalse();
+      check(sanitized.isAccentEnabled).isTrue;
+      check(sanitized.isFavorite).isFalse;
       check(sanitized.note).equals('');
     });
   });
@@ -110,8 +110,8 @@ void main() {
 
       check(s1).equals(s2);
       check(s1.hashCode).equals(s2.hashCode);
-      check(s1.containsPreset('p2')).isTrue();
-      check(s1.containsPreset('p99')).isFalse();
+      check(s1.containsPreset('p2')).isTrue;
+      check(s1.containsPreset('p99')).isFalse;
     });
 
     test('removePresetReferences removes all occurrences of presetId', () {
@@ -131,7 +131,7 @@ void main() {
         'missing',
         updatedAt: t1,
       );
-      check(identical(unchanged, setlist)).isTrue();
+      check(identical(unchanged, setlist)).isTrue;
     });
 
     test('reorder moves items cleanly using ReorderableListView semantics', () {
@@ -152,8 +152,8 @@ void main() {
       check(movedBack.presetIds).deepEquals(const ['p1', 'p2', 'p3']);
 
       // Out-of-bounds or no-op returns identical instance
-      check(identical(setlist.reorder(-1, 1, updatedAt: t1), setlist)).isTrue();
-      check(identical(setlist.reorder(1, 1, updatedAt: t1), setlist)).isTrue();
+      check(identical(setlist.reorder(-1, 1, updatedAt: t1), setlist)).isTrue;
+      check(identical(setlist.reorder(1, 1, updatedAt: t1), setlist)).isTrue;
     });
 
     test('serializes to JSON and round-trips accurately', () {

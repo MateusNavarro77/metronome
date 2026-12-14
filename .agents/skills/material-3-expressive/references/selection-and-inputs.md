@@ -8,7 +8,7 @@
 - [`M3EDropdownMenu`](#m3edropdownmenu)
 - [`M3ESlider` & `M3ERangeSlider`](#m3eslider--m3erangeslider)
 - [`M3EDatePicker` & `M3ETimePicker`](#m3edatepicker--m3etimepicker)
-- [`M3ETextField`](#m3etextfield)
+- [`M3ETextField` & `M3ETextFormField`](#m3etextfield--m3etextformfield)
 - [`M3ESearchBar` & `M3ESearchAnchor`](#m3esearchbar--m3esearchanchor)
 
 ---
@@ -133,7 +133,7 @@ M3ESlider(
   - `M3ESlider.vertical(...)` & `M3ESlider.verticalCentered(...)`
 - **Constructors on `M3ERangeSlider`:** `M3ERangeSlider(values: M3ESliderRange(a, b), ...)` and `M3ERangeSlider.wavy(...)`.
 - **`M3ESliderSize`:** `xs` (handle 44), `s` (44), `m` (52), `l` (68), `xl` (108).
-- **Keyboard:** Arrows step, Page Up/Down jump, Home/End jump to bounds.
+- **Keyboard:** Arrows step, Page Up/Down jump, Home/End jump to bounds. Discrete `M3ERangeSlider` thumbs stay inside `min`/`max` bounds and never pass each other (`1.2.3+`).
 
 ---
 
@@ -157,7 +157,7 @@ final M3ETime? time = await M3ETimePicker.show(
 
 ---
 
-## `M3ETextField`
+## `M3ETextField` & `M3ETextFormField`
 
 Expressive filled or outlined field (56dp base height) with floating label spring, optional clear/password buttons, prefix/suffix, supporting/error text, and density.
 
@@ -171,12 +171,22 @@ M3ETextField(
   errorText: errorMessage,
   isRequired: true,
   showClearButton: true,
-  onChanged: (value) {},
+  onChanged: (value) {}, // Fires only when text changes, not on selection/cursor moves (1.2.5+)
   onSubmitted: (value) {},
+)
+
+// Form-integrated variant (added in 1.2.5)
+M3ETextFormField(
+  label: 'Email',
+  variant: M3ETextFieldVariant.outlined,
+  initialValue: '',
+  validator: (value) => (value == null || value.isEmpty) ? 'Required' : null,
+  onSaved: (value) {},
 )
 ```
 
-- **Key params:** `controller`, `focusNode`, `String? label`, `String? supportingText`, `String? errorText`, `Widget? leading`, `Widget? trailing`, `variant`, `obscureText`, `showPasswordToggle`, `showClearButton`, `showErrorIcon`, `isRequired`, `prefixText`, `suffixText`, `placeholder`, `maxLength`, `showCounter`, `maxLines`, `minLines`, `density` (0 to -3). Note `label` is `String?` rather than `InputDecoration`.
+- **`M3ETextField` key params:** `controller`, `focusNode`, `String? label`, `String? supportingText`, `String? errorText`, `Widget? leading`, `Widget? trailing`, `variant`, `obscureText`, `showPasswordToggle`, `showClearButton`, `showErrorIcon`, `isRequired`, `prefixText`, `suffixText`, `placeholder`, `maxLength`, `showCounter`, `maxLines`, `minLines`, `density` (0 to -3). Note `label` is `String?` rather than `InputDecoration`, and runtime `controller`/`focusNode` swaps preserve state cleanly (`1.2.3+`).
+- **`M3ETextFormField` (`1.2.5+`):** Wraps `M3ETextField` in `FormField<String>`, adding `validator`, `onSaved`, `autovalidateMode`, `forceErrorText`, `initialValue`, and `onFieldSubmitted` (pass either `controller` or `initialValue`, not both). Validation errors appear in the field's error slot ahead of `errorText`, and `FormState.reset()` restores the initial text.
 
 ---
 
@@ -200,4 +210,4 @@ M3ESearchAnchor.bar(
 ```
 
 - **Sliver scrolling search bar:** `M3ESliverSearchBar(scrollBehavior: M3ESearchBarScrollBehavior.scrollAway, child: M3ESearchBar(...))`.
-- Use `M3EAppBar.search(...)` to place a search bar directly in the app bar slot.
+- Use `M3EAppBar.search(...)` to place a search bar directly in the app bar slot. Stale async suggestions from older queries are dropped when newer keystrokes resolve first (`1.2.3+`).

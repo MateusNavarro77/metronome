@@ -46,8 +46,8 @@ void main() {
       final bpmRect = tester.getRect(
         find.byKey(BpmControlSection.classicSectionKey),
       );
-      check(rhythmPillRect.top >= beatBarRect.bottom).isTrue();
-      check(rhythmPillRect.bottom <= bpmRect.top).isTrue();
+      check(rhythmPillRect.top >= beatBarRect.bottom).isTrue;
+      check(rhythmPillRect.bottom <= bpmRect.top).isTrue;
       expect(find.text('♩ 1x'), findsOneWidget);
 
       // Verify Accent toggle is present and toggles between ON and OFF
@@ -122,12 +122,12 @@ void main() {
       // Tap Play/Stop button to start playback (FR-PLY-01..03)
       await tester.tap(find.byKey(const Key('play_stop_button')));
       await tester.pump();
-      check(simulatedEngine.isPlaying).isTrue();
+      check(simulatedEngine.isPlaying).isTrue;
 
       // Tap Play/Stop button again to stop playback (FR-PLY-04)
       await tester.tap(find.byKey(const Key('play_stop_button')));
       await tester.pump();
-      check(simulatedEngine.isPlaying).isFalse();
+      check(simulatedEngine.isPlaying).isFalse;
 
       // Open Preferences via navigation rail destination
       await tester.tap(find.byKey(const Key('rail_destination_settings')));
@@ -245,7 +245,7 @@ void main() {
       final rightSliderRect = tester.getRect(
         find.byKey(BpmControlSection.verticalSliderKey),
       );
-      check(rightSliderRect.left >= rightHeroRect.right).isTrue();
+      check(rightSliderRect.left >= rightHeroRect.right).isTrue;
 
       // Switch slider position to Left in Settings -> Appearance card
       await tester.tap(find.byKey(const Key('rail_destination_settings')));
@@ -270,7 +270,7 @@ void main() {
         find.byKey(const Key('play_stop_button')),
       );
 
-      check(swappedSliderRect.right <= swappedHeroRect.left).isTrue();
+      check(swappedSliderRect.right <= swappedHeroRect.left).isTrue;
       check(swappedPlayRect.left).equals(initialPlayRect.left);
 
       // Disable physical metronome style -> returns to classic horizontal layout

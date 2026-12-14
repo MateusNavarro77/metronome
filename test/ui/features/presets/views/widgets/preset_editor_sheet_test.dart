@@ -146,7 +146,7 @@ void main() {
         check(result!.bpm).equals(const Bpm(128));
         check(result!.timeSignature).equals(TimeSignature.threeFour);
         check(result!.subdivision).equals(Subdivision.eighth);
-        check(result!.isAccentEnabled).isTrue();
+        check(result!.isAccentEnabled).isTrue;
       },
     );
 
@@ -250,8 +250,8 @@ void main() {
       await tester.tap(find.byKey(const Key('preset_editor_close_button')));
       await tester.pumpAndSettle();
 
-      check(completed).isTrue();
-      check(result).isNull();
+      check(completed).isTrue;
+      check(result).isNull;
     });
   });
 }

@@ -30,7 +30,7 @@ void main() {
       for (final sound in MetronomeSound.values) {
         for (final accent in BeatAccent.values) {
           final file = File(sound.assetPathFor(accent));
-          check(file.existsSync()).isTrue();
+          check(file.existsSync()).isTrue;
           final bytes = file.readAsBytesSync();
           check(bytes.length).isGreaterThan(44);
           final header = String.fromCharCodes(bytes.sublist(0, 4));
@@ -52,7 +52,7 @@ void main() {
       check(defaults.strongVolume).equals(100);
       check(defaults.weakVolume).equals(65);
       check(defaults.subdivisionVolume).equals(35);
-      check(defaults.isMuted).isFalse();
+      check(defaults.isMuted).isFalse;
 
       final clamped = SoundSettings.clamped(
         sound: MetronomeSound.drums,
