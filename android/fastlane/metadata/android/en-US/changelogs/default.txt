@@ -1,2 +1,2 @@
-• Improved precision
-• Better UX on small screens
+• Fix visual issues with cards in preferences page
+• The notification request was removed from the play button

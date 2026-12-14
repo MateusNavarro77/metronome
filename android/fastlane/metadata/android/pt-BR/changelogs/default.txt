@@ -1,2 +1,2 @@
-• Melhoria na precisão do metrônomo
-• Melhorias de experiência do Usuário em telas menores
+• Conserta problemas visuais nas sombras dos cards da tela de preferências
+• A permissão de notificação agora não aparece ao apertar o play.
