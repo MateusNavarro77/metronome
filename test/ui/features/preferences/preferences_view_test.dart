@@ -486,6 +486,43 @@ void main() {
         await tester.pump();
       },
     );
+
+    testWidgets(
+      'insets section cards inside SingleChildScrollView so lateral shadows are not clipped',
+      (WidgetTester tester) async {
+        final repo = PreferencesRepository(preferences: null);
+        final viewModel = PreferencesViewModel(repository: repo);
+
+        await tester.pumpWidget(
+          ChangeNotifierProvider<PreferencesViewModel>.value(
+            value: viewModel,
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              darkTheme: AppTheme.darkTheme,
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const PreferencesView(),
+            ),
+          ),
+        );
+
+        final scrollViewRect = tester.getRect(
+          find.byType(SingleChildScrollView),
+        );
+        final cardRect = tester.getRect(
+          find.byKey(const Key('appearance_section_card')),
+        );
+
+        expect(cardRect.left - scrollViewRect.left, greaterThanOrEqualTo(16.0));
+        expect(
+          scrollViewRect.right - cardRect.right,
+          greaterThanOrEqualTo(16.0),
+        );
+
+        await tester.runAsync(() => GoogleFonts.pendingFonts());
+        await tester.pump();
+      },
+    );
   });
 }
 
