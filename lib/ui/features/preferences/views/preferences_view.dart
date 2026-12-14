@@ -49,97 +49,100 @@ class PreferencesView extends StatelessWidget {
             constraints: BoxConstraints(
               maxWidth: context.dimens.maxContentWidth,
             ),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                context.dimens.spaceMd,
-                context.dimens.spaceSm,
-                context.dimens.spaceMd,
-                0,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _PreferencesHeader(canPop: canPop),
-                  SizedBox(height: context.dimens.spaceMd),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      physics: const ClampingScrollPhysics(),
-                      padding: EdgeInsets.only(
-                        bottom: bottomInset + context.dimens.spaceMd,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _SectionHeader(
-                            key: const Key('appearance_section_header'),
-                            icon: Icons.palette_outlined,
-                            title: l10n.appearanceSectionHeader,
-                          ),
-                          SizedBox(height: context.dimens.spaceSm),
-                          _AppearanceSectionCard(viewModel: viewModel),
-                          SizedBox(height: context.dimens.spaceLg),
-                          _SectionHeader(
-                            key: const Key('language_section_header'),
-                            icon: Icons.language_rounded,
-                            title: l10n.languageSectionHeader,
-                          ),
-                          SizedBox(height: context.dimens.spaceSm),
-                          ValueListenableBuilder<AppLanguage>(
-                            valueListenable: viewModel.languageListenable,
-                            builder: (context, language, _) {
-                              return _DropdownSectionCard<AppLanguage>(
-                                cardKey: const Key('language_section_card'),
-                                dropdownKey: const Key('language_dropdown'),
-                                description: l10n.languageDescription,
-                                prefixIcon: const Icon(Icons.translate_rounded),
-                                value: language,
-                                items: AppLanguage.values
-                                    .map(
-                                      (lang) => M3EDropdownItem<AppLanguage>(
-                                        label: lang.localizedLabel(l10n),
-                                        value: lang,
-                                        selected: lang == language,
-                                      ),
-                                    )
-                                    .toList(),
-                                onChanged: viewModel.setLanguage,
-                              );
-                            },
-                          ),
-                          SizedBox(height: context.dimens.spaceLg),
-                          _SectionHeader(
-                            key: const Key('sounds_section_header'),
-                            icon: Icons.equalizer_rounded,
-                            title: l10n.soundsSectionHeader,
-                          ),
-                          SizedBox(height: context.dimens.spaceSm),
-                          _SoundsSectionCard(viewModel: viewModel),
-                          SizedBox(height: context.dimens.spaceLg),
-                          _SectionHeader(
-                            key: const Key('playback_section_header'),
-                            icon: Icons.play_circle_outline_rounded,
-                            title: l10n.playbackSectionHeader,
-                          ),
-                          SizedBox(height: context.dimens.spaceSm),
-                          _PlaybackSectionCard(
-                            viewModel: viewModel,
-                            showBackgroundPlaybackOption:
-                                showBackgroundPlaybackOption,
-                          ),
-                          SizedBox(height: context.dimens.spaceLg),
-                          _SectionHeader(
-                            key: const Key('about_section_header'),
-                            icon: Icons.info_outline_rounded,
-                            title: l10n.aboutSectionHeader,
-                          ),
-                          SizedBox(height: context.dimens.spaceSm),
-                          _AboutSectionCard(viewModel: viewModel),
-                        ],
-                      ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    context.dimens.spaceMd,
+                    context.dimens.spaceSm,
+                    context.dimens.spaceMd,
+                    0,
+                  ),
+                  child: _PreferencesHeader(canPop: canPop),
+                ),
+                SizedBox(height: context.dimens.spaceMd),
+                Expanded(
+                  child: SingleChildScrollView(
+                    physics: const ClampingScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(
+                      context.dimens.spaceMd,
+                      0,
+                      context.dimens.spaceMd,
+                      bottomInset + context.dimens.spaceMd,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _SectionHeader(
+                          key: const Key('appearance_section_header'),
+                          icon: Icons.palette_outlined,
+                          title: l10n.appearanceSectionHeader,
+                        ),
+                        SizedBox(height: context.dimens.spaceSm),
+                        _AppearanceSectionCard(viewModel: viewModel),
+                        SizedBox(height: context.dimens.spaceLg),
+                        _SectionHeader(
+                          key: const Key('language_section_header'),
+                          icon: Icons.language_rounded,
+                          title: l10n.languageSectionHeader,
+                        ),
+                        SizedBox(height: context.dimens.spaceSm),
+                        ValueListenableBuilder<AppLanguage>(
+                          valueListenable: viewModel.languageListenable,
+                          builder: (context, language, _) {
+                            return _DropdownSectionCard<AppLanguage>(
+                              cardKey: const Key('language_section_card'),
+                              dropdownKey: const Key('language_dropdown'),
+                              description: l10n.languageDescription,
+                              prefixIcon: const Icon(Icons.translate_rounded),
+                              value: language,
+                              items: AppLanguage.values
+                                  .map(
+                                    (lang) => M3EDropdownItem<AppLanguage>(
+                                      label: lang.localizedLabel(l10n),
+                                      value: lang,
+                                      selected: lang == language,
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: viewModel.setLanguage,
+                            );
+                          },
+                        ),
+                        SizedBox(height: context.dimens.spaceLg),
+                        _SectionHeader(
+                          key: const Key('sounds_section_header'),
+                          icon: Icons.equalizer_rounded,
+                          title: l10n.soundsSectionHeader,
+                        ),
+                        SizedBox(height: context.dimens.spaceSm),
+                        _SoundsSectionCard(viewModel: viewModel),
+                        SizedBox(height: context.dimens.spaceLg),
+                        _SectionHeader(
+                          key: const Key('playback_section_header'),
+                          icon: Icons.play_circle_outline_rounded,
+                          title: l10n.playbackSectionHeader,
+                        ),
+                        SizedBox(height: context.dimens.spaceSm),
+                        _PlaybackSectionCard(
+                          viewModel: viewModel,
+                          showBackgroundPlaybackOption:
+                              showBackgroundPlaybackOption,
+                        ),
+                        SizedBox(height: context.dimens.spaceLg),
+                        _SectionHeader(
+                          key: const Key('about_section_header'),
+                          icon: Icons.info_outline_rounded,
+                          title: l10n.aboutSectionHeader,
+                        ),
+                        SizedBox(height: context.dimens.spaceSm),
+                        _AboutSectionCard(viewModel: viewModel),
+                      ],
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
