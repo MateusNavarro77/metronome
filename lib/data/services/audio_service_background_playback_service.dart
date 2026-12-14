@@ -41,7 +41,6 @@ class AudioServiceBackgroundPlaybackService
   StreamSubscription<AudioInterruptionEvent>? _interruptionSubscription;
 
   bool _isInitialized = false;
-  bool _permissionRequested = false;
 
   bool get _isRunningInTest =>
       WidgetsBinding.instance.runtimeType.toString().contains('Test');
@@ -148,16 +147,49 @@ class AudioServiceBackgroundPlaybackService
   }
 
   @override
-  Future<void> requestNotificationPermission() async {
-    if (_permissionRequested || !_isAndroid) return;
-    _permissionRequested = true;
+  Future<NotificationPermissionStatus> getNotificationPermissionStatus() async {
+    if (!_isAndroid) return NotificationPermissionStatus.granted;
+    try {
+      final raw = await _notificationsChannel.invokeMethod<String>(
+        'getNotificationPermissionStatus',
+      );
+      return _parsePermissionStatus(raw);
+    } catch (_) {
+      return NotificationPermissionStatus.granted;
+    }
+  }
+
+  @override
+  Future<NotificationPermissionStatus> requestNotificationPermission() async {
+    if (!_isAndroid) return NotificationPermissionStatus.granted;
+    try {
+      final raw = await _notificationsChannel.invokeMethod<String>(
+        'requestNotificationPermission',
+      );
+      return _parsePermissionStatus(raw);
+    } catch (_) {
+      return NotificationPermissionStatus.granted;
+    }
+  }
+
+  @override
+  Future<void> openNotificationSettings() async {
+    if (!_isAndroid) return;
     try {
       await _notificationsChannel.invokeMethod<void>(
-        'requestNotificationPermission',
+        'openNotificationSettings',
       );
     } catch (_) {
       // Ignore if channel is unavailable.
     }
+  }
+
+  NotificationPermissionStatus _parsePermissionStatus(String? raw) {
+    return switch (raw) {
+      'denied' => NotificationPermissionStatus.denied,
+      'permanentlyDenied' => NotificationPermissionStatus.permanentlyDenied,
+      _ => NotificationPermissionStatus.granted,
+    };
   }
 
   @override

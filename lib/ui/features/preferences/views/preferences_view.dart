@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart'
 import 'package:provider/provider.dart';
 
 import '../../../../data/services/app_info_service.dart';
+import '../../../../data/services/background_playback_service.dart';
 import '../../../../domain/models/app_language.dart';
 import '../../../../domain/models/app_theme_mode.dart';
 import '../../../../domain/models/bpm_slider_position.dart';
@@ -1104,6 +1105,15 @@ class _PlaybackSectionCard extends StatelessWidget {
                   value: backgroundEnabled,
                   onChanged: viewModel.setBackgroundPlaybackEnabled,
                 ),
+                if (backgroundEnabled &&
+                    playback.notificationPermissionStatus !=
+                        NotificationPermissionStatus.granted) ...[
+                  SizedBox(height: context.dimens.spaceSmPlus4),
+                  _NotificationPermissionBanner(
+                    status: playback.notificationPermissionStatus,
+                    onPressed: viewModel.requestOrOpenNotificationPermission,
+                  ),
+                ],
               ],
             ],
           ),
@@ -1170,6 +1180,85 @@ class _PlaybackToggleRow extends StatelessWidget {
           semanticLabel: title,
         ),
       ],
+    );
+  }
+}
+
+class _NotificationPermissionBanner extends StatelessWidget {
+  const _NotificationPermissionBanner({
+    required this.status,
+    required this.onPressed,
+  });
+
+  final NotificationPermissionStatus status;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final isPermanentlyDenied =
+        status == NotificationPermissionStatus.permanentlyDenied;
+
+    return Container(
+      key: const Key('notification_permission_banner'),
+      padding: EdgeInsets.all(context.dimens.spaceSmPlus4),
+      decoration: BoxDecoration(
+        color: context.colorScheme.secondaryContainer.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Icon(
+            isPermanentlyDenied
+                ? Icons.settings_outlined
+                : Icons.notifications_none_rounded,
+            size: 20,
+            color: context.colorScheme.onSecondaryContainer,
+          ),
+          SizedBox(width: context.dimens.spaceSmPlus4),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.notificationPermissionPromptTitle,
+                  style: context.textTheme.labelLarge?.copyWith(
+                    color: context.colorScheme.onSecondaryContainer,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                SizedBox(height: 2),
+                Text(
+                  l10n.notificationPermissionPromptSubtitle,
+                  style: context.textTheme.bodySmall?.copyWith(
+                    color: context.colorScheme.onSecondaryContainer.withValues(
+                      alpha: 0.85,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(width: context.dimens.spaceSm),
+          FilledButton.tonal(
+            key: const Key('notification_permission_action_button'),
+            onPressed: onPressed,
+            style: FilledButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.symmetric(
+                horizontal: context.dimens.spaceSmPlus4,
+                vertical: context.dimens.spaceXs,
+              ),
+            ),
+            child: Text(
+              isPermanentlyDenied
+                  ? l10n.notificationPermissionSettingsButton
+                  : l10n.notificationPermissionAllowButton,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

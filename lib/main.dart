@@ -312,6 +312,9 @@ class MetronomeApp extends StatelessWidget {
             onAppResumed: () {
               engine.setBackgroundMode(false);
               unawaited(wakelockCoordinator.onAppResumed());
+              unawaited(
+                preferencesViewModel.refreshNotificationPermissionStatus(),
+              );
             },
             home: Builder(
               builder: (context) {

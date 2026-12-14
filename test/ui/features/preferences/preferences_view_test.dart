@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:checks/checks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -5,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:metronome/data/repositories/metronome_repository.dart';
 import 'package:metronome/data/repositories/preferences_repository.dart';
 import 'package:metronome/data/services/app_info_service.dart';
+import 'package:metronome/data/services/background_playback_coordinator.dart';
+import 'package:metronome/data/services/background_playback_service.dart';
 import 'package:metronome/data/services/simulated_metronome_engine.dart';
 import 'package:metronome/data/services/url_launcher_service.dart';
 import 'package:metronome/domain/models/app_language.dart';
@@ -523,7 +527,133 @@ void main() {
         await tester.pump();
       },
     );
+
+    testWidgets(
+      'shows notification permission banner when denied and requests or opens settings',
+      (WidgetTester tester) async {
+        final prefsRepo = PreferencesRepository(preferences: null);
+        final metronomeRepo = MetronomeRepository(
+          engine: SimulatedMetronomeEngine(),
+        );
+        final fakeBgService = _FakeBackgroundPlaybackService(
+          initialStatus: NotificationPermissionStatus.denied,
+        );
+        final coordinator = BackgroundPlaybackCoordinator(
+          metronomeRepository: metronomeRepo,
+          preferencesRepository: prefsRepo,
+          backgroundService: fakeBgService,
+        );
+        final viewModel = PreferencesViewModel(
+          repository: prefsRepo,
+          metronomeRepository: metronomeRepo,
+          backgroundPlaybackCoordinator: coordinator,
+        );
+
+        await tester.pumpWidget(
+          ChangeNotifierProvider<PreferencesViewModel>.value(
+            value: viewModel,
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              darkTheme: AppTheme.darkTheme,
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const PreferencesView(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final bannerFinder = find.byKey(
+          const Key('notification_permission_banner'),
+        );
+        await tester.ensureVisible(bannerFinder);
+        await tester.pumpAndSettle();
+
+        expect(bannerFinder, findsOneWidget);
+        expect(find.text('Allow'), findsOneWidget);
+
+        fakeBgService.nextRequestStatus = NotificationPermissionStatus.granted;
+        await tester.tap(
+          find.byKey(const Key('notification_permission_action_button')),
+        );
+        await tester.pumpAndSettle();
+
+        check(fakeBgService.requestCalls).equals(1);
+        expect(bannerFinder, findsNothing);
+
+        // Simulate permanently denied status when returning from OS settings.
+        fakeBgService.currentStatus =
+            NotificationPermissionStatus.permanentlyDenied;
+        await viewModel.refreshNotificationPermissionStatus();
+        await tester.pumpAndSettle();
+
+        expect(bannerFinder, findsOneWidget);
+        expect(find.text('Open settings'), findsOneWidget);
+
+        await tester.tap(
+          find.byKey(const Key('notification_permission_action_button')),
+        );
+        await tester.pumpAndSettle();
+        check(fakeBgService.openSettingsCalls).equals(1);
+
+        await tester.runAsync(() async {
+          await coordinator.dispose();
+          await metronomeRepo.dispose();
+          await fakeBgService.dispose();
+          await GoogleFonts.pendingFonts();
+        });
+        await tester.pump();
+      },
+    );
   });
+}
+
+class _FakeBackgroundPlaybackService implements BackgroundPlaybackService {
+  _FakeBackgroundPlaybackService({
+    required NotificationPermissionStatus initialStatus,
+  }) : currentStatus = initialStatus,
+       nextRequestStatus = initialStatus;
+
+  final StreamController<BackgroundPlaybackCommand> _commandsController =
+      StreamController<BackgroundPlaybackCommand>.broadcast();
+
+  NotificationPermissionStatus currentStatus;
+  NotificationPermissionStatus nextRequestStatus;
+  int requestCalls = 0;
+  int openSettingsCalls = 0;
+
+  @override
+  Stream<BackgroundPlaybackCommand> get commands => _commandsController.stream;
+
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  Future<NotificationPermissionStatus>
+  getNotificationPermissionStatus() async => currentStatus;
+
+  @override
+  Future<NotificationPermissionStatus> requestNotificationPermission() async {
+    requestCalls++;
+    currentStatus = nextRequestStatus;
+    return currentStatus;
+  }
+
+  @override
+  Future<void> openNotificationSettings() async {
+    openSettingsCalls++;
+  }
+
+  @override
+  Future<void> syncState(BackgroundPlaybackSnapshot snapshot) async {}
+
+  @override
+  Future<void> dismissNotification() async {}
+
+  @override
+  Future<void> dispose() async {
+    await _commandsController.close();
+  }
 }
 
 class _TestUrlLauncherService implements UrlLauncherService {

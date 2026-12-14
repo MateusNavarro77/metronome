@@ -362,6 +362,20 @@ class AppLocalizationsPt extends AppLocalizations {
       'Mantém o metrônomo tocando com notificação de mídia e controles na tela bloqueada ao sair do app.';
 
   @override
+  String get notificationPermissionPromptTitle =>
+      'Controles na notificação desativados';
+
+  @override
+  String get notificationPermissionPromptSubtitle =>
+      'Permita notificações para exibir controles na barra de notificações e tela bloqueada.';
+
+  @override
+  String get notificationPermissionAllowButton => 'Permitir';
+
+  @override
+  String get notificationPermissionSettingsButton => 'Abrir configurações';
+
+  @override
   String get presetsHeader => 'Presets';
 
   @override

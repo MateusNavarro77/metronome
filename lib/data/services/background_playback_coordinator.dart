@@ -47,6 +47,18 @@ class BackgroundPlaybackCoordinator {
   /// Initializes the underlying platform service.
   Future<void> initialize() => _backgroundService.initialize();
 
+  /// Returns the current notification display permission status (Android 13+).
+  Future<NotificationPermissionStatus> getNotificationPermissionStatus() =>
+      _backgroundService.getNotificationPermissionStatus();
+
+  /// Requests notification display permission when required (Android 13+).
+  Future<NotificationPermissionStatus> requestNotificationPermission() =>
+      _backgroundService.requestNotificationPermission();
+
+  /// Opens the system notification settings for this app.
+  Future<void> openNotificationSettings() =>
+      _backgroundService.openNotificationSettings();
+
   /// Synchronizes coordinator behavior when the user toggles the
   /// "Background playback" preference.
   Future<void> setBackgroundPlaybackEnabled(bool enabled) async {
@@ -57,7 +69,6 @@ class BackgroundPlaybackCoordinator {
 
     if (_metronomeRepository.state.isPlaying) {
       _notificationSessionActive = true;
-      await _backgroundService.requestNotificationPermission();
       await _pushSnapshot(_buildSnapshot(_metronomeRepository.state));
     }
   }
@@ -90,7 +101,6 @@ class BackgroundPlaybackCoordinator {
 
     if (state.isPlaying && !_notificationSessionActive) {
       _notificationSessionActive = true;
-      unawaited(_backgroundService.requestNotificationPermission());
     }
 
     if (!_notificationSessionActive) return;
