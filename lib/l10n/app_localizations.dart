@@ -704,6 +704,30 @@ abstract class AppLocalizations {
   /// **'Keep the metronome running with media notification and lock screen controls when you leave the app.'**
   String get backgroundPlaybackSubtitle;
 
+  /// Title of the inline prompt when notification permission is not granted
+  ///
+  /// In en, this message translates to:
+  /// **'Notification controls disabled'**
+  String get notificationPermissionPromptTitle;
+
+  /// Subtitle explaining why notification permission is helpful
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications to show playback controls on the status bar and lock screen.'**
+  String get notificationPermissionPromptSubtitle;
+
+  /// Action button label to request notification permission
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get notificationPermissionAllowButton;
+
+  /// Action button label to open system notification settings when permission is blocked
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get notificationPermissionSettingsButton;
+
   /// Header title on the Presets screen
   ///
   /// In en, this message translates to:

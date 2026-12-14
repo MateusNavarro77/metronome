@@ -18,6 +18,10 @@ class _FakeBackgroundPlaybackService implements BackgroundPlaybackService {
   int permissionRequestCalls = 0;
   int dismissCalls = 0;
 
+  NotificationPermissionStatus permissionStatus =
+      NotificationPermissionStatus.granted;
+  int openSettingsCalls = 0;
+
   @override
   Stream<BackgroundPlaybackCommand> get commands => _commandsController.stream;
 
@@ -31,8 +35,18 @@ class _FakeBackgroundPlaybackService implements BackgroundPlaybackService {
   }
 
   @override
-  Future<void> requestNotificationPermission() async {
+  Future<NotificationPermissionStatus>
+  getNotificationPermissionStatus() async => permissionStatus;
+
+  @override
+  Future<NotificationPermissionStatus> requestNotificationPermission() async {
     permissionRequestCalls++;
+    return permissionStatus;
+  }
+
+  @override
+  Future<void> openNotificationSettings() async {
+    openSettingsCalls++;
   }
 
   @override
@@ -77,12 +91,12 @@ void main() {
       await service.dispose();
     });
 
-    test('activates notification on play, requests permission, and deduplicates beat ticks and meter changes', () async {
+    test('activates notification on play without requesting permission and deduplicates beat ticks and meter changes', () async {
       await metronomeRepo.start();
       await Future<void>.delayed(Duration.zero);
 
       check(coordinator.isNotificationSessionActive).isTrue();
-      check(service.permissionRequestCalls).equals(1);
+      check(service.permissionRequestCalls).equals(0);
       check(service.syncedSnapshots.length).equals(1);
       check(service.syncedSnapshots.last)
           .equals(const BackgroundPlaybackSnapshot(isPlaying: true, bpm: 120));
@@ -195,5 +209,13 @@ void main() {
         check(service.dismissCalls).equals(1);
       },
     );
+
+    test('does not request notification permission automatically when starting playback', () async {
+      await metronomeRepo.start();
+      await Future<void>.delayed(Duration.zero);
+
+      check(service.permissionRequestCalls).equals(0);
+      check(coordinator.isNotificationSessionActive).isTrue();
+    });
   });
 }

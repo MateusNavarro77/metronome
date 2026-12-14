@@ -360,6 +360,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Keep the metronome running with media notification and lock screen controls when you leave the app.';
 
   @override
+  String get notificationPermissionPromptTitle =>
+      'Notification controls disabled';
+
+  @override
+  String get notificationPermissionPromptSubtitle =>
+      'Allow notifications to show playback controls on the status bar and lock screen.';
+
+  @override
+  String get notificationPermissionAllowButton => 'Allow';
+
+  @override
+  String get notificationPermissionSettingsButton => 'Open settings';
+
+  @override
   String get presetsHeader => 'Presets';
 
   @override

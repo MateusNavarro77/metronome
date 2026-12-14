@@ -7,6 +7,7 @@ import '../../../../data/repositories/metronome_repository.dart';
 import '../../../../data/repositories/preferences_repository.dart';
 import '../../../../data/services/app_info_service.dart';
 import '../../../../data/services/background_playback_coordinator.dart';
+import '../../../../data/services/background_playback_service.dart';
 import '../../../../data/services/url_launcher_service.dart';
 import '../../../../data/services/wakelock_coordinator.dart';
 import '../../../../domain/models/app_language.dart';
@@ -64,17 +65,23 @@ class const AppearancePreferencesState({
 class const PlaybackPreferencesState({
   required final bool isKeepScreenAwakeEnabled,
   required final bool isBackgroundPlaybackEnabled,
+  final NotificationPermissionStatus notificationPermissionStatus =
+      NotificationPermissionStatus.granted,
 }) {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is PlaybackPreferencesState &&
           other.isKeepScreenAwakeEnabled == isKeepScreenAwakeEnabled &&
-          other.isBackgroundPlaybackEnabled == isBackgroundPlaybackEnabled);
+          other.isBackgroundPlaybackEnabled == isBackgroundPlaybackEnabled &&
+          other.notificationPermissionStatus == notificationPermissionStatus);
 
   @override
-  int get hashCode =>
-      Object.hash(isKeepScreenAwakeEnabled, isBackgroundPlaybackEnabled);
+  int get hashCode => Object.hash(
+    isKeepScreenAwakeEnabled,
+    isBackgroundPlaybackEnabled,
+    notificationPermissionStatus,
+  );
 }
 
 /// ViewModel managing state for user preferences: theme mode, language, and
@@ -122,12 +129,14 @@ class PreferencesViewModel extends ChangeNotifier {
       PlaybackPreferencesState(
         isKeepScreenAwakeEnabled: _isKeepScreenAwakeEnabled,
         isBackgroundPlaybackEnabled: _isBackgroundPlaybackEnabled,
+        notificationPermissionStatus: _notificationPermissionStatus,
       ),
     );
     _appVersionNotifier = ValueNotifier<AppVersionInfo?>(null);
 
     _metronomeRepository?.setSoundSettings(_soundSettings);
     unawaited(_loadAppVersion());
+    unawaited(refreshNotificationPermissionStatus());
   }
 
   /// Repository URL for the app's source code on GitHub.
@@ -158,6 +167,8 @@ class PreferencesViewModel extends ChangeNotifier {
   SoundSettings _soundSettings;
   bool _isBackgroundPlaybackEnabled;
   bool _isKeepScreenAwakeEnabled;
+  NotificationPermissionStatus _notificationPermissionStatus =
+      NotificationPermissionStatus.granted;
   AppVersionInfo? _appVersionInfo;
   bool _isDisposed = false;
 
@@ -228,6 +239,10 @@ class PreferencesViewModel extends ChangeNotifier {
   /// Whether playback continues in the background with media notification controls.
   bool get isBackgroundPlaybackEnabled => _isBackgroundPlaybackEnabled;
 
+  /// Current platform notification permission status (Android 13+).
+  NotificationPermissionStatus get notificationPermissionStatus =>
+      _notificationPermissionStatus;
+
   /// Enables or disables background playback and media notification controls.
   Future<void> setBackgroundPlaybackEnabled(bool enabled) async {
     if (_isBackgroundPlaybackEnabled == enabled) return;
@@ -236,6 +251,46 @@ class PreferencesViewModel extends ChangeNotifier {
     notifyListeners();
     await _repository.setBackgroundPlaybackEnabled(enabled);
     await _backgroundPlaybackCoordinator?.setBackgroundPlaybackEnabled(enabled);
+
+    if (enabled && _backgroundPlaybackCoordinator != null) {
+      await refreshNotificationPermissionStatus();
+      if (_notificationPermissionStatus ==
+          NotificationPermissionStatus.denied) {
+        await requestOrOpenNotificationPermission();
+      }
+    }
+  }
+
+  /// Refreshes the cached platform notification permission status.
+  Future<void> refreshNotificationPermissionStatus() async {
+    final coordinator = _backgroundPlaybackCoordinator;
+    if (coordinator == null) return;
+    try {
+      final status = await coordinator.getNotificationPermissionStatus();
+      if (_isDisposed || _notificationPermissionStatus == status) return;
+      _notificationPermissionStatus = status;
+      _syncPlaybackSlice();
+      notifyListeners();
+    } on Object {
+      // Ignore platform channel errors in headless/test environments.
+    }
+  }
+
+  /// Requests notification permission, or opens system notification settings
+  /// when permission was permanently denied.
+  Future<void> requestOrOpenNotificationPermission() async {
+    final coordinator = _backgroundPlaybackCoordinator;
+    if (coordinator == null) return;
+    if (_notificationPermissionStatus ==
+        NotificationPermissionStatus.permanentlyDenied) {
+      await coordinator.openNotificationSettings();
+      return;
+    }
+    final status = await coordinator.requestNotificationPermission();
+    if (_isDisposed || _notificationPermissionStatus == status) return;
+    _notificationPermissionStatus = status;
+    _syncPlaybackSlice();
+    notifyListeners();
   }
 
   /// Whether the device screen stays awake while the metronome is playing
@@ -361,6 +416,7 @@ class PreferencesViewModel extends ChangeNotifier {
     _playbackNotifier.value = PlaybackPreferencesState(
       isKeepScreenAwakeEnabled: _isKeepScreenAwakeEnabled,
       isBackgroundPlaybackEnabled: _isBackgroundPlaybackEnabled,
+      notificationPermissionStatus: _notificationPermissionStatus,
     );
   }
 
