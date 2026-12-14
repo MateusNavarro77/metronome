@@ -5,22 +5,22 @@ description: Build and style Flutter UIs with package:material_3_expressive (M3E
 
 # Material 3 Expressive (`package:material_3_expressive`)
 
-Build Flutter interfaces using `package:material_3_expressive` (`^1.2.1`, requiring Flutter `>= 3.47.0` / Dart `^3.13.0`), which provides 44 direct `M3E*` widgets with spring-driven physics (`motor`), shape morphing (`material_new_shapes`), keyboard focus rings, and Material 3 design tokens.
+Build Flutter interfaces using `package:material_3_expressive` (`^1.2.5`, requiring Flutter `>= 3.47.0` / Dart `^3.13.0`), which provides 46 `M3E*` widgets across 41 component modules with spring-driven physics (`motor: ^2.0.0`), shape morphing (`material_new_shapes`), keyboard focus rings, and Material 3 design tokens.
 
 ## Core Rules & Gotchas
 
-### 1. Import `material_ui`, not `package:flutter/material.dart`
-`material_3_expressive` builds on `package:material_ui` (`^1.11.0`). Importing `package:flutter/material.dart` creates duplicate/incompatible `ThemeData`, `ColorScheme`, and `TextTheme` types (and triggers `deprecated_member_use` lints on Flutter 3.47+).
+### 1. Import `material_ui` (and `cupertino_ui`), not Flutter's legacy libraries
+`material_3_expressive` builds on `package:material_ui` (`^1.13.0`) and `package:cupertino_ui` (`^1.1.8`). Importing `package:flutter/material.dart` or `package:flutter/cupertino.dart` creates duplicate/incompatible `ThemeData`, `ColorScheme`, and `TextTheme` types (and triggers `deprecated_member_use` lints on Flutter 3.47+).
 
 ```dart
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart' hide CornerRounding, RoundedPolygon;
 ```
 
-Always `hide CornerRounding, RoundedPolygon` on `material_ui` when both packages are imported together—both `material_ui` and `material_new_shapes` (re-exported by `material_3_expressive`) export those two names, and hiding them on `material_ui` keeps expressive morph polygons unambiguous. If a custom font package like `google_fonts` generates a `TextTheme`, map it cleanly onto `M3ETypeScale` / `M3EThemeData` rather than mixing Material `TextTheme` objects directly where `M3ETypography` is expected.
+Always `hide CornerRounding, RoundedPolygon` on `material_ui` when both packages are imported together—both `material_ui` and `material_new_shapes` (re-exported by `material_3_expressive`) export those two names, and hiding them on `material_ui` keeps expressive morph polygons unambiguous. If a custom font package like `google_fonts` generates a `TextTheme`, map it cleanly onto `M3ETypeScale` / `M3EThemeData` rather than mixing Material `TextTheme` objects directly where `M3ETypography` is expected (note `material_ui ^1.13.0` also switched `ThemeData.typography` default from `Typography.material2021` to `Typography.material2025`, which populates `*Emphasized` styles by default).
 
 ### 2. Choose the right app shell: `M3EMaterialApp` vs `M3ETheme`
-- **Root of the app:** Use `M3EMaterialApp(data: M3EThemeData.light(seedColor: ...), home: ...)` instead of `MaterialApp`. It automatically provides edge-to-edge system bar styling (`drawUnderSystemBars: true`), keyboard focus ring tracking (`M3EFocusInteraction`), optional `autoTheming`, optional `dynamicColoring`, and projects `M3ETypeScale` onto `ThemeData.textTheme` and `DefaultTextStyle`.
+- **Root of the app:** Use `M3EMaterialApp(data: M3EThemeData.light(seedColor: ...), home: ...)` instead of `MaterialApp`. It provides transparent system bar styling (pass `drawUnderSystemBars: true` for edge-to-edge under system bars; defaults to `false`), keyboard focus ring tracking (`M3EFocusInteraction`), optional `autoTheming`, optional `dynamicColoring`, and projects `M3ETypeScale` onto `ThemeData.textTheme` and `DefaultTextStyle`.
 - **Controlling `ThemeMode` dynamically:** `M3EMaterialApp` does not take a `themeMode` parameter. When `autoTheming: true`, `M3EThemeController` follows platform brightness and ignores manual overrides; when `autoTheming: false`, it honors `M3EThemeController.setBrightness(...)` (falling back to `initialTheme`). To support runtime switching among `system` / `light` / `dark`, own a persistent `M3EThemeController` (for example in a `StatefulWidget` host) and toggle `autoTheming` plus `controller.setBrightness(...)`.
 - **Subtree / widget tests without `M3EMaterialApp`:** Wrap subtrees in `M3ETheme(data: ..., child: ...)` so `M3E*` widgets resolve tokens instead of falling back to defaults. Always wrap modal callers (`M3EDialog.show`, `M3EBottomSheet.show`, `M3ESideSheet.show`, `M3ESnackbar.show`) below a `Navigator` / `Overlay` (such as `M3EMaterialApp` or `MaterialApp`).
 
@@ -47,9 +47,9 @@ Load only the reference file needed for the area you are working on:
 | --- | --- | --- |
 | **Theming & Tokens** | `M3EMaterialApp`, `M3ETheme`, `M3EThemeData`, `M3EThemeController`, `M3EColorScheme`, `M3ETypography`, `M3ETypeVariations`, `M3EVariableFontConfig`, `M3EDimensions`, `M3EShapes`, `M3EMotion`, `M3EFocusRingTheme` | [references/theming-and-tokens.md](references/theming-and-tokens.md) |
 | **Actions** | `M3EButton`, `M3EIconButton`, `M3EFab`, `M3EExtendedFab`, `M3EFabMenu`, `M3EButtonGroup`, `M3ESegmentedButton`, `M3ESplitButton` | [references/actions.md](references/actions.md) |
-| **Selection & Inputs** | `M3ECheckbox`, `M3ERadio`, `M3ERadioGroup`, `M3ESwitch`, `M3EChip`, `M3EChipGroup`, `M3EDropdownMenu`, `M3ESlider`, `M3ERangeSlider`, `M3EDatePicker`, `M3ECalendarDatePicker`, `M3ETimePicker`, `M3EDialTimePicker`, `M3ETextField`, `M3ESearchBar`, `M3ESearchAnchor`, `M3ESliverSearchBar` | [references/selection-and-inputs.md](references/selection-and-inputs.md) |
-| **Containment & Navigation** | `M3ECard`, `M3ECardGroup`, `M3ECarousel`, `M3EList`, `M3EListItem`, `M3ESelection`, `M3ESelectionAppBar`, `M3EDivider`, `M3EDialog`, `M3EBottomSheet`, `M3ESideSheet`, `M3EAppBar`, `M3ETabs`, `M3ETabsView`, `M3ENavigationBar`, `M3ENavigationRail`, `M3ENavigationDrawer`, `M3EToolbar`, `M3EMenu` | [references/containment-and-navigation.md](references/containment-and-navigation.md) |
-| **Feedback & Shapes** | `M3EBadge`, `M3EProgressIndicator`, `M3ELoadingIndicator`, `M3EExpressiveLoadingIndicator`, `M3ERefreshIndicator`, `M3ETooltip`, `M3ESnackbar`, `M3EShapeKind`, `M3EShapeContainer`, `M3EShapeClipper`, `M3EMaterialNewShapes` | [references/feedback-and-shapes.md](references/feedback-and-shapes.md) |
+| **Selection & Inputs** | `M3ECheckbox`, `M3ERadio`, `M3ERadioGroup`, `M3ESwitch`, `M3EChip`, `M3EChipGroup`, `M3EDropdownMenu`, `M3ESlider`, `M3ERangeSlider`, `M3EDatePicker`, `M3ECalendarDatePicker`, `M3ETimePicker`, `M3EDialTimePicker`, `M3ETextField`, `M3ETextFormField`, `M3ESearchBar`, `M3ESearchAnchor`, `M3ESliverSearchBar` | [references/selection-and-inputs.md](references/selection-and-inputs.md) |
+| **Containment & Navigation** | `M3ECard`, `M3ECardGroup`, `M3ECarousel`, `M3EList`, `M3EListItem`, `M3ESwipeToDismissBox`, `M3ESelection`, `M3ESelectionAppBar`, `M3EDivider`, `M3EDialog`, `M3EBottomSheet`, `M3ESideSheet`, `M3EAppBar`, `M3ETabs`, `M3ETabsView`, `M3ENavigationBar`, `M3ENavigationRail`, `M3ENavigationDrawer`, `M3EToolbar`, `M3EMenu` | [references/containment-and-navigation.md](references/containment-and-navigation.md) |
+| **Feedback & Shapes** | `M3EBadge`, `M3EProgressIndicator`, `M3ELoadingIndicator`, `M3ERefreshIndicator`, `M3EScrollbar`, `M3ETooltip`, `M3ESnackbar`, `M3EShapeKind`, `M3EShapeContainer`, `M3EShapeClipper`, `M3EMaterialNewShapes` | [references/feedback-and-shapes.md](references/feedback-and-shapes.md) |
 
 ## Quick Migration Workflow (Material -> M3E)
 

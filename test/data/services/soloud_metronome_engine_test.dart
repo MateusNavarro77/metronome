@@ -261,7 +261,7 @@ void main() {
       check(backend.initializedMaxActiveVoiceCount).equals(128);
 
       await engine.dispose();
-      check(backend.disposed).isTrue();
+      check(backend.disposed).isTrue;
     });
 
     test('anchors Beat 1 past engineTime + guard and schedules one natively repeating voice per pulse with zero further FFI calls', () {
@@ -333,7 +333,7 @@ void main() {
         engine.stop();
         async.flushMicrotasks();
 
-        check(engine.isPlaying).isFalse();
+        check(engine.isPlaying).isFalse;
         check(backend.stoppedHandleIds).deepEquals(scheduledIds);
 
         final eventsCountAtStop = events.length;
@@ -509,10 +509,10 @@ void main() {
         async.flushMicrotasks();
 
         check(backend.scheduledCalls).length.equals(4);
-        check(emissions).isEmpty();
+        check(emissions).isEmpty;
 
         async.elapse(const Duration(milliseconds: 197));
-        check(emissions).isEmpty();
+        check(emissions).isEmpty;
 
         async.elapse(const Duration(milliseconds: 1));
         check(emissions).length.equals(1);
@@ -557,7 +557,7 @@ void main() {
 
         // While ma_device_start() takes 120ms, audioClock stays 0 and no UI pulse fires early.
         async.elapse(const Duration(milliseconds: 120));
-        check(emissions).isEmpty();
+        check(emissions).isEmpty;
 
         // Device transitions to started at wallTime = 120ms and begins advancing audioClock.
         backend.deviceStarted = true;
@@ -567,7 +567,7 @@ void main() {
         }
 
         // Beat 0 (audioTime = 12ms) fires at wallTime = 120 + 12 + 430 = 562ms (not 5000ms!).
-        check(emissions).isNotEmpty();
+        check(emissions).isNotEmpty;
         check(emissions.first.$2.beatIndex).equals(0);
         check(emissions.first.$1).equals(const Duration(milliseconds: 562));
 
@@ -601,7 +601,7 @@ void main() {
         async.elapse(const Duration(seconds: 10));
         check(events).length.equals(1);
         check(backend.scheduledCalls).length.equals(4);
-        check(backend.stoppedHandleIds).isEmpty();
+        check(backend.stoppedHandleIds).isEmpty;
 
         // Return to foreground at t = 10020ms: must NOT burst the 20 missed beats!
         engine.setBackgroundMode(false);
@@ -637,7 +637,7 @@ void main() {
         );
         async.flushMicrotasks();
 
-        check(backend.keepAlive).isTrue();
+        check(backend.keepAlive).isTrue;
         async.elapse(const Duration(seconds: 4));
 
         check(events).length.equals(7);
@@ -653,7 +653,7 @@ void main() {
         // 3. Stop must release keepAlive
         engine.stop();
         async.flushMicrotasks();
-        check(backend.keepAlive).isFalse();
+        check(backend.keepAlive).isFalse;
 
         // Wait 2s while stopped, then start MUTED (0 voices allocated!)
         async.elapse(const Duration(seconds: 2));
@@ -668,7 +668,7 @@ void main() {
         );
         async.flushMicrotasks();
 
-        check(backend.keepAlive).isTrue();
+        check(backend.keepAlive).isTrue;
         check(backend.scheduledCalls.length).equals(callsBeforeMute);
         async.elapse(const Duration(milliseconds: 3100));
         check(events).length.equals(4);
@@ -694,7 +694,7 @@ void main() {
           volume: double.infinity,
         );
         await engine.previewSound(sound: MetronomeSound.beep, volume: 0.0);
-        check(backend.immediateCalls).isEmpty();
+        check(backend.immediateCalls).isEmpty;
 
         await engine.previewSound(sound: MetronomeSound.drums, volume: 1.5);
         check(backend.immediateCalls).length.equals(1);
@@ -727,7 +727,7 @@ void main() {
         );
         async.flushMicrotasks();
 
-        check(backend.scheduledCalls).isEmpty();
+        check(backend.scheduledCalls).isEmpty;
         check(events).length.equals(1);
         check(fallbackClicks).equals(1);
 

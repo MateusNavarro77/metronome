@@ -35,12 +35,12 @@ void main() {
     test(
       'starts on Beat 1 (strong) and advances beats and subdivisions',
       () async {
-        check(viewModel.isPlaying).isFalse();
+        check(viewModel.isPlaying).isFalse;
         check(viewModel.bpmValue).equals(120);
         check(viewModel.tempoMarking).equals(TempoMarking.allegro);
 
         await viewModel.togglePlayStop();
-        check(viewModel.isPlaying).isTrue();
+        check(viewModel.isPlaying).isTrue;
         check(viewModel.currentBeat).equals(0);
         check(engine.emittedEvents).length.equals(1);
         check(engine.emittedEvents.first.accent).equals(BeatAccent.strong);
@@ -57,7 +57,7 @@ void main() {
 
         // Stop resets state to Beat 0
         await viewModel.togglePlayStop();
-        check(viewModel.isPlaying).isFalse();
+        check(viewModel.isPlaying).isFalse;
         check(viewModel.currentBeat).equals(0);
       },
     );
@@ -86,13 +86,13 @@ void main() {
     });
 
     test('toggles accent on/off and emits weak click on Beat 1 when accent is disabled', () async {
-      check(viewModel.isAccentEnabled).isTrue();
+      check(viewModel.isAccentEnabled).isTrue;
 
       viewModel.toggleAccent();
-      check(viewModel.isAccentEnabled).isFalse();
+      check(viewModel.isAccentEnabled).isFalse;
 
       await viewModel.togglePlayStop();
-      check(viewModel.isPlaying).isTrue();
+      check(viewModel.isPlaying).isTrue;
       check(engine.emittedEvents.first.accent).equals(BeatAccent.weak);
 
       // Advance to beat 2, still weak
@@ -102,7 +102,7 @@ void main() {
 
       // Turn accent back on during playback
       viewModel.toggleAccent();
-      check(viewModel.isAccentEnabled).isTrue();
+      check(viewModel.isAccentEnabled).isTrue;
 
       // Advance 3 more pulses to wrap to Beat 0 of bar 2
       engine.advancePulses(3);
@@ -122,22 +122,22 @@ void main() {
           preferencesRepository: prefsRepo,
         );
 
-        check(vm.isAccentEnabled).isFalse();
+        check(vm.isAccentEnabled).isFalse;
         vm.toggleAccent();
-        check(vm.isAccentEnabled).isTrue();
-        check(prefsRepo.getAccentEnabled()).isTrue();
+        check(vm.isAccentEnabled).isTrue;
+        check(prefsRepo.getAccentEnabled()).isTrue;
         vm.dispose();
       },
     );
 
     test('toggles accent on/off and emits weak click on Beat 1 when accent is disabled', () async {
-      check(viewModel.isAccentEnabled).isTrue();
+      check(viewModel.isAccentEnabled).isTrue;
 
       viewModel.toggleAccent();
-      check(viewModel.isAccentEnabled).isFalse();
+      check(viewModel.isAccentEnabled).isFalse;
 
       await viewModel.togglePlayStop();
-      check(viewModel.isPlaying).isTrue();
+      check(viewModel.isPlaying).isTrue;
       check(engine.emittedEvents.first.accent).equals(BeatAccent.weak);
 
       // Advance to beat 2, still weak
@@ -147,7 +147,7 @@ void main() {
 
       // Turn accent back on during playback
       viewModel.toggleAccent();
-      check(viewModel.isAccentEnabled).isTrue();
+      check(viewModel.isAccentEnabled).isTrue;
 
       // Advance 3 more pulses to wrap to Beat 0 of bar 2
       engine.advancePulses(3);
@@ -167,10 +167,10 @@ void main() {
           preferencesRepository: prefsRepo,
         );
 
-        check(vm.isAccentEnabled).isFalse();
+        check(vm.isAccentEnabled).isFalse;
         vm.toggleAccent();
-        check(vm.isAccentEnabled).isTrue();
-        check(prefsRepo.getAccentEnabled()).isTrue();
+        check(vm.isAccentEnabled).isTrue;
+        check(prefsRepo.getAccentEnabled()).isTrue;
         vm.dispose();
       },
     );
@@ -207,7 +207,7 @@ void main() {
       vm.loadPreset(p1);
       check(vm.bpmValue).equals(120);
       check(vm.activePresetId).equals(p1.id);
-      check(vm.hasPendingBarTransition).isFalse();
+      check(vm.hasPendingBarTransition).isFalse;
       check(engine.bpm).equals(const Bpm(120));
 
       // Start playback on Beat 0
@@ -220,9 +220,9 @@ void main() {
       check(vm.bpmValue).equals(90);
       check(vm.timeSignature).equals(TimeSignature.threeFour);
       check(vm.subdivision).equals(Subdivision.eighth);
-      check(vm.isAccentEnabled).isFalse();
-      check(vm.hasPendingBarTransition).isTrue();
-      check(engine.hasPendingBarTransition).isTrue();
+      check(vm.isAccentEnabled).isFalse;
+      check(vm.hasPendingBarTransition).isTrue;
+      check(engine.hasPendingBarTransition).isTrue;
       check(engine.bpm).equals(const Bpm(120));
       check(engine.timeSignature).equals(TimeSignature.fourFour);
 
@@ -231,7 +231,7 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       check(engine.bpm).equals(const Bpm(120));
       check(engine.emittedEvents.last.beatIndex).equals(3);
-      check(vm.hasPendingBarTransition).isTrue();
+      check(vm.hasPendingBarTransition).isTrue;
 
       // Advance into Beat 1 of the next bar -> engine switches cleanly!
       engine.advancePulses(1);
@@ -239,10 +239,10 @@ void main() {
       check(engine.bpm).equals(const Bpm(90));
       check(engine.timeSignature).equals(TimeSignature.threeFour);
       check(engine.subdivision).equals(Subdivision.eighth);
-      check(engine.isAccentEnabled).isFalse();
+      check(engine.isAccentEnabled).isFalse;
       check(engine.emittedEvents.last.beatIndex).equals(0);
       check(engine.emittedEvents.last.accent).equals(BeatAccent.weak);
-      check(vm.hasPendingBarTransition).isFalse();
+      check(vm.hasPendingBarTransition).isFalse;
     });
 
     test('activates setlist, steps prev/next, saves current as preset, and reacts to library updates (FR-PRE-08, UC-06)', () async {
@@ -281,8 +281,8 @@ void main() {
       check(vm.activeSetlistIndex).equals(0);
       check(vm.activeSetlistCurrentPosition).equals(1);
       check(vm.activeSetlistTotal).equals(2);
-      check(vm.canStepPreviousSetlistItem).isFalse();
-      check(vm.canStepNextSetlistItem).isTrue();
+      check(vm.canStepPreviousSetlistItem).isFalse;
+      check(vm.canStepNextSetlistItem).isTrue;
       check(vm.bpmValue).equals(100);
 
       // Manual BPM edit does not deactivate setlist
@@ -295,8 +295,8 @@ void main() {
       check(vm.activeSetlistIndex).equals(1);
       check(vm.activeSetlistCurrentPosition).equals(2);
       check(vm.activeSetlistTotal).equals(2);
-      check(vm.canStepPreviousSetlistItem).isTrue();
-      check(vm.canStepNextSetlistItem).isFalse();
+      check(vm.canStepPreviousSetlistItem).isTrue;
+      check(vm.canStepNextSetlistItem).isFalse;
       check(vm.bpmValue).equals(140);
       check(vm.timeSignature).equals(TimeSignature.sixEight);
 
@@ -314,13 +314,13 @@ void main() {
       check(saved).isNotNull();
       check(saved!.bpm).equals(const Bpm(116));
       check(saved.note).equals('Bridge');
-      check(saved.isFavorite).isTrue();
+      check(saved.isFavorite).isTrue;
       check(vm.activePresetId).equals(saved.id);
 
       // Deleting active setlist automatically clears active setlist
       await library.deleteSetlist(setlist.id);
       await Future<void>.delayed(Duration.zero);
-      check(vm.activeSetlist).isNull();
+      check(vm.activeSetlist).isNull;
     });
 
     test('applies preset immediately when stopped and bar-synced when playing (FR-PRE-02, FR-PRE-09)', () async {
@@ -355,7 +355,7 @@ void main() {
       vm.loadPreset(p1);
       check(vm.bpmValue).equals(120);
       check(vm.activePresetId).equals(p1.id);
-      check(vm.hasPendingBarTransition).isFalse();
+      check(vm.hasPendingBarTransition).isFalse;
       check(engine.bpm).equals(const Bpm(120));
 
       // Start playback on Beat 0
@@ -368,9 +368,9 @@ void main() {
       check(vm.bpmValue).equals(90);
       check(vm.timeSignature).equals(TimeSignature.threeFour);
       check(vm.subdivision).equals(Subdivision.eighth);
-      check(vm.isAccentEnabled).isFalse();
-      check(vm.hasPendingBarTransition).isTrue();
-      check(engine.hasPendingBarTransition).isTrue();
+      check(vm.isAccentEnabled).isFalse;
+      check(vm.hasPendingBarTransition).isTrue;
+      check(engine.hasPendingBarTransition).isTrue;
       check(engine.bpm).equals(const Bpm(120));
       check(engine.timeSignature).equals(TimeSignature.fourFour);
 
@@ -379,7 +379,7 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       check(engine.bpm).equals(const Bpm(120));
       check(engine.emittedEvents.last.beatIndex).equals(3);
-      check(vm.hasPendingBarTransition).isTrue();
+      check(vm.hasPendingBarTransition).isTrue;
 
       // Advance into Beat 1 of the next bar -> engine switches cleanly!
       engine.advancePulses(1);
@@ -387,10 +387,10 @@ void main() {
       check(engine.bpm).equals(const Bpm(90));
       check(engine.timeSignature).equals(TimeSignature.threeFour);
       check(engine.subdivision).equals(Subdivision.eighth);
-      check(engine.isAccentEnabled).isFalse();
+      check(engine.isAccentEnabled).isFalse;
       check(engine.emittedEvents.last.beatIndex).equals(0);
       check(engine.emittedEvents.last.accent).equals(BeatAccent.weak);
-      check(vm.hasPendingBarTransition).isFalse();
+      check(vm.hasPendingBarTransition).isFalse;
     });
 
     test('activates setlist, steps prev/next, saves current as preset, and reacts to library updates (FR-PRE-08, UC-06)', () async {
@@ -429,8 +429,8 @@ void main() {
       check(vm.activeSetlistIndex).equals(0);
       check(vm.activeSetlistCurrentPosition).equals(1);
       check(vm.activeSetlistTotal).equals(2);
-      check(vm.canStepPreviousSetlistItem).isFalse();
-      check(vm.canStepNextSetlistItem).isTrue();
+      check(vm.canStepPreviousSetlistItem).isFalse;
+      check(vm.canStepNextSetlistItem).isTrue;
       check(vm.bpmValue).equals(100);
 
       // Manual BPM edit does not deactivate setlist
@@ -443,8 +443,8 @@ void main() {
       check(vm.activeSetlistIndex).equals(1);
       check(vm.activeSetlistCurrentPosition).equals(2);
       check(vm.activeSetlistTotal).equals(2);
-      check(vm.canStepPreviousSetlistItem).isTrue();
-      check(vm.canStepNextSetlistItem).isFalse();
+      check(vm.canStepPreviousSetlistItem).isTrue;
+      check(vm.canStepNextSetlistItem).isFalse;
       check(vm.bpmValue).equals(140);
       check(vm.timeSignature).equals(TimeSignature.sixEight);
 
@@ -462,13 +462,13 @@ void main() {
       check(saved).isNotNull();
       check(saved!.bpm).equals(const Bpm(116));
       check(saved.note).equals('Bridge');
-      check(saved.isFavorite).isTrue();
+      check(saved.isFavorite).isTrue;
       check(vm.activePresetId).equals(saved.id);
 
       // Deleting active setlist automatically clears active setlist
       await library.deleteSetlist(setlist.id);
       await Future<void>.delayed(Duration.zero);
-      check(vm.activeSetlist).isNull();
+      check(vm.activeSetlist).isNull;
     });
   });
 }

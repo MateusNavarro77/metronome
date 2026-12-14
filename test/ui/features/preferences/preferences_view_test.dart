@@ -123,15 +123,15 @@ void main() {
         );
         expect(find.text('Physical metronome style'), findsOneWidget);
         expect(styleSwitch, findsOneWidget);
-        check(viewModel.usePhysicalMetronomeStyle).isFalse();
+        check(viewModel.usePhysicalMetronomeStyle).isFalse;
         expect(find.text('BPM slider position'), findsNothing);
         expect(find.byKey(const Key('bpm_slider_position_left')), findsNothing);
 
         // Enable physical metronome style -> reveals Left/Right position tiles
         await tester.tap(styleSwitch);
         await tester.pumpAndSettle();
-        check(viewModel.usePhysicalMetronomeStyle).isTrue();
-        check(repo.getUsePhysicalMetronomeStyle()).isTrue();
+        check(viewModel.usePhysicalMetronomeStyle).isTrue;
+        check(repo.getUsePhysicalMetronomeStyle()).isTrue;
 
         expect(find.text('BPM slider position'), findsOneWidget);
         expect(
@@ -163,7 +163,7 @@ void main() {
         // Disabling physical metronome style collapses position tiles again
         await tester.tap(styleSwitch);
         await tester.pumpAndSettle();
-        check(viewModel.usePhysicalMetronomeStyle).isFalse();
+        check(viewModel.usePhysicalMetronomeStyle).isFalse;
         expect(find.byKey(const Key('bpm_slider_position_left')), findsNothing);
 
         // Switch language mode via M3EDropdownMenu
@@ -228,7 +228,7 @@ void main() {
         await tester.ensureVisible(muteSwitch);
         await tester.tap(muteSwitch);
         await tester.pumpAndSettle();
-        check(viewModel.isMuted).isTrue();
+        check(viewModel.isMuted).isTrue;
         check(viewModel.strongVolume).equals(savedStrongBeforeMute);
 
         await tester.runAsync(() => GoogleFonts.pendingFonts());
@@ -344,13 +344,13 @@ void main() {
 
       expect(find.text('Playback'), findsOneWidget);
       expect(find.text('Keep screen awake'), findsOneWidget);
-      check(viewModel.isKeepScreenAwakeEnabled).isTrue();
+      check(viewModel.isKeepScreenAwakeEnabled).isTrue;
 
       await tester.tap(keepAwakeFinder);
       await tester.pumpAndSettle();
 
-      check(viewModel.isKeepScreenAwakeEnabled).isFalse();
-      check(repo.getKeepScreenAwake()).isFalse();
+      check(viewModel.isKeepScreenAwakeEnabled).isFalse;
+      check(repo.getKeepScreenAwake()).isFalse;
 
       final bgSwitchFinder = find.byKey(
         const Key('background_playback_switch'),
@@ -359,13 +359,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Play in background'), findsOneWidget);
-      check(viewModel.isBackgroundPlaybackEnabled).isTrue();
+      check(viewModel.isBackgroundPlaybackEnabled).isTrue;
 
       await tester.tap(bgSwitchFinder);
       await tester.pumpAndSettle();
 
-      check(viewModel.isBackgroundPlaybackEnabled).isFalse();
-      check(repo.getBackgroundPlaybackEnabled()).isFalse();
+      check(viewModel.isBackgroundPlaybackEnabled).isFalse;
+      check(repo.getBackgroundPlaybackEnabled()).isFalse;
 
       await tester.runAsync(() => GoogleFonts.pendingFonts());
       await tester.pump();

@@ -15,7 +15,7 @@ void main() {
       'returns null on first tap and computes BPM from the second tap onwards',
       () {
         final first = calculator.registerTap(Duration.zero);
-        check(first).isNull();
+        check(first).isNull;
         check(calculator.tapCount).equals(1);
 
         // 500 ms interval = 120 BPM
@@ -51,7 +51,7 @@ void main() {
       final afterPause = calculator.registerTap(
         const Duration(milliseconds: 2501),
       );
-      check(afterPause).isNull();
+      check(afterPause).isNull;
       check(calculator.tapCount).equals(1);
 
       // Next tap 1000 ms later -> 60 BPM

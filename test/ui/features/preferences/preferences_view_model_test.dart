@@ -30,11 +30,11 @@ void main() {
       check(vm.themeMode).equals(AppThemeMode.system);
       check(vm.materialThemeMode).equals(ThemeMode.system);
       check(vm.language).equals(AppLanguage.system);
-      check(vm.materialLocale).isNull();
+      check(vm.materialLocale).isNull;
       check(vm.bpmSliderPosition).equals(BpmSliderPosition.right);
-      check(vm.usePhysicalMetronomeStyle).isFalse();
+      check(vm.usePhysicalMetronomeStyle).isFalse;
       check(vm.soundSettings).equals(const SoundSettings());
-      check(vm.isKeepScreenAwakeEnabled).isTrue();
+      check(vm.isKeepScreenAwakeEnabled).isTrue;
       check(metronomeRepo.state.soundSettings).equals(const SoundSettings());
     });
 
@@ -58,12 +58,12 @@ void main() {
 
       await metronomeRepo.start();
       await Future<void>.delayed(Duration.zero);
-      check(wakelockCoordinator.isWakelockActive).isTrue();
+      check(wakelockCoordinator.isWakelockActive).isTrue;
 
       await vm.setKeepScreenAwake(false);
-      check(vm.isKeepScreenAwakeEnabled).isFalse();
-      check(repo.getKeepScreenAwake()).isFalse();
-      check(wakelockCoordinator.isWakelockActive).isFalse();
+      check(vm.isKeepScreenAwakeEnabled).isFalse;
+      check(repo.getKeepScreenAwake()).isFalse;
+      check(wakelockCoordinator.isWakelockActive).isFalse;
       check(notified).equals(1);
 
       // Setting same value again does not re-notify
@@ -71,8 +71,8 @@ void main() {
       check(notified).equals(1);
 
       await vm.setKeepScreenAwake(true);
-      check(vm.isKeepScreenAwakeEnabled).isTrue();
-      check(wakelockCoordinator.isWakelockActive).isTrue();
+      check(vm.isKeepScreenAwakeEnabled).isTrue;
+      check(wakelockCoordinator.isWakelockActive).isTrue;
       check(notified).equals(2);
 
       await wakelockCoordinator.dispose();
@@ -119,7 +119,7 @@ void main() {
       check(vm.materialLocale).equals(const Locale('en'));
 
       await vm.setLanguage(AppLanguage.system);
-      check(vm.materialLocale).isNull();
+      check(vm.materialLocale).isNull;
     });
 
     test(
@@ -158,11 +158,11 @@ void main() {
         var notified = 0;
         vm.addListener(() => notified++);
 
-        check(vm.usePhysicalMetronomeStyle).isFalse();
+        check(vm.usePhysicalMetronomeStyle).isFalse;
 
         await vm.setUsePhysicalMetronomeStyle(true);
-        check(vm.usePhysicalMetronomeStyle).isTrue();
-        check(repo.getUsePhysicalMetronomeStyle()).isTrue();
+        check(vm.usePhysicalMetronomeStyle).isTrue;
+        check(repo.getUsePhysicalMetronomeStyle()).isTrue;
         check(notified).equals(1);
 
         // Setting the same value does not re-notify
@@ -170,8 +170,8 @@ void main() {
         check(notified).equals(1);
 
         await vm.setUsePhysicalMetronomeStyle(false);
-        check(vm.usePhysicalMetronomeStyle).isFalse();
-        check(repo.getUsePhysicalMetronomeStyle()).isFalse();
+        check(vm.usePhysicalMetronomeStyle).isFalse;
+        check(repo.getUsePhysicalMetronomeStyle()).isFalse;
         check(notified).equals(2);
       },
     );
@@ -211,7 +211,7 @@ void main() {
       await vm.setMuted(true);
       await vm.selectSound(MetronomeSound.beep);
       check(vm.selectedSound).equals(MetronomeSound.beep);
-      check(engine.previewedSounds).isEmpty();
+      check(engine.previewedSounds).isEmpty;
 
       // Unmuted while playing: updates timbre live on engine, no overlapping preview
       await vm.setMuted(false);
@@ -219,7 +219,7 @@ void main() {
       await vm.selectSound(MetronomeSound.drums);
       check(vm.selectedSound).equals(MetronomeSound.drums);
       check(engine.soundSettings.sound).equals(MetronomeSound.drums);
-      check(engine.previewedSounds).isEmpty();
+      check(engine.previewedSounds).isEmpty;
 
       await metronomeRepo.stop();
     });
@@ -251,11 +251,11 @@ void main() {
         );
 
         await vm.setMuted(true);
-        check(vm.isMuted).isTrue();
+        check(vm.isMuted).isTrue;
         check(vm.strongVolume).equals(80);
         check(vm.weakVolume).equals(45);
         check(vm.subdivisionVolume).equals(20);
-        check(repo.getSoundSettings().isMuted).isTrue();
+        check(repo.getSoundSettings().isMuted).isTrue;
         check(engine.soundSettings.effectiveVolumeFor(BeatAccent.strong))
             .equals(0.0);
       },
@@ -285,7 +285,7 @@ void main() {
       check(withoutBuild.formatted).equals('1.3.0');
 
       final opened = await vm.openUrl(PreferencesViewModel.sourceCodeUri);
-      check(opened).isTrue();
+      check(opened).isTrue;
       check(launchedUris).deepEquals([PreferencesViewModel.sourceCodeUri]);
     });
   });

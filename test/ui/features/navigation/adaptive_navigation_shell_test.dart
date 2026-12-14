@@ -206,7 +206,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Stopped initially
-        check(harness.engine.isPlaying).isFalse();
+        check(harness.engine.isPlaying).isFalse;
         expect(
           tester
               .widget<M3EFab>(find.byKey(const Key('toolbar_play_stop_fab')))
@@ -226,7 +226,7 @@ void main() {
 
         await tester.tap(find.byKey(const Key('toolbar_play_stop_fab')));
         await tester.pumpAndSettle();
-        check(harness.engine.isPlaying).isTrue();
+        check(harness.engine.isPlaying).isTrue;
         expect(
           tester
               .widget<M3EFab>(find.byKey(const Key('toolbar_play_stop_fab')))
@@ -246,7 +246,7 @@ void main() {
 
         await tester.tap(find.byKey(const Key('toolbar_play_stop_fab')));
         await tester.pumpAndSettle();
-        check(harness.engine.isPlaying).isFalse();
+        check(harness.engine.isPlaying).isFalse;
         expect(
           tester
               .widget<M3EFab>(find.byKey(const Key('toolbar_play_stop_fab')))
@@ -296,7 +296,7 @@ void main() {
         // Toggle play via rail FAB while on Presets
         await tester.tap(find.byKey(const Key('rail_play_stop_fab_icon')));
         await tester.pumpAndSettle();
-        check(harness.engine.isPlaying).isTrue();
+        check(harness.engine.isPlaying).isTrue;
         expect(
           tester
               .widget<Icon>(find.byKey(const Key('rail_play_stop_fab_icon')))
@@ -311,7 +311,7 @@ void main() {
 
         await tester.tap(find.byKey(const Key('rail_play_stop_fab_icon')));
         await tester.pumpAndSettle();
-        check(harness.engine.isPlaying).isFalse();
+        check(harness.engine.isPlaying).isFalse;
         expect(
           tester
               .widget<Icon>(find.byKey(const Key('rail_play_stop_fab_icon')))
@@ -365,25 +365,25 @@ void main() {
       // Start playing
       await tester.tap(find.byKey(const Key('play_stop_button')));
       await tester.pump();
-      check(harness.engine.isPlaying).isTrue();
+      check(harness.engine.isPlaying).isTrue;
 
       // Switch to Presets
       await tester.tap(find.bySemanticsLabel('Presets'));
       await tester.pumpAndSettle();
 
       // Engine is still playing!
-      check(harness.engine.isPlaying).isTrue();
+      check(harness.engine.isPlaying).isTrue;
 
       // Switch to Setlists
       await tester.tap(find.bySemanticsLabel('Setlists'));
       await tester.pumpAndSettle();
-      check(harness.engine.isPlaying).isTrue();
+      check(harness.engine.isPlaying).isTrue;
 
       // Return to Metronome
       await tester.tap(find.bySemanticsLabel('Metronome'));
       await tester.pumpAndSettle();
 
-      check(harness.engine.isPlaying).isTrue();
+      check(harness.engine.isPlaying).isTrue;
     });
 
     testWidgets(
@@ -408,7 +408,7 @@ void main() {
               )
               .first,
         );
-        check(shellScaffold.extendBody).isTrue();
+        check(shellScaffold.extendBody).isTrue;
 
         // Switch to Settings (scrollable PreferencesView)
         await tester.tap(find.bySemanticsLabel('Settings'));
@@ -425,7 +425,7 @@ void main() {
 
         // Scrollable viewport extends behind the floating toolbar to screen bottom
         check(scrollViewRect.bottom).equals(700.0);
-        check(scrollViewRect.bottom > toolbarRect.top).isTrue();
+        check(scrollViewRect.bottom > toolbarRect.top).isTrue;
 
         // Scrolling to the end clears the last card above the floating toolbar
         final scrollable = tester.state<ScrollableState>(
@@ -440,7 +440,7 @@ void main() {
         final lastCardRect = tester.getRect(
           find.byKey(const Key('playback_section_card')),
         );
-        check(lastCardRect.bottom <= toolbarRect.top).isTrue();
+        check(lastCardRect.bottom <= toolbarRect.top).isTrue;
       },
     );
   });

@@ -243,7 +243,7 @@ void main() {
           expect(find.text('Activated "Main Stage"'), findsOneWidget);
           await tester.tap(find.text('Metronome'));
           await tester.pumpAndSettle();
-          check(navigatedToMetronome).isTrue();
+          check(navigatedToMetronome).isTrue;
 
           // Overflow menu: Delete setlist immediately + Undo restores setlist & active state
           await tester.tap(find.byKey(Key('setlist_menu_button_$setlistId')));
@@ -251,8 +251,8 @@ void main() {
           await tester.tap(find.text('Delete'));
           await tester.pumpAndSettle();
 
-          check(libraryRepo.setlists).isEmpty();
-          check(metronomeVm.activeSetlist).isNull();
+          check(libraryRepo.setlists).isEmpty;
+          check(metronomeVm.activeSetlist).isNull;
           expect(find.text('Deleted "Main Stage"'), findsOneWidget);
 
           await tester.tap(find.text('Undo'));
@@ -332,7 +332,7 @@ void main() {
             const Offset(-360, 0),
           );
           await tester.pumpAndSettle();
-          check(libraryRepo.getSetlistById(setlist.id)).isNull();
+          check(libraryRepo.getSetlistById(setlist.id)).isNull;
           await tester.tap(find.text('Undo'));
           await tester.pumpAndSettle();
           check(libraryRepo.getSetlistById(setlist.id)).isNotNull();
@@ -405,8 +405,7 @@ void main() {
           );
           await tester.tap(find.byKey(const Key('preset_editor_save_button')));
           await tester.pumpAndSettle();
-          check(libraryRepo.presets.any((p) => p.name == 'Quick Save'))
-              .isTrue();
+          check(libraryRepo.presets.any((p) => p.name == 'Quick Save')).isTrue;
 
           // Dismiss the 2s save confirmation SnackBar so it does not overlay
           // the bottom stepper bar.
@@ -442,7 +441,7 @@ void main() {
           await tester.ensureVisible(find.byKey(const Key('play_stop_button')));
           await tester.tap(find.byKey(const Key('play_stop_button')));
           await tester.pumpAndSettle();
-          check(metronomeVm.isPlaying).isTrue();
+          check(metronomeVm.isPlaying).isTrue;
 
           await tester.ensureVisible(
             find.byKey(const Key('setlist_next_button')),
@@ -468,7 +467,7 @@ void main() {
 
           check(engine.bpm).equals(const Bpm(150));
           check(engine.timeSignature).equals(TimeSignature.threeFour);
-          check(metronomeVm.hasPendingBarTransition).isFalse();
+          check(metronomeVm.hasPendingBarTransition).isFalse;
           expect(
             find.byKey(const Key('setlist_pending_transition_badge')),
             findsNothing,
@@ -521,11 +520,11 @@ void main() {
         var notifications = 0;
         setlistsVm.addListener(() => notifications++);
 
-        check(setlistsVm.isPlayingListenable.value).isFalse();
+        check(setlistsVm.isPlayingListenable.value).isFalse;
         await metronomeRepo.togglePlayStop();
         await Future<void>.delayed(Duration.zero);
         check(notifications).equals(0);
-        check(setlistsVm.isPlayingListenable.value).isTrue();
+        check(setlistsVm.isPlayingListenable.value).isTrue;
 
         engine.advancePulses(3);
         await Future<void>.delayed(Duration.zero);
