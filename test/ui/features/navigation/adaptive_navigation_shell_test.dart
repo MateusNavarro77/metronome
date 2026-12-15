@@ -427,9 +427,12 @@ void main() {
 
         // Scrollable viewport extends behind the floating toolbar to screen bottom
         check(scrollViewRect.bottom).equals(700.0);
+        check(toolbarRect.height < 120.0).isTrue;
+        check(toolbarRect.top > 500.0).isTrue;
         check(scrollViewRect.bottom > toolbarRect.top).isTrue;
 
         // Scrolling to the end clears the last card above the floating toolbar
+        // without leaving a large empty gap at the bottom.
         final scrollable = tester.state<ScrollableState>(
           find.descendant(
             of: scrollViewFinder,
@@ -440,9 +443,10 @@ void main() {
         await tester.pumpAndSettle();
 
         final lastCardRect = tester.getRect(
-          find.byKey(const Key('playback_section_card')),
+          find.byKey(const Key('about_section_card')),
         );
         check(lastCardRect.bottom <= toolbarRect.top).isTrue;
+        check(lastCardRect.bottom >= toolbarRect.top - 40.0).isTrue;
       },
     );
   });

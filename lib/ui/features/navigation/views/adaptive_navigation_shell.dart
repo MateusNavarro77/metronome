@@ -222,61 +222,66 @@ class _AdaptiveNavigationShellState extends State<AdaptiveNavigationShell>
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-              child: M3EFabHorizontalFloatingToolbar(
-                key: const Key('adaptive_navigation_toolbar'),
-                expanded: true,
+              child: Align(
                 alignment: Alignment.bottomCenter,
-                fabPosition: M3EFloatingToolbarHorizontalFabPosition.end,
-                floatingActionButton: ValueListenableBuilder<bool>(
-                  valueListenable:
-                      widget.metronomeViewModel.isPlayingListenable,
-                  builder: (context, isPlaying, _) {
-                    final fabIcon = isPlaying
-                        ? Icons.stop_rounded
-                        : Icons.play_arrow_rounded;
-                    final fabSemantics = isPlaying
-                        ? l10n.stopMetronomeSemantics
-                        : l10n.startMetronomeSemantics;
-                    final fabColor = isPlaying
-                        ? M3EFabColor.tertiary
-                        : M3EFabColor.primary;
-                    return M3EFab(
-                      key: const Key('toolbar_play_stop_fab'),
-                      icon: Icon(
-                        fabIcon,
-                        key: const Key('toolbar_play_stop_fab_icon'),
-                      ),
-                      tooltip: fabSemantics,
-                      color: fabColor,
-                      onPressed: widget.metronomeViewModel.togglePlayStop,
-                    );
-                  },
-                ),
-                content: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: destinations.map((item) {
-                    final isSelected = item.index == _currentIndex;
-                    return Semantics(
-                      label: item.label,
-                      button: true,
-                      selected: isSelected,
-                      excludeSemantics: true,
-                      child: IconButton(
-                        icon: Icon(isSelected ? item.selectedIcon : item.icon),
-                        color: isSelected
-                            ? context.colorScheme.onSecondaryContainer
-                            : context.colorScheme.onSurfaceVariant,
-                        style: isSelected
-                            ? IconButton.styleFrom(
-                                backgroundColor:
-                                    context.colorScheme.secondaryContainer,
-                              )
-                            : null,
-                        tooltip: item.label,
-                        onPressed: () => _onDestinationSelected(item.index),
-                      ),
-                    );
-                  }).toList(),
+                heightFactor: 1.0,
+                child: M3EFabHorizontalFloatingToolbar(
+                  key: const Key('adaptive_navigation_toolbar'),
+                  expanded: true,
+                  fabPosition: M3EFloatingToolbarHorizontalFabPosition.end,
+                  floatingActionButton: ValueListenableBuilder<bool>(
+                    valueListenable:
+                        widget.metronomeViewModel.isPlayingListenable,
+                    builder: (context, isPlaying, _) {
+                      final fabIcon = isPlaying
+                          ? Icons.stop_rounded
+                          : Icons.play_arrow_rounded;
+                      final fabSemantics = isPlaying
+                          ? l10n.stopMetronomeSemantics
+                          : l10n.startMetronomeSemantics;
+                      final fabColor = isPlaying
+                          ? M3EFabColor.tertiary
+                          : M3EFabColor.primary;
+                      return M3EFab(
+                        key: const Key('toolbar_play_stop_fab'),
+                        icon: Icon(
+                          fabIcon,
+                          key: const Key('toolbar_play_stop_fab_icon'),
+                        ),
+                        tooltip: fabSemantics,
+                        color: fabColor,
+                        onPressed: widget.metronomeViewModel.togglePlayStop,
+                      );
+                    },
+                  ),
+                  content: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: destinations.map((item) {
+                      final isSelected = item.index == _currentIndex;
+                      return Semantics(
+                        label: item.label,
+                        button: true,
+                        selected: isSelected,
+                        excludeSemantics: true,
+                        child: IconButton(
+                          icon: Icon(
+                            isSelected ? item.selectedIcon : item.icon,
+                          ),
+                          color: isSelected
+                              ? context.colorScheme.onSecondaryContainer
+                              : context.colorScheme.onSurfaceVariant,
+                          style: isSelected
+                              ? IconButton.styleFrom(
+                                  backgroundColor:
+                                      context.colorScheme.secondaryContainer,
+                                )
+                              : null,
+                          tooltip: item.label,
+                          onPressed: () => _onDestinationSelected(item.index),
+                        ),
+                      );
+                    }).toList(),
+                  ),
                 ),
               ),
             ),
