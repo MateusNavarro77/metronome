@@ -27,12 +27,18 @@ class MetronomeDimens {
 
   // Component Metrics & Touch Targets
   final double minTouchTarget = 48.0;
-  final double pulseButtonSize = 96.0;
-  final double pulseButtonSizeCompact = 80.0;
-  final double pulseButtonSizeExtraCompact = 60.0;
-  final double tapTempoHeight = 96.0;
-  final double tapTempoHeightCompact = 80.0;
-  final double tapTempoHeightExtraCompact = 60.0;
+  final double pulseButtonSize = 84.0;
+  final double pulseButtonSizeCompact = 68.0;
+  final double pulseButtonSizeExtraCompact = 54.0;
+  final double transportStepperWidth = 56.0;
+  final double transportStepperWidthCompact = 48.0;
+  final double transportStepperWidthExtraCompact = 48.0;
+  final double transportStepperHeight = 72.0;
+  final double transportStepperHeightCompact = 58.0;
+  final double transportStepperHeightExtraCompact = 48.0;
+  final double tapTempoHeight = 76.0;
+  final double tapTempoHeightCompact = 60.0;
+  final double tapTempoHeightExtraCompact = 48.0;
   final double stepperButtonSize = 56.0;
   final double stepperIconSize = 28.0;
   final double badgeDotSize = 8.0;

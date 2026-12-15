@@ -228,6 +228,7 @@ class _PresetsViewBodyState extends State<_PresetsViewBody> {
                             ),
                             FilterChip(
                               key: const Key('presets_filter_favorites_chip'),
+                              showCheckmark: false,
                               label: Text(
                                 l10n.filterFavoritesLabel(filter.favoriteCount),
                               ),

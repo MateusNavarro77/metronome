@@ -470,5 +470,33 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       check(vm.activeSetlist).isNull;
     });
+
+    test('bpmBoundsListenable updates only at min/max BPM boundaries', () {
+      var notifications = 0;
+      viewModel.bpmBoundsListenable.addListener(() => notifications++);
+
+      check(viewModel.bpmBoundsListenable.value).equals(
+        const BpmStepBoundsState(canDecrement: true, canIncrement: true),
+      );
+
+      // Stepping within (30, 300) does not notify bounds listeners
+      viewModel.adjustBpm(1);
+      viewModel.adjustBpm(-1);
+      check(notifications).equals(0);
+
+      // Reaching min disables decrement
+      viewModel.setBpm(Bpm.min);
+      check(notifications).equals(1);
+      check(viewModel.bpmBoundsListenable.value).equals(
+        const BpmStepBoundsState(canDecrement: false, canIncrement: true),
+      );
+
+      // Reaching max enables decrement and disables increment
+      viewModel.setBpm(Bpm.max);
+      check(notifications).equals(2);
+      check(viewModel.bpmBoundsListenable.value).equals(
+        const BpmStepBoundsState(canDecrement: true, canIncrement: false),
+      );
+    });
   });
 }

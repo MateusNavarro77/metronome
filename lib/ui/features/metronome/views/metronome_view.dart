@@ -97,11 +97,15 @@ class _MetronomeViewState extends State<MetronomeView> {
                 availableHeight < context.dimens.compactHeightBreakpoint;
             final isExtraCompactHeight =
                 availableHeight < context.dimens.extraCompactHeightBreakpoint;
-            final gap = isExtraCompactHeight
-                ? context.dimens.spaceXs
-                : (isCompactHeight
-                      ? context.dimens.spaceXs + 2
-                      : context.dimens.spaceMd);
+            final isSideBySideTransport =
+                constraints.maxWidth >= 480 && availableHeight < 480;
+            final gap = isSideBySideTransport
+                ? 2.0
+                : (isExtraCompactHeight
+                      ? context.dimens.spaceXs
+                      : (isCompactHeight
+                            ? context.dimens.spaceXs + 2
+                            : context.dimens.spaceMd));
             final horizontalPadding = isWide
                 ? context.dimens.spaceLg
                 : (isCompactWidth
@@ -159,9 +163,11 @@ class _MetronomeViewState extends State<MetronomeView> {
                                 isCompact: isCompactHeight,
                               ),
                               SizedBox(
-                                height: isExtraCompactHeight
-                                    ? context.dimens.spaceXs
-                                    : context.dimens.spaceSm,
+                                height: isSideBySideTransport
+                                    ? 2.0
+                                    : (isExtraCompactHeight
+                                          ? context.dimens.spaceXs
+                                          : context.dimens.spaceSm),
                               ),
                               ValueListenableBuilder<MeterConfigState>(
                                 valueListenable: viewModel.meterListenable,
@@ -205,7 +211,7 @@ class _MetronomeViewState extends State<MetronomeView> {
                             },
                           ),
                           SizedBox(height: gap),
-                          // Transport Controls (Tap tempo + Circular Play/Stop Pulse CTA)
+                          // Transport Controls (Tap tempo above M3E - | Play/Stop | + Button Group)
                           ValueListenableBuilder<bool>(
                             valueListenable: viewModel.isPlayingListenable,
                             builder: (context, isPlaying, _) {
@@ -213,9 +219,17 @@ class _MetronomeViewState extends State<MetronomeView> {
                                 isPlaying: isPlaying,
                                 isCompact: isCompactHeight,
                                 isExtraCompact: isExtraCompactHeight,
+                                isSideBySide: isSideBySideTransport,
+                                bpmBoundsListenable:
+                                    viewModel.bpmBoundsListenable,
                                 onTogglePlayStop: viewModel.togglePlayStop,
                                 onTapTempo: (timestamp) => viewModel
                                     .registerTapTempo(timestamp: timestamp),
+                                onAdjustBpm: viewModel.adjustBpm,
+                                onStartHoldAdjust:
+                                    viewModel.startContinuousBpmAdjustment,
+                                onStopHoldAdjust:
+                                    viewModel.stopContinuousBpmAdjustment,
                               );
                             },
                           ),

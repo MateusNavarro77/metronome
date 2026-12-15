@@ -80,9 +80,6 @@ class _BpmControlSectionState extends State<BpmControlSection> {
         tempoMarking: widget.tempoMarking,
         isCompact: widget.isCompact,
         isExtraCompact: widget.isExtraCompact,
-        onAdjustBpm: widget.onAdjustBpm,
-        onStartHoldAdjust: widget.onStartHoldAdjust,
-        onStopHoldAdjust: widget.onStopHoldAdjust,
         onSliderChanged: widget.onSliderChanged,
       );
     }
@@ -118,6 +115,7 @@ class _BpmControlSectionState extends State<BpmControlSection> {
       max: Bpm.max,
       compact: widget.isCompact,
       extraCompact: widget.isExtraCompact,
+      showStepperButtons: false,
       decrementSemanticLabel: l10n.decreaseBpmSemantics,
       incrementSemanticLabel: l10n.increaseBpmSemantics,
       sliderSemanticLabel: l10n.bpmSliderSemantics,
@@ -156,17 +154,14 @@ class _BpmControlSectionState extends State<BpmControlSection> {
   }
 }
 
-/// Classic horizontal BPM layout with `-`/`+` flanking the numeric display and
-/// a horizontal [M3ESlider] covering `30..300` BPM.
+/// Classic horizontal BPM layout with centered numeric readout and a
+/// horizontal [M3ESlider] covering `30..300` BPM.
 class _ClassicBpmControl extends StatelessWidget {
   const _ClassicBpmControl({
     required this.bpm,
     required this.tempoMarking,
     required this.isCompact,
     required this.isExtraCompact,
-    required this.onAdjustBpm,
-    required this.onStartHoldAdjust,
-    required this.onStopHoldAdjust,
     required this.onSliderChanged,
   });
 
@@ -174,9 +169,6 @@ class _ClassicBpmControl extends StatelessWidget {
   final TempoMarking tempoMarking;
   final bool isCompact;
   final bool isExtraCompact;
-  final ValueChanged<int> onAdjustBpm;
-  final ValueChanged<int> onStartHoldAdjust;
-  final VoidCallback onStopHoldAdjust;
   final ValueChanged<int> onSliderChanged;
 
   @override
@@ -189,7 +181,7 @@ class _ClassicBpmControl extends StatelessWidget {
     final verticalPad = isExtraCompact
         ? 0.0
         : (isCompact ? context.dimens.spaceSm : context.dimens.spaceMd);
-    final numberFontSize = isExtraCompact ? 44.0 : (isCompact ? 52.0 : 64.0);
+    final numberFontSize = isExtraCompact ? 40.0 : (isCompact ? 52.0 : 64.0);
     final heroTextScaler = MediaQuery.textScalerOf(context)
         .clamp(maxScaleFactor: 1.15);
 
@@ -225,68 +217,33 @@ class _ClassicBpmControl extends StatelessWidget {
                 ? 2.0
                 : (isCompact ? context.dimens.spaceXs : context.dimens.spaceSm),
           ),
-          // Hero BPM value flanked by - and + buttons
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _ClassicStepperButton(
-                buttonKey: const Key('bpm_decrement_button'),
-                icon: Icons.remove_rounded,
-                semanticLabel: l10n.decreaseBpmSemantics,
-                enabled: bpm > Bpm.min,
-                compact: isExtraCompact || isCompactWidth,
-                onTap: () => onAdjustBpm(-1),
-                onHoldStart: () => onStartHoldAdjust(-1),
-                onHoldEnd: onStopHoldAdjust,
-              ),
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: context.dimens.spaceSm,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Semantics(
-                        label: l10n.bpmValueSemantics(bpm, tempoMarking.label),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            '$bpm',
-                            key: const Key('bpm_value_text'),
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            textScaler: heroTextScaler,
-                            style: context.textTheme.displayLarge?.copyWith(
-                              fontSize: numberFontSize,
-                              fontWeight: FontWeight.w700,
-                              height: 1.0,
-                              color: context.colorScheme.onSurface,
-                            ),
-                          ),
-                        ),
-                      ),
-                      Text(
-                        l10n.bpmUnit,
-                        style: context.textTheme.labelMedium?.copyWith(
-                          color: context.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
+          // Hero BPM value centered cleanly above the horizontal slider
+          Semantics(
+            label: l10n.bpmValueSemantics(bpm, tempoMarking.label),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '$bpm',
+                key: const Key('bpm_value_text'),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                textScaler: heroTextScaler,
+                style: context.textTheme.displayLarge?.copyWith(
+                  fontSize: numberFontSize,
+                  fontWeight: FontWeight.w700,
+                  height: 1.0,
+                  letterSpacing: -2.0,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                  color: context.colorScheme.onSurface,
                 ),
               ),
-              _ClassicStepperButton(
-                buttonKey: const Key('bpm_increment_button'),
-                icon: Icons.add_rounded,
-                semanticLabel: l10n.increaseBpmSemantics,
-                enabled: bpm < Bpm.max,
-                compact: isExtraCompact || isCompactWidth,
-                onTap: () => onAdjustBpm(1),
-                onHoldStart: () => onStartHoldAdjust(1),
-                onHoldEnd: onStopHoldAdjust,
-              ),
-            ],
+            ),
+          ),
+          Text(
+            l10n.bpmUnit,
+            style: context.textTheme.labelMedium?.copyWith(
+              color: context.colorScheme.onSurfaceVariant,
+            ),
           ),
           // Quick-adjust horizontal slider covering 30..300 BPM (FR-BPM-03)
           Semantics(
@@ -328,49 +285,6 @@ class _ClassicBpmControl extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ClassicStepperButton extends StatelessWidget {
-  const _ClassicStepperButton({
-    required this.buttonKey,
-    required this.icon,
-    required this.semanticLabel,
-    required this.enabled,
-    required this.compact,
-    required this.onTap,
-    required this.onHoldStart,
-    required this.onHoldEnd,
-  });
-
-  final Key buttonKey;
-  final IconData icon;
-  final String semanticLabel;
-  final bool enabled;
-  final bool compact;
-  final VoidCallback onTap;
-  final VoidCallback onHoldStart;
-  final VoidCallback onHoldEnd;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onLongPressStart: enabled ? (_) => onHoldStart() : null,
-      onLongPressEnd: enabled ? (_) => onHoldEnd() : null,
-      onLongPressCancel: enabled ? onHoldEnd : null,
-      child: M3EButton(
-        key: buttonKey,
-        style: M3EButtonStyle.tonal,
-        size: compact
-            ? M3EButtonSize.custom(width: 40, height: 40, hPadding: 0)
-            : M3EButtonSize.custom(width: 56, height: 56, hPadding: 0),
-        shape: M3EButtonShape.round,
-        tooltip: semanticLabel,
-        semanticLabel: semanticLabel,
-        onPressed: enabled ? onTap : null,
-        child: Icon(icon),
       ),
     );
   }

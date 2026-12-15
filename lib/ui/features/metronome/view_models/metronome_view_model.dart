@@ -31,6 +31,22 @@ class const TempoDisplayState({
   int get hashCode => Object.hash(bpmValue, tempoMarking);
 }
 
+/// Immutable UI slice indicating whether BPM can step down or up.
+class const BpmStepBoundsState({
+  required final bool canDecrement,
+  required final bool canIncrement,
+}) {
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BpmStepBoundsState &&
+          other.canDecrement == canDecrement &&
+          other.canIncrement == canIncrement);
+
+  @override
+  int get hashCode => Object.hash(canDecrement, canIncrement);
+}
+
 /// Immutable UI slice for time signature, subdivision, and accent controls.
 class const MeterConfigState({
   required final TimeSignature timeSignature,
@@ -149,6 +165,12 @@ class MetronomeViewModel extends ChangeNotifier {
         tempoMarking: initial.tempoMarking,
       ),
     );
+    _bpmBoundsNotifier = ValueNotifier<BpmStepBoundsState>(
+      BpmStepBoundsState(
+        canDecrement: initial.bpm.value > Bpm.min,
+        canIncrement: initial.bpm.value < Bpm.max,
+      ),
+    );
     _meterNotifier = ValueNotifier<MeterConfigState>(
       MeterConfigState(
         timeSignature: initial.timeSignature,
@@ -186,6 +208,7 @@ class MetronomeViewModel extends ChangeNotifier {
   late final ValueNotifier<int> _currentBeatNotifier;
   late final ValueNotifier<int> _currentSubdivisionNotifier;
   late final ValueNotifier<TempoDisplayState> _tempoNotifier;
+  late final ValueNotifier<BpmStepBoundsState> _bpmBoundsNotifier;
   late final ValueNotifier<MeterConfigState> _meterNotifier;
   late final ValueNotifier<BeatIndicatorConfigState>
   _beatIndicatorConfigNotifier;
@@ -204,6 +227,8 @@ class MetronomeViewModel extends ChangeNotifier {
   ValueListenable<int> get currentSubdivisionListenable =>
       _currentSubdivisionNotifier;
   ValueListenable<TempoDisplayState> get tempoListenable => _tempoNotifier;
+  ValueListenable<BpmStepBoundsState> get bpmBoundsListenable =>
+      _bpmBoundsNotifier;
   ValueListenable<MeterConfigState> get meterListenable => _meterNotifier;
   ValueListenable<BeatIndicatorConfigState> get beatIndicatorConfigListenable =>
       _beatIndicatorConfigNotifier;
@@ -558,6 +583,10 @@ class MetronomeViewModel extends ChangeNotifier {
       bpmValue: current.bpm.value,
       tempoMarking: current.tempoMarking,
     );
+    _bpmBoundsNotifier.value = BpmStepBoundsState(
+      canDecrement: current.bpm.value > Bpm.min,
+      canIncrement: current.bpm.value < Bpm.max,
+    );
     _meterNotifier.value = MeterConfigState(
       timeSignature: current.timeSignature,
       subdivision: current.subdivision,
@@ -605,6 +634,7 @@ class MetronomeViewModel extends ChangeNotifier {
     _currentBeatNotifier.dispose();
     _currentSubdivisionNotifier.dispose();
     _tempoNotifier.dispose();
+    _bpmBoundsNotifier.dispose();
     _meterNotifier.dispose();
     _beatIndicatorConfigNotifier.dispose();
     _activeSetlistNotifier.dispose();
