@@ -1,4 +1,4 @@
-import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart'
     hide CornerRounding, RoundedPolygon;
 
@@ -47,148 +47,152 @@ class ActiveSetlistStepperBar extends StatelessWidget {
         ? context.dimens.spaceSm
         : context.dimens.spaceSmPlus4;
 
-    return M3ECard(
+    return Card(
       key: const Key('active_setlist_stepper_bar'),
-      variant: M3ECardVariant.elevated,
-      padding: EdgeInsets.symmetric(
-        horizontal: context.dimens.spaceSmPlus4,
-        vertical: verticalPad,
+      elevation: 1,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(context.dimens.radiusMd),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Icon(
-                Icons.queue_music_rounded,
-                size: 16,
-                color: context.colorScheme.primary,
-              ),
-              SizedBox(width: context.dimens.spaceXs),
-              Expanded(
-                child: Text(
-                  setlist.displayName(l10n),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.textTheme.labelMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: context.colorScheme.primary,
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: context.dimens.spaceSmPlus4,
+          vertical: verticalPad,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.queue_music_rounded,
+                  size: 16,
+                  color: context.colorScheme.primary,
+                ),
+                SizedBox(width: context.dimens.spaceXs),
+                Expanded(
+                  child: Text(
+                    setlist.displayName(l10n),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: context.colorScheme.primary,
+                    ),
                   ),
                 ),
-              ),
-              if (hasPendingBarTransition) ...[
-                Flexible(
-                  child: Container(
-                    key: const Key('setlist_pending_transition_badge'),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: context.dimens.spaceSm,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: context.colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(
-                        context.dimens.radiusFull,
+                if (hasPendingBarTransition) ...[
+                  Flexible(
+                    child: Container(
+                      key: const Key('setlist_pending_transition_badge'),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: context.dimens.spaceSm,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: context.colorScheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(
+                          context.dimens.radiusFull,
+                        ),
+                      ),
+                      child: Text(
+                        l10n.nextBarBadge,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.textTheme.labelSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: context.colorScheme.onPrimaryContainer,
+                        ),
                       ),
                     ),
-                    child: Text(
-                      l10n.nextBarBadge,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.textTheme.labelSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: context.colorScheme.onPrimaryContainer,
-                      ),
+                  ),
+                  SizedBox(width: context.dimens.spaceXs),
+                ],
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: context.dimens.spaceSmPlus2,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: context.colorScheme.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(
+                      context.dimens.radiusFull,
+                    ),
+                  ),
+                  child: Text(
+                    positionLabel,
+                    key: const Key('active_setlist_position_label'),
+                    style: context.textTheme.labelMedium?.copyWith(
+                      fontSize: 11,
+                      color: context.colorScheme.onSurface,
                     ),
                   ),
                 ),
                 SizedBox(width: context.dimens.spaceXs),
+                IconButton(
+                  key: const Key('setlist_deactivate_button'),
+                  tooltip: l10n.exitSetlistTooltip,
+                  onPressed: onDeactivate,
+                  icon: const Icon(Icons.close_rounded),
+                ),
               ],
-              Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: context.dimens.spaceSmPlus2,
-                  vertical: 2,
+            ),
+            SizedBox(height: context.dimens.spaceXs),
+            Row(
+              children: [
+                _StepButton(
+                  buttonKey: const Key('setlist_prev_button'),
+                  icon: Icons.skip_previous_rounded,
+                  semanticLabel: l10n.previousSongSemantics,
+                  enabled: canStepPrevious,
+                  onTap: onPrevious,
                 ),
-                decoration: BoxDecoration(
-                  color: context.colorScheme.surfaceContainerHigh,
-                  borderRadius: BorderRadius.circular(
-                    context.dimens.radiusFull,
-                  ),
-                ),
-                child: Text(
-                  positionLabel,
-                  key: const Key('active_setlist_position_label'),
-                  style: context.textTheme.labelMedium?.copyWith(
-                    fontSize: 11,
-                    color: context.colorScheme.onSurface,
-                  ),
-                ),
-              ),
-              SizedBox(width: context.dimens.spaceXs),
-              M3EIconButton(
-                key: const Key('setlist_deactivate_button'),
-                variant: M3EIconButtonVariant.standard,
-                size: M3EIconButtonSize.sm,
-                tooltip: l10n.exitSetlistTooltip,
-                onPressed: onDeactivate,
-                icon: const Icon(Icons.close_rounded),
-              ),
-            ],
-          ),
-          SizedBox(height: context.dimens.spaceXs),
-          Row(
-            children: [
-              _StepButton(
-                buttonKey: const Key('setlist_prev_button'),
-                icon: Icons.skip_previous_rounded,
-                semanticLabel: l10n.previousSongSemantics,
-                enabled: canStepPrevious,
-                onTap: onPrevious,
-              ),
-              SizedBox(width: context.dimens.spaceSmPlus2),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      currentPreset.displayName(l10n),
-                      key: const Key('active_setlist_preset_name'),
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: context.colorScheme.onSurface,
-                      ),
-                    ),
-                    if (currentPreset.note.isNotEmpty) ...[
-                      const SizedBox(height: 2),
+                SizedBox(width: context.dimens.spaceSmPlus2),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                       Text(
-                        currentPreset.note,
-                        key: const Key('active_setlist_preset_note'),
+                        currentPreset.displayName(l10n),
+                        key: const Key('active_setlist_preset_name'),
                         textAlign: TextAlign.center,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: context.textTheme.bodyMedium?.copyWith(
-                          fontSize: 12,
-                          color: context.colorScheme.onSurfaceVariant,
+                        style: context.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: context.colorScheme.onSurface,
                         ),
                       ),
+                      if (currentPreset.note.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          currentPreset.note,
+                          key: const Key('active_setlist_preset_note'),
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.textTheme.bodyMedium?.copyWith(
+                            fontSize: 12,
+                            color: context.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              SizedBox(width: context.dimens.spaceSmPlus2),
-              _StepButton(
-                buttonKey: const Key('setlist_next_button'),
-                icon: Icons.skip_next_rounded,
-                semanticLabel: l10n.nextSongSemantics,
-                enabled: canStepNext,
-                onTap: onNext,
-              ),
-            ],
-          ),
-        ],
+                SizedBox(width: context.dimens.spaceSmPlus2),
+                _StepButton(
+                  buttonKey: const Key('setlist_next_button'),
+                  icon: Icons.skip_next_rounded,
+                  semanticLabel: l10n.nextSongSemantics,
+                  enabled: canStepNext,
+                  onTap: onNext,
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -211,16 +215,15 @@ class _StepButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return M3EIconButton(
+    return M3EButton(
       key: buttonKey,
-      variant: M3EIconButtonVariant.tonal,
-      size: M3EIconButtonSize.md,
-      width: M3EIconButtonWidth.wide,
-      shape: M3EIconButtonShapeVariant.round,
-      icon: Icon(icon),
+      style: M3EButtonStyle.tonal,
+      size: M3EButtonSize.custom(width: 64, height: 48, hPadding: 0),
+      shape: M3EButtonShape.round,
       tooltip: semanticLabel,
       semanticLabel: semanticLabel,
       onPressed: enabled ? onTap : null,
+      child: Icon(icon),
     );
   }
 }

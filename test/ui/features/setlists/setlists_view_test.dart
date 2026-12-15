@@ -1,7 +1,7 @@
 import 'package:checks/checks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart'
     hide CornerRounding, RoundedPolygon;
 import 'package:metronome/data/repositories/metronome_repository.dart';
@@ -89,16 +89,13 @@ void main() {
 
           var navigatedToMetronome = false;
           await tester.pumpWidget(
-            M3ETheme(
-              data: AppTheme.darkThemeData,
-              child: MaterialApp(
-                theme: AppTheme.darkTheme,
-                localizationsDelegates: appLocalizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-                home: SetlistsView(
-                  viewModel: setlistsVm,
-                  onNavigateToMetronome: () => navigatedToMetronome = true,
-                ),
+            MaterialApp(
+              theme: AppTheme.darkTheme,
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: SetlistsView(
+                viewModel: setlistsVm,
+                onNavigateToMetronome: () => navigatedToMetronome = true,
               ),
             ),
           );
@@ -145,17 +142,19 @@ void main() {
           dismissAppSnackbar(immediate: true);
           await tester.pumpAndSettle();
 
-          // Drag Song B (index 1) above Song A (index 0) via drag handle
+          // Drag Song B (index 1) above Song A (index 0) via long-press drag
           final dragHandle = find.byKey(const Key('setlist_item_drag_1'));
           final row0Center = tester.getCenter(
             find.byKey(const Key('setlist_item_tap_0')),
           );
           final dragStart = tester.getCenter(dragHandle);
-          await tester.timedDragFrom(
-            dragStart,
+          final reorderGesture = await tester.startGesture(dragStart);
+          await tester.pump(const Duration(milliseconds: 250));
+          await reorderGesture.moveBy(
             Offset(0, row0Center.dy - dragStart.dy - 12),
-            const Duration(milliseconds: 400),
           );
+          await tester.pump();
+          await reorderGesture.up();
           await tester.pumpAndSettle();
 
           check(libraryRepo.getSetlistById(setlistId)?.presetIds)
@@ -288,14 +287,11 @@ void main() {
           );
 
           await tester.pumpWidget(
-            M3ETheme(
-              data: AppTheme.darkThemeData,
-              child: MaterialApp(
-                theme: AppTheme.darkTheme,
-                localizationsDelegates: appLocalizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-                home: SetlistsView(viewModel: setlistsVm),
-              ),
+            MaterialApp(
+              theme: AppTheme.darkTheme,
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: SetlistsView(viewModel: setlistsVm),
             ),
           );
           await tester.pumpAndSettle();
@@ -371,14 +367,11 @@ void main() {
           );
 
           await tester.pumpWidget(
-            M3ETheme(
-              data: AppTheme.darkThemeData,
-              child: MaterialApp(
-                theme: AppTheme.darkTheme,
-                localizationsDelegates: appLocalizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-                home: MetronomeView(viewModel: metronomeVm),
-              ),
+            MaterialApp(
+              theme: AppTheme.darkTheme,
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: MetronomeView(viewModel: metronomeVm),
             ),
           );
           await tester.pumpAndSettle();
@@ -422,11 +415,11 @@ void main() {
           );
           check(
             tester
-                .widget<M3ECard>(
+                .widget<Card>(
                   find.byKey(const Key('active_setlist_stepper_bar')),
                 )
-                .variant,
-          ).equals(M3ECardVariant.elevated);
+                .elevation,
+          ).equals(1);
           expect(find.text('Live Set'), findsOneWidget);
           expect(
             find.byKey(const Key('active_setlist_preset_name')),

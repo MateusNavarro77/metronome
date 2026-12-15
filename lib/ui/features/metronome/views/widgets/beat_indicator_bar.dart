@@ -1,7 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:material_3_expressive/material_3_expressive.dart';
-import 'package:material_ui/material_ui.dart'
-    hide CornerRounding, RoundedPolygon;
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../../domain/models/subdivision.dart';
 import '../../../../../domain/models/time_signature.dart';
@@ -44,69 +42,75 @@ class BeatIndicatorBar extends StatelessWidget {
             ? context.dimens.spaceSm
             : context.dimens.spaceMd;
 
-        final card = M3ECard(
-          variant: M3ECardVariant.elevated,
-          padding: EdgeInsets.symmetric(
-            horizontal: horizontalCardPadding,
-            vertical: isCompact
-                ? context.dimens.spaceSm
-                : context.dimens.spaceMd,
+        final card = Card(
+          elevation: 1,
+          margin: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(context.dimens.radiusMd),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(beatCount, (index) {
-                  final accent = config.isAccentEnabled
-                      ? timeSignature.accentForBeat(index)
-                      : BeatAccent.weak;
-                  final isDownbeat = accent == BeatAccent.strong;
-                  final isMedium = accent == BeatAccent.medium;
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: horizontalCardPadding,
+              vertical: isCompact
+                  ? context.dimens.spaceSm
+                  : context.dimens.spaceMd,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(beatCount, (index) {
+                    final accent = config.isAccentEnabled
+                        ? timeSignature.accentForBeat(index)
+                        : BeatAccent.weak;
+                    final isDownbeat = accent == BeatAccent.strong;
+                    final isMedium = accent == BeatAccent.medium;
 
-                  return Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: beatCount > 8
-                            ? (isCompactWidth ? 1.0 : 2.0)
-                            : context.dimens.spaceXs,
+                    return Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: beatCount > 8
+                              ? (isCompactWidth ? 1.0 : 2.0)
+                              : context.dimens.spaceXs,
+                        ),
+                        child: _ReactiveBeatCapsule(
+                          index: index,
+                          isDownbeat: isDownbeat,
+                          isMedium: isMedium,
+                          isCompact: isCompact,
+                          isPlaying: config.isPlaying,
+                          currentBeatListenable: currentBeatListenable,
+                        ),
                       ),
-                      child: _ReactiveBeatCapsule(
-                        index: index,
-                        isDownbeat: isDownbeat,
-                        isMedium: isMedium,
-                        isCompact: isCompact,
-                        isPlaying: config.isPlaying,
-                        currentBeatListenable: currentBeatListenable,
-                      ),
-                    ),
-                  );
-                }),
-              ),
-              if (subdivision != Subdivision.none) ...[
-                SizedBox(
-                  height: isCompact
-                      ? context.dimens.spaceXs
-                      : context.dimens.spaceSm,
+                    );
+                  }),
                 ),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(subdivision.pulsesPerBeat, (
-                      subIndex,
-                    ) {
-                      return _ReactiveSubdivisionPill(
-                        subIndex: subIndex,
-                        isPlaying: config.isPlaying,
-                        currentSubdivisionListenable:
-                            currentSubdivisionListenable,
-                      );
-                    }),
+                if (subdivision != Subdivision.none) ...[
+                  SizedBox(
+                    height: isCompact
+                        ? context.dimens.spaceXs
+                        : context.dimens.spaceSm,
                   ),
-                ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(subdivision.pulsesPerBeat, (
+                        subIndex,
+                      ) {
+                        return _ReactiveSubdivisionPill(
+                          subIndex: subIndex,
+                          isPlaying: config.isPlaying,
+                          currentSubdivisionListenable:
+                              currentSubdivisionListenable,
+                        );
+                      }),
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         );
 
@@ -260,7 +264,7 @@ class _ReactiveSubdivisionPillState extends State<_ReactiveSubdivisionPill> {
     return AnimatedContainer(
       // Instant attack on pulse onset so visual flash matches acoustic click;
       // smooth decay when advancing to the next subdivision.
-      duration: _isActive ? Duration.zero : M3EMotion.short1,
+      duration: _isActive ? Duration.zero : const Duration(milliseconds: 50),
       curve: Curves.easeOutCubic,
       margin: EdgeInsets.symmetric(horizontal: context.dimens.spaceXs),
       width: _isActive
@@ -339,14 +343,16 @@ class _BeatCapsule extends StatelessWidget {
         child: AnimatedContainer(
           // Instant 0 ms attack on beat onset eliminates visual lag behind the
           // percussive click; smooth decay after the beat moves on.
-          duration: isActive ? Duration.zero : M3EMotion.short2,
+          duration: isActive
+              ? Duration.zero
+              : const Duration(milliseconds: 100),
           curve: Curves.easeOutCubic,
           height: targetHeight,
           decoration: BoxDecoration(
             color: fillColor,
             borderRadius: isDownbeat
-                ? M3EShapes.radiusSmall
-                : M3EShapes.radiusExtraExtraLarge,
+                ? BorderRadius.circular(context.dimens.radiusSm)
+                : BorderRadius.circular(context.dimens.radiusFull),
             boxShadow: isActive && isDownbeat
                 ? [
                     BoxShadow(

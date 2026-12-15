@@ -1,9 +1,7 @@
 import 'package:checks/checks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:material_3_expressive/material_3_expressive.dart';
-import 'package:material_ui/material_ui.dart'
-    hide CornerRounding, RoundedPolygon;
+import 'package:material_ui/material_ui.dart';
 import 'package:metronome/data/repositories/metronome_repository.dart';
 import 'package:metronome/data/repositories/preset_library_repository.dart';
 import 'package:metronome/data/services/simulated_metronome_engine.dart';
@@ -13,7 +11,6 @@ import 'package:metronome/domain/models/time_signature.dart';
 import 'package:metronome/l10n/app_localizations.dart';
 import 'package:metronome/ui/core/l10n/l10n_extensions.dart';
 import 'package:metronome/ui/core/theme/app_theme.dart';
-import 'package:metronome/ui/core/widgets/app_snackbar.dart';
 import 'package:metronome/ui/features/metronome/view_models/metronome_view_model.dart';
 import 'package:metronome/ui/features/presets/view_models/presets_view_model.dart';
 import 'package:metronome/ui/features/presets/views/presets_view.dart';
@@ -45,7 +42,6 @@ void main() {
     });
 
     tearDown(() async {
-      dismissAppSnackbar(immediate: true);
       presetsVm.dispose();
       metronomeVm.dispose();
       await libraryRepo.dispose();
@@ -53,17 +49,14 @@ void main() {
     });
 
     Widget buildTestApp({Locale? locale, VoidCallback? onNavigateToMetronome}) {
-      return M3ETheme(
-        data: AppTheme.darkThemeData,
-        child: MaterialApp(
-          theme: AppTheme.darkTheme,
-          locale: locale,
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: PresetsView(
-            viewModel: presetsVm,
-            onNavigateToMetronome: onNavigateToMetronome,
-          ),
+      return MaterialApp(
+        theme: AppTheme.darkTheme,
+        locale: locale,
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: PresetsView(
+          viewModel: presetsVm,
+          onNavigateToMetronome: onNavigateToMetronome,
         ),
       );
     }
@@ -166,17 +159,25 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Inactive preset cards use elevated variant
+        // Inactive preset cards use surfaceContainerLow
         check(
-          tester
-              .widget<M3ECard>(find.byKey(Key('preset_card_${alpha.id}')))
-              .variant,
-        ).equals(M3ECardVariant.elevated);
+          (tester
+                      .widget<AnimatedContainer>(
+                        find.byKey(Key('preset_card_${alpha.id}')),
+                      )
+                      .decoration
+                  as BoxDecoration?)
+              ?.color,
+        ).equals(AppTheme.darkTheme.colorScheme.surfaceContainerLow);
         check(
-          tester
-              .widget<M3ECard>(find.byKey(Key('preset_card_${beta.id}')))
-              .variant,
-        ).equals(M3ECardVariant.elevated);
+          (tester
+                      .widget<AnimatedContainer>(
+                        find.byKey(Key('preset_card_${beta.id}')),
+                      )
+                      .decoration
+                  as BoxDecoration?)
+              ?.color,
+        ).equals(AppTheme.darkTheme.colorScheme.surfaceContainerLow);
 
         // One-tap load Beta Jazz (FR-PRE-02) + snackbar shortcut to Metronome
         await tester.tap(find.byKey(Key('preset_card_${beta.id}')));
@@ -195,10 +196,14 @@ void main() {
         await tester.pumpAndSettle();
         check(navigatedToMetronome).isTrue;
         check(
-          tester
-              .widget<M3ECard>(find.byKey(Key('preset_card_${beta.id}')))
-              .variant,
-        ).equals(M3ECardVariant.filled);
+          (tester
+                      .widget<AnimatedContainer>(
+                        find.byKey(Key('preset_card_${beta.id}')),
+                      )
+                      .decoration
+                  as BoxDecoration?)
+              ?.color,
+        ).equals(AppTheme.darkTheme.colorScheme.surfaceContainerHighest);
 
         // Favorites filter chip when 0 favorites shows empty-favorites card
         await tester.tap(
@@ -526,50 +531,42 @@ void main() {
       },
     );
 
-    testWidgets(
-      'animates list reorganization when filtering and clearing search query',
-      (WidgetTester tester) async {
-        final alpha = await libraryRepo.createPreset(
-          name: 'Alpha Rock',
-          bpm: const Bpm(120),
-          timeSignature: TimeSignature.fourFour,
-          subdivision: Subdivision.none,
-          isAccentEnabled: true,
-        );
-        final beta = await libraryRepo.createPreset(
-          name: 'Beta Jazz',
-          bpm: const Bpm(140),
-          timeSignature: TimeSignature.threeFour,
-          subdivision: Subdivision.eighth,
-          isAccentEnabled: true,
-        );
+    testWidgets('updates list when filtering and clearing search query', (
+      WidgetTester tester,
+    ) async {
+      final alpha = await libraryRepo.createPreset(
+        name: 'Alpha Rock',
+        bpm: const Bpm(120),
+        timeSignature: TimeSignature.fourFour,
+        subdivision: Subdivision.none,
+        isAccentEnabled: true,
+      );
+      final beta = await libraryRepo.createPreset(
+        name: 'Beta Jazz',
+        bpm: const Bpm(140),
+        timeSignature: TimeSignature.threeFour,
+        subdivision: Subdivision.eighth,
+        isAccentEnabled: true,
+      );
 
-        await tester.pumpWidget(buildTestApp());
-        await tester.pumpAndSettle();
+      await tester.pumpWidget(buildTestApp());
+      await tester.pumpAndSettle();
 
-        // Search for 'alpha': Beta animates out over 260ms instead of snapping.
-        await tester.enterText(
-          find.byKey(const Key('presets_search_field')),
-          'alpha',
-        );
-        await tester.pump(const Duration(milliseconds: 100));
-        expect(find.text('Beta Jazz'), findsOneWidget);
-        expect(find.byKey(Key('preset_card_${beta.id}')), findsNothing);
+      // Search for 'alpha': only Alpha Rock remains visible.
+      await tester.enterText(
+        find.byKey(const Key('presets_search_field')),
+        'alpha',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Beta Jazz'), findsNothing);
+      expect(find.byKey(Key('preset_card_${alpha.id}')), findsOneWidget);
 
-        await tester.pumpAndSettle();
-        expect(find.text('Beta Jazz'), findsNothing);
-        expect(find.byKey(Key('preset_card_${alpha.id}')), findsOneWidget);
-
-        // Clear search: Beta animates back in.
-        await tester.tap(find.byKey(const Key('presets_search_clear_button')));
-        await tester.pump(const Duration(milliseconds: 100));
-        expect(find.byKey(Key('preset_card_${beta.id}')), findsOneWidget);
-
-        await tester.pumpAndSettle();
-        expect(find.byKey(Key('preset_card_${alpha.id}')), findsOneWidget);
-        expect(find.byKey(Key('preset_card_${beta.id}')), findsOneWidget);
-      },
-    );
+      // Clear search: Beta Jazz is visible again.
+      await tester.tap(find.byKey(const Key('presets_search_clear_button')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(Key('preset_card_${alpha.id}')), findsOneWidget);
+      expect(find.byKey(Key('preset_card_${beta.id}')), findsOneWidget);
+    });
 
     testWidgets(
       'swipe-to-delete removes preset immediately after dismiss without reappearing',

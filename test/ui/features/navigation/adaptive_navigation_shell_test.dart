@@ -1,7 +1,7 @@
 import 'package:checks/checks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart'
     hide CornerRounding, RoundedPolygon;
 import 'package:metronome/data/repositories/metronome_repository.dart';
@@ -88,14 +88,11 @@ class _ShellTestHarness {
           value: setlistsViewModel,
         ),
       ],
-      child: M3ETheme(
-        data: AppTheme.darkThemeData,
-        child: MaterialApp(
-          theme: AppTheme.darkTheme,
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: AdaptiveNavigationShell(metronomeViewModel: metronomeViewModel),
-        ),
+      child: MaterialApp(
+        theme: AppTheme.darkTheme,
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: AdaptiveNavigationShell(metronomeViewModel: metronomeViewModel),
       ),
     );
   }
@@ -160,7 +157,12 @@ void main() {
         expect(find.text('Appearance'), findsOneWidget);
 
         // Switch back to Metronome
-        await tester.tap(find.bySemanticsLabel('Metronome'));
+        await tester.tap(
+          find.descendant(
+            of: find.byKey(const Key('adaptive_navigation_toolbar')),
+            matching: find.bySemanticsLabel('Metronome'),
+          ),
+        );
         await tester.pumpAndSettle();
         expect(find.text('Metronome'), findsWidgets);
 

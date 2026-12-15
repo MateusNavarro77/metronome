@@ -1,7 +1,5 @@
 import 'package:flutter/services.dart';
-import 'package:material_3_expressive/material_3_expressive.dart';
-import 'package:material_ui/material_ui.dart'
-    hide CornerRounding, RoundedPolygon;
+import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 
@@ -83,9 +81,8 @@ class _AnimatedFavoriteButtonState extends State<AnimatedFavoriteButton>
   Widget build(BuildContext context) {
     return ScaleTransition(
       scale: _scale,
-      child: M3EIconButton(
+      child: IconButton(
         key: widget.buttonKey,
-        variant: M3EIconButtonVariant.standard,
         isSelected: widget.isFavorite,
         tooltip: widget.tooltip,
         onPressed: () {

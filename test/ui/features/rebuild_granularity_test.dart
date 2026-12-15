@@ -1,9 +1,7 @@
 import 'package:checks/checks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:material_3_expressive/material_3_expressive.dart';
-import 'package:material_ui/material_ui.dart'
-    hide CornerRounding, RoundedPolygon;
+import 'package:material_ui/material_ui.dart';
 import 'package:metronome/data/repositories/metronome_repository.dart';
 import 'package:metronome/data/repositories/preferences_repository.dart';
 import 'package:metronome/data/repositories/preset_library_repository.dart';
@@ -249,14 +247,11 @@ void main() {
         await tester.pumpWidget(
           ChangeNotifierProvider<PreferencesViewModel>.value(
             value: prefsVm,
-            child: M3ETheme(
-              data: AppTheme.darkThemeData,
-              child: MaterialApp(
-                theme: AppTheme.darkTheme,
-                localizationsDelegates: appLocalizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-                home: const PreferencesView(showBackButton: false),
-              ),
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const PreferencesView(showBackButton: false),
             ),
           ),
         );
@@ -324,14 +319,11 @@ void main() {
         );
 
         await tester.pumpWidget(
-          M3ETheme(
-            data: AppTheme.darkThemeData,
-            child: MaterialApp(
-              theme: AppTheme.darkTheme,
-              localizationsDelegates: appLocalizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              home: PresetsView(viewModel: presetsVm),
-            ),
+          MaterialApp(
+            theme: AppTheme.darkTheme,
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: PresetsView(viewModel: presetsVm),
           ),
         );
         await tester.pumpAndSettle();
@@ -367,14 +359,11 @@ void main() {
 
         // Verify SetlistsView header & card isolation on playback and beat ticks
         await tester.pumpWidget(
-          M3ETheme(
-            data: AppTheme.darkThemeData,
-            child: MaterialApp(
-              theme: AppTheme.darkTheme,
-              localizationsDelegates: appLocalizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              home: SetlistsView(viewModel: setlistsVm),
-            ),
+          MaterialApp(
+            theme: AppTheme.darkTheme,
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: SetlistsView(viewModel: setlistsVm),
           ),
         );
         await tester.pumpAndSettle();

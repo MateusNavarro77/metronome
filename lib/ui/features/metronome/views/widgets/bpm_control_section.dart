@@ -1,4 +1,4 @@
-import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart'
     hide CornerRounding, RoundedPolygon;
 
@@ -297,10 +297,13 @@ class _ClassicBpmControl extends StatelessWidget {
               value: bpm.toDouble(),
               min: Bpm.min.toDouble(),
               max: Bpm.max.toDouble(),
-              size: (isCompact || isExtraCompact)
-                  ? M3ESliderSize.xs
-                  : M3ESliderSize.s,
               label: '$bpm',
+              decoration: (isCompact || isExtraCompact)
+                  ? const M3ESliderDecoration(
+                      trackHeight: 16.0,
+                      thumbHeight: 32.0,
+                    )
+                  : null,
               onChanged: (value) => onSliderChanged(value.round()),
             ),
           ),
@@ -357,15 +360,17 @@ class _ClassicStepperButton extends StatelessWidget {
       onLongPressStart: enabled ? (_) => onHoldStart() : null,
       onLongPressEnd: enabled ? (_) => onHoldEnd() : null,
       onLongPressCancel: enabled ? onHoldEnd : null,
-      child: M3EIconButton(
+      child: M3EButton(
         key: buttonKey,
-        variant: M3EIconButtonVariant.tonal,
-        size: compact ? M3EIconButtonSize.sm : M3EIconButtonSize.md,
-        shape: M3EIconButtonShapeVariant.round,
-        icon: Icon(icon),
+        style: M3EButtonStyle.tonal,
+        size: compact
+            ? M3EButtonSize.custom(width: 40, height: 40, hPadding: 0)
+            : M3EButtonSize.custom(width: 56, height: 56, hPadding: 0),
+        shape: M3EButtonShape.round,
         tooltip: semanticLabel,
         semanticLabel: semanticLabel,
         onPressed: enabled ? onTap : null,
+        child: Icon(icon),
       ),
     );
   }

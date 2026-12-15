@@ -3,7 +3,7 @@ import 'dart:ui' show ImageFilter, lerpDouble;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
-import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart'
     hide CornerRounding, RoundedPolygon;
 
@@ -645,8 +645,13 @@ class _MetronomeVerticalSliderState extends State<MetronomeVerticalSlider>
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final buttonSizeVariant = widget.compact
-        ? M3EIconButtonSize.xs
-        : M3EIconButtonSize.sm;
+        ? M3EButtonSize.custom(width: 32, height: 32, hPadding: 0, iconSize: 18)
+        : M3EButtonSize.custom(
+            width: 40,
+            height: 40,
+            hPadding: 0,
+            iconSize: 20,
+          );
     final listenable = Listenable.merge([
       _focusController,
       _displayNormalizedNotifier,
@@ -806,7 +811,7 @@ class _StepperEndButton extends StatelessWidget {
   final Key buttonKey;
   final IconData icon;
   final String semanticLabel;
-  final M3EIconButtonSize size;
+  final M3EButtonSize size;
   final bool enabled;
   final VoidCallback onTap;
   final VoidCallback onHoldStart;
@@ -818,15 +823,15 @@ class _StepperEndButton extends StatelessWidget {
       onLongPressStart: enabled ? (_) => onHoldStart() : null,
       onLongPressEnd: enabled ? (_) => onHoldEnd() : null,
       onLongPressCancel: enabled ? onHoldEnd : null,
-      child: M3EIconButton(
+      child: M3EButton(
         key: buttonKey,
-        variant: M3EIconButtonVariant.tonal,
+        style: M3EButtonStyle.tonal,
         size: size,
-        shape: M3EIconButtonShapeVariant.round,
-        icon: Icon(icon),
+        shape: M3EButtonShape.round,
         tooltip: semanticLabel,
         semanticLabel: semanticLabel,
         onPressed: enabled ? onTap : null,
+        child: Icon(icon),
       ),
     );
   }

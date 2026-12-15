@@ -1,5 +1,5 @@
 import 'package:flutter/services.dart';
-import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart'
     hide CornerRounding, RoundedPolygon;
 
@@ -36,11 +36,11 @@ Future<void> showListItemActionSheet(
   Key? sheetKey,
 }) {
   HapticFeedback.mediumImpact();
-  return M3EBottomSheet.show<void>(
-    context,
-    showDragHandle: true,
+  return showM3EModalBottomSheet<void>(
+    context: context,
     isDismissible: true,
-    initialValue: M3EBottomSheetValue.expanded,
+    isScrollControlled: true,
+    showDragHandle: false,
     builder: (sheetContext) {
       final standardActions = actions
           .where((item) => !item.isDestructive)
@@ -53,16 +53,17 @@ Future<void> showListItemActionSheet(
         constraints: BoxConstraints(
           maxWidth: sheetContext.dimens.maxContentWidth,
         ),
-        child: SafeArea(
+        child: M3EBottomSheet(
           key: sheetKey,
-          top: false,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              sheetContext.dimens.spaceMd,
-              sheetContext.dimens.spaceXs,
-              sheetContext.dimens.spaceMd,
-              sheetContext.dimens.spaceLg,
-            ),
+          showDragHandle: true,
+          padding: EdgeInsets.fromLTRB(
+            sheetContext.dimens.spaceMd,
+            sheetContext.dimens.spaceXs,
+            sheetContext.dimens.spaceMd,
+            sheetContext.dimens.spaceLg,
+          ),
+          child: SafeArea(
+            top: false,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -99,18 +100,49 @@ Future<void> showListItemActionSheet(
                   ),
                 ),
                 SizedBox(height: sheetContext.dimens.spaceMd),
-                for (final item in standardActions) _ActionSheetRow(item: item),
+                if (standardActions.isNotEmpty)
+                  M3ESegmentedColumn(
+                    padding: EdgeInsets.zero,
+                    color: sheetContext.colorScheme.surfaceContainerLow,
+                    isEnabled: (index) => standardActions[index].enabled,
+                    onTap: (index) {
+                      final item = standardActions[index];
+                      if (!item.enabled) return;
+                      HapticFeedback.selectionClick();
+                      Navigator.of(sheetContext).pop();
+                      item.onTap();
+                    },
+                    children: [
+                      for (final item in standardActions)
+                        _ActionSheetRow(item: item),
+                    ],
+                  ),
                 if (standardActions.isNotEmpty &&
                     destructiveActions.isNotEmpty) ...[
                   Padding(
                     padding: EdgeInsets.symmetric(
                       vertical: sheetContext.dimens.spaceXs,
                     ),
-                    child: const M3EDivider(),
+                    child: const Divider(),
                   ),
                 ],
-                for (final item in destructiveActions)
-                  _ActionSheetRow(item: item),
+                if (destructiveActions.isNotEmpty)
+                  M3ESegmentedColumn(
+                    padding: EdgeInsets.zero,
+                    color: sheetContext.colorScheme.surfaceContainerLow,
+                    isEnabled: (index) => destructiveActions[index].enabled,
+                    onTap: (index) {
+                      final item = destructiveActions[index];
+                      if (!item.enabled) return;
+                      HapticFeedback.selectionClick();
+                      Navigator.of(sheetContext).pop();
+                      item.onTap();
+                    },
+                    children: [
+                      for (final item in destructiveActions)
+                        _ActionSheetRow(item: item),
+                    ],
+                  ),
               ],
             ),
           ),
@@ -139,57 +171,43 @@ class _ActionSheetRow extends StatelessWidget {
         ? context.colorScheme.error
         : context.colorScheme.onSurfaceVariant;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        key: item.key,
-        borderRadius: BorderRadius.circular(context.dimens.radiusDefault),
-        onTap: item.enabled
-            ? () {
-                HapticFeedback.selectionClick();
-                Navigator.of(context).pop();
-                item.onTap();
-              }
-            : null,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: context.dimens.minTouchTarget),
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: context.dimens.spaceSmPlus2,
-              vertical: context.dimens.spaceSmPlus2,
-            ),
-            child: Row(
-              children: [
-                Icon(item.icon, size: 22, color: iconColor),
-                SizedBox(width: context.dimens.spaceMd),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        item.label,
-                        style: context.textTheme.bodyLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: fgColor,
-                        ),
-                      ),
-                      if (item.subtitle != null &&
-                          item.subtitle!.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          item.subtitle!,
-                          style: context.textTheme.bodySmall?.copyWith(
-                            color: context.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ],
+    return ConstrainedBox(
+      key: item.key,
+      constraints: BoxConstraints(minHeight: context.dimens.minTouchTarget),
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: context.dimens.spaceMd,
+          vertical: context.dimens.spaceSmPlus2,
+        ),
+        child: Row(
+          children: [
+            Icon(item.icon, size: 22, color: iconColor),
+            SizedBox(width: context.dimens.spaceMd),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    item.label,
+                    style: context.textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: fgColor,
+                    ),
                   ),
-                ),
-              ],
+                  if (item.subtitle != null && item.subtitle!.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      item.subtitle!,
+                      style: context.textTheme.bodySmall?.copyWith(
+                        color: context.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

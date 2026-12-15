@@ -1,5 +1,5 @@
 import 'package:flutter/services.dart';
-import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart'
     hide CornerRounding, RoundedPolygon;
 
@@ -72,14 +72,16 @@ class _TransportControlsBarState extends State<TransportControlsBar> {
               onPointerUp: _handleTapUp,
               onPointerCancel: _handleTapUp,
               child: AnimatedContainer(
-                duration: M3EMotion.short2,
-                curve: M3EMotion.emphasized,
+                duration: const Duration(milliseconds: 100),
+                curve: Curves.easeOutCubic,
                 height: controlHeight,
                 decoration: BoxDecoration(
                   color: _tapPressed
                       ? context.colorScheme.primaryContainer
                       : context.colorScheme.surfaceContainerHigh,
-                  borderRadius: M3EShapes.radiusMedium,
+                  borderRadius: BorderRadius.circular(
+                    context.dimens.radiusDefault,
+                  ),
                   border: Border.all(
                     color: _tapPressed
                         ? context.colorScheme.primary
@@ -129,8 +131,9 @@ class _TransportControlsBarState extends State<TransportControlsBar> {
         ),
         SizedBox(width: context.dimens.spaceMd),
         // Primary Play/Stop CTA button with M3E round -> square shape morphing
-        M3EButton.filled(
+        M3EButton(
           key: const Key('play_stop_button'),
+          style: M3EButtonStyle.filled,
           decoration: M3EButtonDecoration(
             backgroundColor: WidgetStatePropertyAll<Color?>(
               context.colorScheme.primary,
@@ -145,14 +148,17 @@ class _TransportControlsBarState extends State<TransportControlsBar> {
             hPadding: 0,
             iconSize: iconSize,
           ),
-          shape: M3EButtonShape.round,
-          isSelected: widget.isPlaying,
-          icon: const Icon(Icons.play_arrow_rounded),
-          selectedIcon: const Icon(Icons.stop_rounded),
+          shape: widget.isPlaying
+              ? M3EButtonShape.square
+              : M3EButtonShape.round,
           semanticLabel: widget.isPlaying
               ? l10n.stopMetronomeSemantics
               : l10n.startMetronomeSemantics,
           onPressed: widget.onTogglePlayStop,
+          child: Icon(
+            widget.isPlaying ? Icons.stop_rounded : Icons.play_arrow_rounded,
+            size: iconSize,
+          ),
         ),
       ],
     );
