@@ -626,7 +626,9 @@ class _SingleSelectDropdownState<T> extends State<_SingleSelectDropdown<T>> {
       _restoringSelection = false;
       return;
     }
-    widget.onChanged(selected.first.value);
+    final nextValue = selected.first.value;
+    if (nextValue == widget.value) return;
+    widget.onChanged(nextValue);
   }
 
   @override
@@ -690,9 +692,20 @@ class _SoundsSectionCard extends StatelessWidget {
             ValueListenableBuilder<MetronomeSound>(
               valueListenable: viewModel.selectedSoundListenable,
               builder: (context, selectedSound, _) {
-                return _SoundTimbreGrid(
-                  selectedSound: selectedSound,
-                  onSelected: viewModel.selectSound,
+                return _SingleSelectDropdown<MetronomeSound>(
+                  dropdownKey: const Key('sound_timbre_dropdown'),
+                  prefixIcon: Icon(_iconForSound(selectedSound)),
+                  value: selectedSound,
+                  items: MetronomeSound.values
+                      .map(
+                        (sound) => M3EDropdownItem<MetronomeSound>(
+                          label: sound.localizedLabel(l10n),
+                          value: sound,
+                          selected: sound == selectedSound,
+                        ),
+                      )
+                      .toList(),
+                  onChanged: viewModel.selectSound,
                 );
               },
             ),
@@ -799,155 +812,13 @@ class _ReactiveVolumeSliderRow extends StatelessWidget {
   }
 }
 
-class _SoundTimbreGrid extends StatelessWidget {
-  const _SoundTimbreGrid({
-    required this.selectedSound,
-    required this.onSelected,
-  });
-
-  final MetronomeSound selectedSound;
-  final ValueChanged<MetronomeSound> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final sounds = MetronomeSound.values;
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: _SoundTimbreTile(
-                sound: sounds[0],
-                isSelected: selectedSound == sounds[0],
-                onTap: () => onSelected(sounds[0]),
-              ),
-            ),
-            SizedBox(width: context.dimens.spaceSm),
-            Expanded(
-              child: _SoundTimbreTile(
-                sound: sounds[1],
-                isSelected: selectedSound == sounds[1],
-                onTap: () => onSelected(sounds[1]),
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: context.dimens.spaceSm),
-        Row(
-          children: [
-            Expanded(
-              child: _SoundTimbreTile(
-                sound: sounds[2],
-                isSelected: selectedSound == sounds[2],
-                onTap: () => onSelected(sounds[2]),
-              ),
-            ),
-            SizedBox(width: context.dimens.spaceSm),
-            Expanded(
-              child: _SoundTimbreTile(
-                sound: sounds[3],
-                isSelected: selectedSound == sounds[3],
-                onTap: () => onSelected(sounds[3]),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _SoundTimbreTile extends StatelessWidget {
-  const _SoundTimbreTile({
-    required this.sound,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  final MetronomeSound sound;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  IconData _iconFor(MetronomeSound sound) {
-    return switch (sound) {
-      MetronomeSound.click => Icons.adjust_rounded,
-      MetronomeSound.woodBlock => Icons.music_note_rounded,
-      MetronomeSound.beep => Icons.graphic_eq_rounded,
-      MetronomeSound.drums => Icons.album_rounded,
-    };
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final soundLabel = sound.localizedLabel(l10n);
-    final soundDescription = sound.localizedDescription(l10n);
-    final foreground = isSelected
-        ? context.colorScheme.onSecondaryContainer
-        : context.colorScheme.onSurface;
-    final subtleForeground = isSelected
-        ? context.colorScheme.onSecondaryContainer.withValues(alpha: 0.78)
-        : context.colorScheme.onSurfaceVariant;
-
-    return Semantics(
-      button: true,
-      selected: isSelected,
-      label: '$soundLabel, $soundDescription',
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: context.dimens.minTouchTarget),
-        child: M3ESegmentedItem(
-          key: Key('sound_option_${sound.id}'),
-          index: 0,
-          position: M3ESegmentedItemPosition.single,
-          outerRadius: context.dimens.radiusDefault,
-          innerRadius: context.dimens.radiusSm,
-          gap: 0,
-          isSelected: isSelected,
-          color: context.colorScheme.surfaceContainerLowest,
-          border: BorderSide(color: context.colorScheme.outlineVariant),
-          selectedColor: context.colorScheme.secondaryContainer,
-          selectedBorder: BorderSide.none,
-          padding: EdgeInsets.symmetric(
-            horizontal: context.dimens.spaceSmPlus4,
-            vertical: context.dimens.spaceSmPlus2,
-          ),
-          onTap: (_) => onTap(),
-          child: Row(
-            children: [
-              Icon(_iconFor(sound), size: 20, color: foreground),
-              SizedBox(width: context.dimens.spaceSm),
-              Expanded(
-                child: Text(
-                  soundLabel,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.textTheme.labelLarge?.copyWith(
-                    color: foreground,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  ),
-                ),
-              ),
-              if (isSelected) ...[
-                SizedBox(width: context.dimens.spaceXs),
-                Icon(
-                  Icons.check_circle_rounded,
-                  size: 18,
-                  color: context.colorScheme.primary,
-                ),
-              ] else ...[
-                SizedBox(width: context.dimens.spaceXs),
-                Icon(
-                  Icons.circle_outlined,
-                  size: 18,
-                  color: subtleForeground.withValues(alpha: 0.45),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+IconData _iconForSound(MetronomeSound sound) {
+  return switch (sound) {
+    MetronomeSound.click => Icons.adjust_rounded,
+    MetronomeSound.woodBlock => Icons.music_note_rounded,
+    MetronomeSound.beep => Icons.graphic_eq_rounded,
+    MetronomeSound.drums => Icons.album_rounded,
+  };
 }
 
 class _MuteAudioRow extends StatelessWidget {
@@ -1289,44 +1160,72 @@ class _AboutSectionCard extends StatelessWidget {
     }
   }
 
+  void _handleItemTap(BuildContext context, int index) {
+    final uri = switch (index) {
+      2 => PreferencesViewModel.sourceCodeUri,
+      3 => PreferencesViewModel.developerProfileUri,
+      4 => PreferencesViewModel.privacyPolicyUri,
+      _ => null,
+    };
+    if (uri != null) {
+      _openUrl(context, uri);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final surfaceLow = context.colorScheme.surfaceContainerLow;
+    final iconColor = context.colorScheme.onSurfaceVariant;
+    final trailingIcon = Icon(
+      Icons.open_in_new_rounded,
+      size: 18,
+      color: iconColor,
+    );
 
     return M3ESegmentedColumn(
       key: const Key('about_section_card'),
-      color: context.colorScheme.surfaceContainerLow,
-      padding: EdgeInsets.all(context.dimens.spaceMd),
+      color: surfaceLow,
+      padding: EdgeInsets.zero,
+      decoration: M3ESegmentedListDecoration(disabledColor: surfaceLow),
+      isEnabled: (index) => index >= 2,
+      onTap: (index) => _handleItemTap(context, index),
       children: [
-        Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: context.colorScheme.surfaceContainer,
-                borderRadius: BorderRadius.circular(
-                  context.dimens.radiusDefault,
+        Padding(
+          padding: EdgeInsets.all(context.dimens.spaceMd),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: context.colorScheme.surfaceContainer,
+                  borderRadius: BorderRadius.circular(
+                    context.dimens.radiusDefault,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: const MetronomeLogo(
+                  key: Key('about_app_logo'),
+                  size: 40,
                 ),
               ),
-              alignment: Alignment.center,
-              child: const MetronomeLogo(key: Key('about_app_logo'), size: 40),
-            ),
-            SizedBox(width: context.dimens.spaceSmPlus4),
-            Expanded(
-              child: Text(
-                l10n.appTitle,
-                style: context.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
+              SizedBox(width: context.dimens.spaceSmPlus4),
+              Expanded(
+                child: Text(
+                  l10n.appTitle,
+                  style: context.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-        _AboutInfoRow(
-          rowKey: const Key('about_version_row'),
-          icon: Icons.tag_rounded,
-          title: l10n.aboutAppVersionTitle,
+        M3EListItem(
+          key: const Key('about_version_row'),
+          leading: Icon(Icons.tag_rounded, size: 20, color: iconColor),
+          headline: Text(l10n.aboutAppVersionTitle),
           trailing: ValueListenableBuilder<AppVersionInfo?>(
             valueListenable: viewModel.appVersionListenable,
             builder: (context, info, _) {
@@ -1341,112 +1240,31 @@ class _AboutSectionCard extends StatelessWidget {
             },
           ),
         ),
-        _AboutInfoRow(
-          rowKey: const Key('about_source_code_row'),
-          icon: Icons.code_rounded,
-          title: l10n.aboutSourceCodeTitle,
-          subtitle: l10n.aboutSourceCodeSubtitle,
-          trailing: Icon(
-            Icons.open_in_new_rounded,
-            size: 18,
-            color: context.colorScheme.onSurfaceVariant,
-          ),
-          onTap: () => _openUrl(context, PreferencesViewModel.sourceCodeUri),
+        M3EListItem(
+          key: const Key('about_source_code_row'),
+          leading: Icon(Icons.code_rounded, size: 20, color: iconColor),
+          headline: Text(l10n.aboutSourceCodeTitle),
+          supportingText: Text(l10n.aboutSourceCodeSubtitle),
+          trailing: trailingIcon,
         ),
-        _AboutInfoRow(
-          rowKey: const Key('about_developer_row'),
-          icon: Icons.person_outline_rounded,
-          title: l10n.aboutDeveloperTitle,
-          subtitle: l10n.aboutDeveloperSubtitle,
-          trailing: Icon(
-            Icons.open_in_new_rounded,
-            size: 18,
-            color: context.colorScheme.onSurfaceVariant,
+        M3EListItem(
+          key: const Key('about_developer_row'),
+          leading: Icon(
+            Icons.person_outline_rounded,
+            size: 20,
+            color: iconColor,
           ),
-          onTap: () =>
-              _openUrl(context, PreferencesViewModel.developerProfileUri),
+          headline: Text(l10n.aboutDeveloperTitle),
+          supportingText: Text(l10n.aboutDeveloperSubtitle),
+          trailing: trailingIcon,
         ),
-        _AboutInfoRow(
-          rowKey: const Key('about_privacy_policy_row'),
-          icon: Icons.privacy_tip_outlined,
-          title: l10n.aboutPrivacyPolicyTitle,
-          trailing: Icon(
-            Icons.open_in_new_rounded,
-            size: 18,
-            color: context.colorScheme.onSurfaceVariant,
-          ),
-          onTap: () => _openUrl(context, PreferencesViewModel.privacyPolicyUri),
+        M3EListItem(
+          key: const Key('about_privacy_policy_row'),
+          leading: Icon(Icons.privacy_tip_outlined, size: 20, color: iconColor),
+          headline: Text(l10n.aboutPrivacyPolicyTitle),
+          trailing: trailingIcon,
         ),
       ],
-    );
-  }
-}
-
-class _AboutInfoRow extends StatelessWidget {
-  const _AboutInfoRow({
-    required this.rowKey,
-    required this.icon,
-    required this.title,
-    required this.trailing,
-    this.subtitle,
-    this.onTap,
-  });
-
-  final Key rowKey;
-  final IconData icon;
-  final String title;
-  final String? subtitle;
-  final Widget trailing;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final content = Row(
-      children: [
-        Icon(icon, size: 20, color: context.colorScheme.onSurfaceVariant),
-        SizedBox(width: context.dimens.spaceSmPlus4),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: context.textTheme.titleSmall?.copyWith(
-                  color: context.colorScheme.onSurface,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              if (subtitle != null)
-                Text(
-                  subtitle!,
-                  style: context.textTheme.bodySmall?.copyWith(
-                    color: context.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-            ],
-          ),
-        ),
-        SizedBox(width: context.dimens.spaceSm),
-        trailing,
-      ],
-    );
-
-    if (onTap == null) {
-      return KeyedSubtree(key: rowKey, child: content);
-    }
-
-    return Semantics(
-      button: true,
-      label: subtitle == null ? title : '$title, $subtitle',
-      child: InkWell(
-        key: rowKey,
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(context.dimens.radiusSm),
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: context.dimens.spaceXs),
-          child: content,
-        ),
-      ),
     );
   }
 }

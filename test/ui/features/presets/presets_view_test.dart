@@ -159,25 +159,31 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Inactive preset cards use surfaceContainerLow
+        // Inactive preset cards inherit surfaceContainerLow from M3EDismissibleCardList
+        check(
+          tester
+              .widget<Ink>(find.byKey(Key('preset_card_${alpha.id}')))
+              .decoration,
+        ).isNull;
         check(
           (tester
                       .widget<AnimatedContainer>(
-                        find.byKey(Key('preset_card_${alpha.id}')),
+                        find
+                            .ancestor(
+                              of: find.byKey(Key('preset_card_${alpha.id}')),
+                              matching: find.byType(AnimatedContainer),
+                            )
+                            .first,
                       )
                       .decoration
                   as BoxDecoration?)
               ?.color,
         ).equals(AppTheme.darkTheme.colorScheme.surfaceContainerLow);
         check(
-          (tester
-                      .widget<AnimatedContainer>(
-                        find.byKey(Key('preset_card_${beta.id}')),
-                      )
-                      .decoration
-                  as BoxDecoration?)
-              ?.color,
-        ).equals(AppTheme.darkTheme.colorScheme.surfaceContainerLow);
+          tester
+              .widget<Ink>(find.byKey(Key('preset_card_${beta.id}')))
+              .decoration,
+        ).isNull;
 
         // One-tap load Beta Jazz (FR-PRE-02) + snackbar shortcut to Metronome
         await tester.tap(find.byKey(Key('preset_card_${beta.id}')));
@@ -197,9 +203,7 @@ void main() {
         check(navigatedToMetronome).isTrue;
         check(
           (tester
-                      .widget<AnimatedContainer>(
-                        find.byKey(Key('preset_card_${beta.id}')),
-                      )
+                      .widget<Ink>(find.byKey(Key('preset_card_${beta.id}')))
                       .decoration
                   as BoxDecoration?)
               ?.color,

@@ -607,18 +607,18 @@ class _PresetsListSectionState extends State<_PresetsListSection> {
           style: M3EDismissibleCardStyle(
             direction: DismissDirection.horizontal,
             outerRadius: context.dimens.radiusMd,
-            innerRadius: context.dimens.radiusSm,
-            gap: context.dimens.spaceSm,
+            innerRadius: context.dimens.spaceXs,
+            gap: 3,
             padding: EdgeInsets.zero,
-            color: Colors.transparent,
+            color: context.colorScheme.surfaceContainerLow,
             elevation: 0,
+            boxShadow: const [],
+            pressedScale: 0.98,
+            backgroundBorderRadius: context.dimens.radiusMd,
             background: Container(
               alignment: Alignment.centerLeft,
               padding: EdgeInsets.symmetric(horizontal: context.dimens.spaceLg),
-              decoration: BoxDecoration(
-                color: context.colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(context.dimens.radiusMd),
-              ),
+              color: context.colorScheme.primaryContainer,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -640,10 +640,7 @@ class _PresetsListSectionState extends State<_PresetsListSection> {
             secondaryBackground: Container(
               alignment: Alignment.centerRight,
               padding: EdgeInsets.symmetric(horizontal: context.dimens.spaceLg),
-              decoration: BoxDecoration(
-                color: context.colorScheme.errorContainer,
-                borderRadius: BorderRadius.circular(context.dimens.radiusMd),
-              ),
+              color: context.colorScheme.errorContainer,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -672,20 +669,17 @@ class _PresetsListSectionState extends State<_PresetsListSection> {
                 : preset.copyWith(isFavorite: effectiveFavorite);
             final isActive = displayPreset.id == vm.activePresetId;
 
-            return Padding(
+            return _PresetCard(
               key: ValueKey('preset_item_${displayPreset.id}'),
-              padding: EdgeInsets.zero,
-              child: _PresetCard(
-                preset: displayPreset,
-                isActive: isActive,
-                isPlayingListenable: vm.isPlayingListenable,
-                onLongPress: () => _openPresetActionSheet(displayPreset),
-                onToggleFavorite: () => _handleToggleFavorite(displayPreset),
-                onEdit: () => _openEditPresetSheet(displayPreset),
-                onDuplicate: () => _duplicatePreset(displayPreset),
-                onAddToSetlist: () => _openAddToSetlistSheet(displayPreset),
-                onDelete: () => _deletePresetWithUndo(displayPreset),
-              ),
+              preset: displayPreset,
+              isActive: isActive,
+              isPlayingListenable: vm.isPlayingListenable,
+              onLongPress: () => _openPresetActionSheet(displayPreset),
+              onToggleFavorite: () => _handleToggleFavorite(displayPreset),
+              onEdit: () => _openEditPresetSheet(displayPreset),
+              onDuplicate: () => _duplicatePreset(displayPreset),
+              onAddToSetlist: () => _openAddToSetlistSheet(displayPreset),
+              onDelete: () => _deletePresetWithUndo(displayPreset),
             );
           },
         );
@@ -696,6 +690,7 @@ class _PresetsListSectionState extends State<_PresetsListSection> {
 
 class _PresetCard extends StatelessWidget {
   const _PresetCard({
+    super.key,
     required this.preset,
     required this.isActive,
     required this.isPlayingListenable,
@@ -730,174 +725,167 @@ class _PresetCard extends StatelessWidget {
         preset.bpm.value,
         preset.timeSignature.label,
       ),
-      child: GestureDetector(
-        onLongPress: onLongPress,
-        child: AnimatedContainer(
-          key: Key('preset_card_${preset.id}'),
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          padding: EdgeInsets.fromLTRB(
-            context.dimens.spaceMd,
-            context.dimens.spaceSmPlus4,
-            context.dimens.spaceSm,
-            context.dimens.spaceMd,
-          ),
-          decoration: BoxDecoration(
-            color: isActive
-                ? context.colorScheme.surfaceContainerHighest
-                : context.colorScheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(context.dimens.radiusMd),
-            border: Border.all(
-              color: isActive
-                  ? context.colorScheme.primary.withValues(alpha: 0.72)
-                  : Colors.transparent,
-              width: 1.5,
+      child: Ink(
+        key: Key('preset_card_${preset.id}'),
+        color: isActive ? context.colorScheme.surfaceContainerHighest : null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onLongPress: onLongPress,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              context.dimens.spaceMd,
+              context.dimens.spaceSmPlus4,
+              context.dimens.spaceSm,
+              context.dimens.spaceMd,
             ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                presetName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: context.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: context.colorScheme.onSurface,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  presetName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: context.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: context.colorScheme.onSurface,
+                                  ),
                                 ),
                               ),
-                            ),
-                            if (isActive) ...[
-                              SizedBox(width: context.dimens.spaceSm),
-                              ActiveStatusBadge(
-                                key: Key('preset_active_badge_${preset.id}'),
-                                label: l10n.activeBadge,
-                                isPlayingListenable: isPlayingListenable,
-                              ),
+                              if (isActive) ...[
+                                SizedBox(width: context.dimens.spaceSm),
+                                ActiveStatusBadge(
+                                  key: Key('preset_active_badge_${preset.id}'),
+                                  label: l10n.activeBadge,
+                                  isPlayingListenable: isPlayingListenable,
+                                ),
+                              ],
                             ],
-                          ],
-                        ),
-                        if (preset.note.isNotEmpty) ...[
-                          SizedBox(height: context.dimens.spaceXs),
-                          Text(
-                            preset.note,
-                            key: Key('preset_note_${preset.id}'),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.textTheme.bodyMedium?.copyWith(
-                              fontSize: 12,
-                              color: context.colorScheme.onSurfaceVariant,
-                            ),
                           ),
+                          if (preset.note.isNotEmpty) ...[
+                            SizedBox(height: context.dimens.spaceXs),
+                            Text(
+                              preset.note,
+                              key: Key('preset_note_${preset.id}'),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.textTheme.bodyMedium?.copyWith(
+                                fontSize: 12,
+                                color: context.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ],
+                      ),
+                    ),
+                    AnimatedFavoriteButton(
+                      buttonKey: Key('preset_favorite_button_${preset.id}'),
+                      isFavorite: preset.isFavorite,
+                      tooltip: preset.isFavorite
+                          ? l10n.unfavoritePresetTooltip(presetName)
+                          : l10n.favoritePresetTooltip(presetName),
+                      onPressed: onToggleFavorite,
+                    ),
+                    M3EMenuAnchor(
+                      builder: (context, controller, child) => IconButton(
+                        key: Key('preset_menu_button_${preset.id}'),
+                        tooltip: l10n.moreActionsTooltip(presetName),
+                        onPressed: () {
+                          HapticFeedback.selectionClick();
+                          if (controller.isOpen) {
+                            controller.close();
+                          } else {
+                            controller.open();
+                          }
+                        },
+                        icon: Icon(
+                          Icons.more_vert_rounded,
+                          size: 20,
+                          color: context.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      menuChildren: [
+                        M3EMenuItemButton(
+                          leadingIcon: const Icon(
+                            Icons.edit_outlined,
+                            size: 20,
+                          ),
+                          onPressed: onEdit,
+                          child: Text(l10n.editAction),
+                        ),
+                        M3EMenuItemButton(
+                          leadingIcon: const Icon(Icons.copy_rounded, size: 20),
+                          onPressed: onDuplicate,
+                          child: Text(l10n.duplicateAction),
+                        ),
+                        M3EMenuItemButton(
+                          leadingIcon: const Icon(
+                            Icons.playlist_add_rounded,
+                            size: 20,
+                          ),
+                          onPressed: onAddToSetlist,
+                          child: Text(l10n.addToSetlistAction),
+                        ),
+                        const Divider(height: 1),
+                        M3EMenuItemButton(
+                          leadingIcon: Icon(
+                            Icons.delete_outline_rounded,
+                            size: 20,
+                            color: context.colorScheme.error,
+                          ),
+                          onPressed: onDelete,
+                          child: Text(
+                            l10n.delete,
+                            style: TextStyle(color: context.colorScheme.error),
+                          ),
+                        ),
                       ],
-                    ),
-                  ),
-                  AnimatedFavoriteButton(
-                    buttonKey: Key('preset_favorite_button_${preset.id}'),
-                    isFavorite: preset.isFavorite,
-                    tooltip: preset.isFavorite
-                        ? l10n.unfavoritePresetTooltip(presetName)
-                        : l10n.favoritePresetTooltip(presetName),
-                    onPressed: onToggleFavorite,
-                  ),
-                  M3EMenuAnchor(
-                    builder: (context, controller, child) => IconButton(
-                      key: Key('preset_menu_button_${preset.id}'),
-                      tooltip: l10n.moreActionsTooltip(presetName),
-                      onPressed: () {
-                        HapticFeedback.selectionClick();
-                        if (controller.isOpen) {
-                          controller.close();
-                        } else {
-                          controller.open();
-                        }
-                      },
-                      icon: Icon(
-                        Icons.more_vert_rounded,
-                        size: 20,
-                        color: context.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    menuChildren: [
-                      M3EMenuItemButton(
-                        leadingIcon: const Icon(Icons.edit_outlined, size: 20),
-                        onPressed: onEdit,
-                        child: Text(l10n.editAction),
-                      ),
-                      M3EMenuItemButton(
-                        leadingIcon: const Icon(Icons.copy_rounded, size: 20),
-                        onPressed: onDuplicate,
-                        child: Text(l10n.duplicateAction),
-                      ),
-                      M3EMenuItemButton(
-                        leadingIcon: const Icon(
-                          Icons.playlist_add_rounded,
-                          size: 20,
-                        ),
-                        onPressed: onAddToSetlist,
-                        child: Text(l10n.addToSetlistAction),
-                      ),
-                      const Divider(height: 1),
-                      M3EMenuItemButton(
-                        leadingIcon: Icon(
-                          Icons.delete_outline_rounded,
-                          size: 20,
-                          color: context.colorScheme.error,
-                        ),
-                        onPressed: onDelete,
-                        child: Text(
-                          l10n.delete,
-                          style: TextStyle(color: context.colorScheme.error),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              SizedBox(height: context.dimens.spaceSm),
-              Padding(
-                padding: EdgeInsets.only(right: context.dimens.spaceSm),
-                child: Wrap(
-                  spacing: context.dimens.spaceSm,
-                  runSpacing: context.dimens.spaceXs,
-                  children: [
-                    _ParameterBadge(
-                      label: l10n.presetBpmTempoSummary(
-                        preset.bpm.value,
-                        preset.bpm.tempoMarking.label,
-                      ),
-                      isActive: isActive,
-                    ),
-                    _ParameterBadge(
-                      label: preset.timeSignature.label,
-                      isActive: isActive,
-                    ),
-                    _ParameterBadge(
-                      label:
-                          '${preset.subdivision.symbol} ${preset.subdivision.localizedLabel(l10n)}',
-                      isActive: isActive,
-                    ),
-                    _ParameterBadge(
-                      label: preset.isAccentEnabled
-                          ? l10n.accentOnBadge
-                          : l10n.accentOffBadge,
-                      isActive: isActive,
                     ),
                   ],
                 ),
-              ),
-            ],
+                SizedBox(height: context.dimens.spaceSm),
+                Padding(
+                  padding: EdgeInsets.only(right: context.dimens.spaceSm),
+                  child: Wrap(
+                    spacing: context.dimens.spaceSm,
+                    runSpacing: context.dimens.spaceXs,
+                    children: [
+                      _ParameterBadge(
+                        label: l10n.presetBpmTempoSummary(
+                          preset.bpm.value,
+                          preset.bpm.tempoMarking.label,
+                        ),
+                        isActive: isActive,
+                      ),
+                      _ParameterBadge(
+                        label: preset.timeSignature.label,
+                        isActive: isActive,
+                      ),
+                      _ParameterBadge(
+                        label:
+                            '${preset.subdivision.symbol} ${preset.subdivision.localizedLabel(l10n)}',
+                        isActive: isActive,
+                      ),
+                      _ParameterBadge(
+                        label: preset.isAccentEnabled
+                            ? l10n.accentOnBadge
+                            : l10n.accentOffBadge,
+                        isActive: isActive,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1084,71 +1072,33 @@ class _SelectSetlistForPresetSheet extends StatelessWidget {
               SizedBox(height: context.dimens.spaceMd),
               if (setlists.isNotEmpty) ...[
                 Flexible(
-                  child: ListView.separated(
+                  child: M3ESegmentedList.builder(
                     shrinkWrap: true,
                     itemCount: setlists.length,
-                    separatorBuilder: (_, _) =>
-                        SizedBox(height: context.dimens.spaceSm),
+                    outerRadius: context.dimens.radiusMd,
+                    innerRadius: context.dimens.spaceXs,
+                    gap: 3,
+                    padding: EdgeInsets.zero,
+                    color: context.colorScheme.surfaceContainerLow,
+                    pressedScale: 0.98,
+                    onTap: (index) =>
+                        Navigator.of(context)
+                            .pop(_SetlistPickResult.existing(setlists[index])),
                     itemBuilder: (context, index) {
                       final setlist = setlists[index];
-                      return Card(
+                      return M3EListItem(
                         key: Key('pick_setlist_option_${setlist.id}'),
-                        elevation: 1,
-                        margin: EdgeInsets.zero,
-                        color: context.colorScheme.surfaceContainerLow,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(
-                            context.dimens.radiusDefault,
-                          ),
+                        headline: Text(
+                          setlist.displayName(l10n),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: () =>
-                              Navigator.of(context)
-                                  .pop(_SetlistPickResult.existing(setlist)),
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: context.dimens.spaceMd,
-                              vertical: context.dimens.spaceSmPlus2,
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        setlist.displayName(l10n),
-                                        style: context.textTheme.titleSmall
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w700,
-                                              color:
-                                                  context.colorScheme.onSurface,
-                                            ),
-                                      ),
-                                      Text(
-                                        l10n.songCount(
-                                          setlist.presetIds.length,
-                                        ),
-                                        style: context.textTheme.bodyMedium
-                                            ?.copyWith(
-                                              fontSize: 12,
-                                              color: context
-                                                  .colorScheme
-                                                  .onSurfaceVariant,
-                                            ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Icon(
-                                  Icons.add_circle_outline_rounded,
-                                  color: context.colorScheme.primary,
-                                ),
-                              ],
-                            ),
-                          ),
+                        supportingText: Text(
+                          l10n.songCount(setlist.presetIds.length),
+                        ),
+                        trailing: Icon(
+                          Icons.add_circle_outline_rounded,
+                          color: context.colorScheme.primary,
                         ),
                       );
                     },

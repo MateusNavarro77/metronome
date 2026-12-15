@@ -296,7 +296,7 @@ class SetlistDetailSheet extends StatelessWidget {
                             keyBuilder: (index) =>
                                 ValueKey('setlist_row_${rowKeys[index]}'),
                             dragBorderRadius: BorderRadius.circular(
-                              context.dimens.radiusDefault,
+                              context.dimens.radiusMd,
                             ),
                             onReorder: (oldIndex, newIndex) {
                               HapticFeedback.selectionClick();
@@ -329,22 +329,17 @@ class SetlistDetailSheet extends StatelessWidget {
                             },
                             style: M3EDismissibleCardStyle(
                               direction: DismissDirection.endToStart,
-                              outerRadius: context.dimens.radiusDefault,
+                              outerRadius: context.dimens.radiusMd,
                               innerRadius: context.dimens.spaceXs,
-                              gap: context.dimens.spaceSm,
-                              color: Colors.transparent,
+                              gap: 3,
+                              color: context.colorScheme.surfaceContainerLow,
                               padding: EdgeInsets.zero,
                               elevation: 0,
                               boxShadow: const [],
-                              backgroundBorderRadius:
-                                  context.dimens.radiusDefault,
+                              pressedScale: 0.98,
+                              backgroundBorderRadius: context.dimens.radiusMd,
                               secondaryBackground: Container(
-                                decoration: BoxDecoration(
-                                  color: context.colorScheme.errorContainer,
-                                  borderRadius: BorderRadius.circular(
-                                    context.dimens.radiusDefault,
-                                  ),
-                                ),
+                                color: context.colorScheme.errorContainer,
                                 padding: EdgeInsets.symmetric(
                                   horizontal: context.dimens.spaceLg,
                                 ),
@@ -378,192 +373,174 @@ class SetlistDetailSheet extends StatelessWidget {
                               final isCurrentSong =
                                   isActiveSetlist &&
                                   viewModel.activeSetlistIndex == index;
-                              final cardRadius = BorderRadius.circular(
-                                context.dimens.radiusDefault,
-                              );
 
-                              return Material(
+                              return Ink(
                                 key: Key('setlist_item_tap_$index'),
                                 color: isCurrentSong
                                     ? context
                                           .colorScheme
                                           .surfaceContainerHighest
-                                    : context.colorScheme.surfaceContainerLow,
-                                elevation: isCurrentSong ? 0 : 1,
-                                borderRadius: cardRadius,
-                                clipBehavior: Clip.antiAlias,
-                                child: Padding(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: context.dimens.spaceSmPlus4,
-                                    vertical: context.dimens.spaceSm,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Container(
-                                        width: 30,
-                                        height: 30,
-                                        alignment: Alignment.center,
-                                        decoration: BoxDecoration(
-                                          color: isCurrentSong
-                                              ? context.colorScheme.primary
-                                              : context
-                                                    .colorScheme
-                                                    .surfaceContainerHigh,
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: Text(
-                                          '${index + 1}',
-                                          style: context.textTheme.labelMedium
-                                              ?.copyWith(
-                                                letterSpacing: 0,
-                                                color: isCurrentSong
-                                                    ? context
-                                                          .colorScheme
-                                                          .onPrimary
-                                                    : context
-                                                          .colorScheme
-                                                          .onSurface,
-                                              ),
-                                        ),
+                                    : null,
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: context.dimens.spaceSmPlus4,
+                                  vertical: context.dimens.spaceSm,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 30,
+                                      height: 30,
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: isCurrentSong
+                                            ? context.colorScheme.primary
+                                            : context
+                                                  .colorScheme
+                                                  .surfaceContainerHigh,
+                                        shape: BoxShape.circle,
                                       ),
-                                      SizedBox(
-                                        width: context.dimens.spaceSmPlus4,
-                                      ),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              presetName,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: context
-                                                  .textTheme
-                                                  .titleSmall
-                                                  ?.copyWith(
-                                                    fontWeight: FontWeight.w700,
-                                                    color: context
+                                      child: Text(
+                                        '${index + 1}',
+                                        style: context.textTheme.labelMedium
+                                            ?.copyWith(
+                                              letterSpacing: 0,
+                                              color: isCurrentSong
+                                                  ? context
+                                                        .colorScheme
+                                                        .onPrimary
+                                                  : context
                                                         .colorScheme
                                                         .onSurface,
-                                                  ),
                                             ),
-                                            Text(
-                                              '${l10n.bpmWithUnit(preset.bpm.value)} · ${preset.timeSignature.label} · ${preset.subdivision.localizedLabel(l10n)}',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: context
-                                                  .textTheme
-                                                  .bodyMedium
-                                                  ?.copyWith(
-                                                    fontSize: 12,
-                                                    color: context
-                                                        .colorScheme
-                                                        .onSurfaceVariant,
-                                                  ),
-                                            ),
-                                          ],
-                                        ),
                                       ),
-                                      M3EPopupMenuButton<
-                                        _SetlistItemMenuAction
-                                      >(
-                                        key: Key('setlist_item_menu_$index'),
-                                        triggerStyle: M3EButtonStyle.text,
-                                        tooltip: l10n.moreActionsTooltip(
-                                          presetName,
-                                        ),
-                                        icon: Icon(
-                                          Icons.more_vert_rounded,
-                                          size: 20,
-                                          color: context
-                                              .colorScheme
-                                              .onSurfaceVariant,
-                                        ),
-                                        onOpened: () =>
-                                            HapticFeedback.selectionClick(),
-                                        onSelected: (action) {
-                                          switch (action) {
-                                            case _SetlistItemMenuAction
-                                                .playFromHere:
-                                              _playFromIndex(context, index);
-                                            case _SetlistItemMenuAction.remove:
-                                              _removePresetWithUndo(
-                                                context,
-                                                index,
-                                                presetName,
-                                              );
-                                          }
-                                        },
-                                        itemBuilder: (context) => [
-                                          M3EPopupMenuItem<
-                                            _SetlistItemMenuAction
-                                          >(
-                                            value: _SetlistItemMenuAction
-                                                .playFromHere,
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                const Icon(
-                                                  Icons.play_arrow_rounded,
-                                                  size: 20,
+                                    ),
+                                    SizedBox(
+                                      width: context.dimens.spaceSmPlus4,
+                                    ),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            presetName,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: context.textTheme.titleSmall
+                                                ?.copyWith(
+                                                  fontWeight: FontWeight.w700,
+                                                  color: context
+                                                      .colorScheme
+                                                      .onSurface,
                                                 ),
-                                                SizedBox(
-                                                  width: context
-                                                      .dimens
-                                                      .spaceSmPlus4,
-                                                ),
-                                                Text(l10n.playFromHereAction),
-                                              ],
-                                            ),
                                           ),
-                                          const M3EPopupMenuDivider(),
-                                          M3EPopupMenuItem<
-                                            _SetlistItemMenuAction
-                                          >(
-                                            value:
-                                                _SetlistItemMenuAction.remove,
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Icon(
-                                                  Icons
-                                                      .remove_circle_outline_rounded,
-                                                  size: 20,
-                                                  color:
-                                                      context.colorScheme.error,
+                                          Text(
+                                            '${l10n.bpmWithUnit(preset.bpm.value)} · ${preset.timeSignature.label} · ${preset.subdivision.localizedLabel(l10n)}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: context.textTheme.bodyMedium
+                                                ?.copyWith(
+                                                  fontSize: 12,
+                                                  color: context
+                                                      .colorScheme
+                                                      .onSurfaceVariant,
                                                 ),
-                                                SizedBox(
-                                                  width: context
-                                                      .dimens
-                                                      .spaceSmPlus4,
-                                                ),
-                                                Text(
-                                                  l10n.removeFromSetlistAction,
-                                                  style: TextStyle(
-                                                    color: context
-                                                        .colorScheme
-                                                        .error,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
                                           ),
                                         ],
                                       ),
-                                      SizedBox(
-                                        key: Key('setlist_item_drag_$index'),
-                                        width: context.dimens.minTouchTarget,
-                                        height: context.dimens.minTouchTarget,
-                                        child: Icon(
-                                          Icons.drag_handle_rounded,
-                                          color: context
-                                              .colorScheme
-                                              .onSurfaceVariant,
-                                        ),
+                                    ),
+                                    M3EPopupMenuButton<_SetlistItemMenuAction>(
+                                      key: Key('setlist_item_menu_$index'),
+                                      triggerStyle: M3EButtonStyle.text,
+                                      tooltip: l10n.moreActionsTooltip(
+                                        presetName,
                                       ),
-                                    ],
-                                  ),
+                                      icon: Icon(
+                                        Icons.more_vert_rounded,
+                                        size: 20,
+                                        color: context
+                                            .colorScheme
+                                            .onSurfaceVariant,
+                                      ),
+                                      onOpened: () =>
+                                          HapticFeedback.selectionClick(),
+                                      onSelected: (action) {
+                                        switch (action) {
+                                          case _SetlistItemMenuAction
+                                              .playFromHere:
+                                            _playFromIndex(context, index);
+                                          case _SetlistItemMenuAction.remove:
+                                            _removePresetWithUndo(
+                                              context,
+                                              index,
+                                              presetName,
+                                            );
+                                        }
+                                      },
+                                      itemBuilder: (context) => [
+                                        M3EPopupMenuItem<
+                                          _SetlistItemMenuAction
+                                        >(
+                                          value: _SetlistItemMenuAction
+                                              .playFromHere,
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(
+                                                Icons.play_arrow_rounded,
+                                                size: 20,
+                                              ),
+                                              SizedBox(
+                                                width:
+                                                    context.dimens.spaceSmPlus4,
+                                              ),
+                                              Text(l10n.playFromHereAction),
+                                            ],
+                                          ),
+                                        ),
+                                        const M3EPopupMenuDivider(),
+                                        M3EPopupMenuItem<
+                                          _SetlistItemMenuAction
+                                        >(
+                                          value: _SetlistItemMenuAction.remove,
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                Icons
+                                                    .remove_circle_outline_rounded,
+                                                size: 20,
+                                                color:
+                                                    context.colorScheme.error,
+                                              ),
+                                              SizedBox(
+                                                width:
+                                                    context.dimens.spaceSmPlus4,
+                                              ),
+                                              Text(
+                                                l10n.removeFromSetlistAction,
+                                                style: TextStyle(
+                                                  color:
+                                                      context.colorScheme.error,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    SizedBox(
+                                      key: Key('setlist_item_drag_$index'),
+                                      width: context.dimens.minTouchTarget,
+                                      height: context.dimens.minTouchTarget,
+                                      child: Icon(
+                                        Icons.drag_handle_rounded,
+                                        color: context
+                                            .colorScheme
+                                            .onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               );
                             },
@@ -697,103 +674,63 @@ class _AddPresetPickerSheetState extends State<_AddPresetPickerSheet> {
                             ),
                           ),
                         )
-                      : ListView.separated(
+                      : M3ESegmentedList.builder(
                           shrinkWrap: true,
                           itemCount: filtered.length,
-                          separatorBuilder: (_, _) =>
-                              SizedBox(height: context.dimens.spaceSm),
+                          outerRadius: context.dimens.radiusMd,
+                          innerRadius: context.dimens.spaceXs,
+                          gap: 3,
+                          padding: EdgeInsets.zero,
+                          color: context.colorScheme.surfaceContainerLow,
+                          selectedColor:
+                              context.colorScheme.surfaceContainerHighest,
+                          selectedRadius: context.dimens.radiusDefault,
+                          pressedScale: 0.98,
+                          isSelected: (index) =>
+                              _selectedIds.contains(filtered[index].id),
+                          onTap: (index) =>
+                              _toggleSelection(filtered[index].id),
                           itemBuilder: (context, index) {
                             final preset = filtered[index];
                             final orderIndex = _selectedIds.indexOf(preset.id);
                             final isSelected = orderIndex != -1;
-                            final itemRadius = BorderRadius.circular(
-                              context.dimens.radiusDefault,
-                            );
 
-                            return Material(
+                            return M3EListItem(
                               key: Key('add_preset_picker_item_${preset.id}'),
-                              color: isSelected
-                                  ? context.colorScheme.surfaceContainerHighest
-                                  : context.colorScheme.surfaceContainerLow,
-                              elevation: isSelected ? 0 : 1,
-                              borderRadius: itemRadius,
-                              clipBehavior: Clip.antiAlias,
-                              child: InkWell(
-                                borderRadius: itemRadius,
-                                onTap: () => _toggleSelection(preset.id),
-                                child: Padding(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: context.dimens.spaceMd,
-                                    vertical: context.dimens.spaceSmPlus2,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Checkbox(
-                                        value: isSelected,
-                                        onChanged: (_) =>
-                                            _toggleSelection(preset.id),
-                                      ),
-                                      SizedBox(width: context.dimens.spaceSm),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              preset.displayName(l10n),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: context
-                                                  .textTheme
-                                                  .titleSmall
-                                                  ?.copyWith(
-                                                    fontWeight: FontWeight.w700,
-                                                    color: context
-                                                        .colorScheme
-                                                        .onSurface,
-                                                  ),
-                                            ),
-                                            Text(
-                                              '${l10n.bpmWithUnit(preset.bpm.value)} · ${preset.timeSignature.label} · ${preset.subdivision.localizedLabel(l10n)}',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: context
-                                                  .textTheme
-                                                  .bodyMedium
-                                                  ?.copyWith(
-                                                    fontSize: 12,
-                                                    color: context
-                                                        .colorScheme
-                                                        .onSurfaceVariant,
-                                                  ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      if (isSelected)
-                                        Container(
-                                          width: 24,
-                                          height: 24,
-                                          alignment: Alignment.center,
-                                          decoration: BoxDecoration(
-                                            color: context.colorScheme.primary,
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: Text(
-                                            '${orderIndex + 1}',
-                                            style: context.textTheme.labelSmall
-                                                ?.copyWith(
-                                                  fontWeight: FontWeight.w700,
-                                                  color: context
-                                                      .colorScheme
-                                                      .onPrimary,
-                                                ),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
+                              leading: Checkbox(
+                                value: isSelected,
+                                onChanged: (_) => _toggleSelection(preset.id),
                               ),
+                              headline: Text(
+                                preset.displayName(l10n),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              supportingText: Text(
+                                '${l10n.bpmWithUnit(preset.bpm.value)} · ${preset.timeSignature.label} · ${preset.subdivision.localizedLabel(l10n)}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              trailing: isSelected
+                                  ? Container(
+                                      width: 24,
+                                      height: 24,
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: context.colorScheme.primary,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Text(
+                                        '${orderIndex + 1}',
+                                        style: context.textTheme.labelSmall
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                              color:
+                                                  context.colorScheme.onPrimary,
+                                            ),
+                                      ),
+                                    )
+                                  : null,
                             );
                           },
                         ),
