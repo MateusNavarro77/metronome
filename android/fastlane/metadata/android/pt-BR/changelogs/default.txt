@@ -1,2 +1,5 @@
-• Conserta problemas visuais nas sombras dos cards da tela de preferências
-• A permissão de notificação agora não aparece ao apertar o play.
+• Interface renovada com o novo visual Material 3 Expressive
+• Controles do metrônomo redesenhados com grupo de botões para reprodução e BPM
+• Nova animação no visor de BPM e indicador de andamento
+• Indicador de batidas atualizado com novo feedback visual
+• Melhorias na rolagem e nas listas de presets, setlists e preferências
