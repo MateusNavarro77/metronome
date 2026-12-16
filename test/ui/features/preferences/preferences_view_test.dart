@@ -176,18 +176,21 @@ void main() {
         await tester.pumpAndSettle();
         check(viewModel.language).equals(AppLanguage.portuguese);
 
-        // Verify all 4 timbres are shown inside Sounds section and tapping triggers preview
+        // Verify timbre dropdown lists all 4 timbres and selecting one triggers preview
         final enL10n = await AppLocalizations.delegate.load(const Locale('en'));
+        final timbreDropdown = find.byKey(const Key('sound_timbre_dropdown'));
+        expect(timbreDropdown, findsOneWidget);
+        await tester.ensureVisible(timbreDropdown);
+        await tester.tap(timbreDropdown);
+        await tester.pumpAndSettle();
+
         for (final sound in MetronomeSound.values) {
-          expect(find.byKey(Key('sound_option_${sound.id}')), findsOneWidget);
-          expect(find.text(sound.localizedLabel(enL10n)), findsOneWidget);
+          expect(find.text(sound.localizedLabel(enL10n)), findsWidgets);
         }
 
-        final woodBlockFinder = find.byKey(
-          const Key('sound_option_wood_block'),
+        await tester.tap(
+          find.text(MetronomeSound.woodBlock.localizedLabel(enL10n)).last,
         );
-        await tester.ensureVisible(woodBlockFinder);
-        await tester.tap(woodBlockFinder);
         await tester.pumpAndSettle();
 
         check(viewModel.selectedSound).equals(MetronomeSound.woodBlock);

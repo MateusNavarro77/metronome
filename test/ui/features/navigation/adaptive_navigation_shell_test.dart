@@ -1,7 +1,7 @@
 import 'package:checks/checks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart'
     hide CornerRounding, RoundedPolygon;
 import 'package:metronome/data/repositories/metronome_repository.dart';
@@ -88,14 +88,11 @@ class _ShellTestHarness {
           value: setlistsViewModel,
         ),
       ],
-      child: M3ETheme(
-        data: AppTheme.darkThemeData,
-        child: MaterialApp(
-          theme: AppTheme.darkTheme,
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: AdaptiveNavigationShell(metronomeViewModel: metronomeViewModel),
-        ),
+      child: MaterialApp(
+        theme: AppTheme.darkTheme,
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: AdaptiveNavigationShell(metronomeViewModel: metronomeViewModel),
       ),
     );
   }
@@ -160,7 +157,12 @@ void main() {
         expect(find.text('Appearance'), findsOneWidget);
 
         // Switch back to Metronome
-        await tester.tap(find.bySemanticsLabel('Metronome'));
+        await tester.tap(
+          find.descendant(
+            of: find.byKey(const Key('adaptive_navigation_toolbar')),
+            matching: find.bySemanticsLabel('Metronome'),
+          ),
+        );
         await tester.pumpAndSettle();
         expect(find.text('Metronome'), findsWidgets);
 
@@ -425,9 +427,12 @@ void main() {
 
         // Scrollable viewport extends behind the floating toolbar to screen bottom
         check(scrollViewRect.bottom).equals(700.0);
+        check(toolbarRect.height < 120.0).isTrue;
+        check(toolbarRect.top > 500.0).isTrue;
         check(scrollViewRect.bottom > toolbarRect.top).isTrue;
 
         // Scrolling to the end clears the last card above the floating toolbar
+        // without leaving a large empty gap at the bottom.
         final scrollable = tester.state<ScrollableState>(
           find.descendant(
             of: scrollViewFinder,
@@ -438,9 +443,10 @@ void main() {
         await tester.pumpAndSettle();
 
         final lastCardRect = tester.getRect(
-          find.byKey(const Key('playback_section_card')),
+          find.byKey(const Key('about_section_card')),
         );
         check(lastCardRect.bottom <= toolbarRect.top).isTrue;
+        check(lastCardRect.bottom >= toolbarRect.top - 40.0).isTrue;
       },
     );
   });

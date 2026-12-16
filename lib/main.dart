@@ -1,8 +1,6 @@
 import 'dart:async';
 
-import 'package:material_3_expressive/material_3_expressive.dart';
-import 'package:material_ui/material_ui.dart'
-    hide CornerRounding, RoundedPolygon;
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -20,7 +18,6 @@ import 'data/services/url_launcher_service.dart';
 import 'data/services/wakelock_coordinator.dart';
 import 'data/services/wakelock_plus_service.dart';
 import 'data/services/wakelock_service.dart';
-import 'domain/models/app_theme_mode.dart';
 import 'l10n/app_localizations.dart';
 import 'ui/core/l10n/l10n_extensions.dart';
 import 'ui/core/theme/app_theme.dart';
@@ -46,7 +43,7 @@ Future<void> main() async {
 }
 
 /// Root application widget wiring Dependency Injection via `package:provider`
-/// and applying Material 3 Expressive theming (`package:material_3_expressive`).
+/// and applying Material 3 Expressive theming (`package:m3e_core`).
 class MetronomeApp extends StatelessWidget {
   const MetronomeApp({
     super.key,
@@ -301,8 +298,8 @@ class MetronomeApp extends StatelessWidget {
           final backgroundCoordinator = context
               .read<BackgroundPlaybackCoordinator>();
           final wakelockCoordinator = context.read<WakelockCoordinator>();
-          return _M3EAppHost(
-            themeMode: preferencesViewModel.themeMode,
+          return _AppLifecycleHost(
+            themeMode: preferencesViewModel.materialThemeMode,
             locale: preferencesViewModel.materialLocale,
             onAppBackgrounded: () {
               engine.setBackgroundMode(true);
@@ -330,8 +327,8 @@ class MetronomeApp extends StatelessWidget {
   }
 }
 
-class _M3EAppHost extends StatefulWidget {
-  const _M3EAppHost({
+class _AppLifecycleHost extends StatefulWidget {
+  const _AppLifecycleHost({
     required this.themeMode,
     required this.locale,
     required this.home,
@@ -339,85 +336,49 @@ class _M3EAppHost extends StatefulWidget {
     this.onAppResumed,
   });
 
-  final AppThemeMode themeMode;
+  final ThemeMode themeMode;
   final Locale? locale;
   final Widget home;
   final VoidCallback? onAppBackgrounded;
   final VoidCallback? onAppResumed;
 
   @override
-  State<_M3EAppHost> createState() => _M3EAppHostState();
+  State<_AppLifecycleHost> createState() => _AppLifecycleHostState();
 }
 
-class _M3EAppHostState extends State<_M3EAppHost> {
-  late final M3EThemeController _themeController;
+class _AppLifecycleHostState extends State<_AppLifecycleHost> {
   late final AppLifecycleListener _lifecycleListener;
-  late final M3EThemeData _lightThemeData;
   late final ThemeData _lightTheme;
   late final ThemeData _darkTheme;
 
   @override
   void initState() {
     super.initState();
-    _themeController = M3EThemeController();
     _lifecycleListener = AppLifecycleListener(
       onPause: () => widget.onAppBackgrounded?.call(),
       onResume: () => widget.onAppResumed?.call(),
     );
-    _lightThemeData = AppTheme.lightThemeData;
-    _lightTheme = _lightThemeData.toThemeData();
-    _darkTheme = AppTheme.darkThemeData.toThemeData();
-    _syncController(widget.themeMode);
-  }
-
-  @override
-  void didUpdateWidget(covariant _M3EAppHost oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.themeMode != widget.themeMode) {
-      _syncController(widget.themeMode);
-    }
+    _lightTheme = AppTheme.lightTheme;
+    _darkTheme = AppTheme.darkTheme;
   }
 
   @override
   void dispose() {
     _lifecycleListener.dispose();
-    _themeController.dispose();
     super.dispose();
-  }
-
-  void _syncController(AppThemeMode mode) {
-    switch (mode) {
-      case AppThemeMode.system:
-        _themeController.followSystem();
-      case AppThemeMode.light:
-        _themeController.setBrightness(Brightness.light);
-      case AppThemeMode.dark:
-        _themeController.setBrightness(Brightness.dark);
-    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final bool autoTheming = widget.themeMode == AppThemeMode.system;
-    final Brightness? initialTheme = switch (widget.themeMode) {
-      AppThemeMode.system => null,
-      AppThemeMode.light => Brightness.light,
-      AppThemeMode.dark => Brightness.dark,
-    };
-
-    return M3EMaterialApp(
+    return MaterialApp(
       onGenerateTitle: (context) => context.l10n.appTitle,
       debugShowCheckedModeBanner: false,
       locale: widget.locale,
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      data: _lightThemeData,
       theme: _lightTheme,
       darkTheme: _darkTheme,
-      autoTheming: autoTheming,
-      dynamicColoring: false,
-      initialTheme: initialTheme,
-      controller: _themeController,
+      themeMode: widget.themeMode,
       home: widget.home,
     );
   }

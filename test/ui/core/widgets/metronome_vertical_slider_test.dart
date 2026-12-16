@@ -1,9 +1,7 @@
 import 'package:checks/checks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:material_3_expressive/material_3_expressive.dart';
-import 'package:material_ui/material_ui.dart'
-    hide CornerRounding, RoundedPolygon;
+import 'package:material_ui/material_ui.dart';
 import 'package:metronome/ui/core/theme/app_theme.dart';
 import 'package:metronome/ui/core/widgets/metronome_vertical_slider.dart';
 
@@ -260,49 +258,46 @@ class _SliderTestHostState extends State<_SliderTestHost> {
 
   @override
   Widget build(BuildContext context) {
-    return M3ETheme(
-      data: AppTheme.lightThemeData,
-      child: MaterialApp(
-        theme: AppTheme.lightTheme,
-        home: Scaffold(
-          body: Center(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (widget.withSpotlight)
-                  SizedBox(
-                    key: _spotlightKey,
-                    width: 140,
-                    height: 100,
-                    child: Center(child: Text('$_value')),
-                  ),
-                MetronomeVerticalSlider(
-                  value: _value,
-                  min: 30,
-                  max: 300,
-                  compact: widget.compact,
-                  decrementSemanticLabel: 'Decrease BPM',
-                  incrementSemanticLabel: 'Increase BPM',
-                  sliderSemanticLabel: 'BPM slider',
-                  sliderSemanticValue: '$_value BPM',
-                  spotlightKey: widget.withSpotlight ? _spotlightKey : null,
-                  spotlightBuilder: widget.withSpotlight
-                      ? (_, liveValue, _) => Center(child: Text('$liveValue'))
-                      : null,
-                  onFocusChanged: widget.onFocusChanged,
-                  onChanged: (next) {
-                    setState(() => _value = next);
-                    widget.onChanged(next);
-                  },
-                  onAdjust: (delta) {
-                    setState(() => _value = (_value + delta).clamp(30, 300));
-                    widget.onAdjust?.call(delta);
-                  },
-                  onStartHoldAdjust: widget.onStartHoldAdjust ?? (_) {},
-                  onStopHoldAdjust: widget.onStopHoldAdjust ?? () {},
+    return MaterialApp(
+      theme: AppTheme.lightTheme,
+      home: Scaffold(
+        body: Center(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (widget.withSpotlight)
+                SizedBox(
+                  key: _spotlightKey,
+                  width: 140,
+                  height: 100,
+                  child: Center(child: Text('$_value')),
                 ),
-              ],
-            ),
+              MetronomeVerticalSlider(
+                value: _value,
+                min: 30,
+                max: 300,
+                compact: widget.compact,
+                decrementSemanticLabel: 'Decrease BPM',
+                incrementSemanticLabel: 'Increase BPM',
+                sliderSemanticLabel: 'BPM slider',
+                sliderSemanticValue: '$_value BPM',
+                spotlightKey: widget.withSpotlight ? _spotlightKey : null,
+                spotlightBuilder: widget.withSpotlight
+                    ? (_, liveValue, _) => Center(child: Text('$liveValue'))
+                    : null,
+                onFocusChanged: widget.onFocusChanged,
+                onChanged: (next) {
+                  setState(() => _value = next);
+                  widget.onChanged(next);
+                },
+                onAdjust: (delta) {
+                  setState(() => _value = (_value + delta).clamp(30, 300));
+                  widget.onAdjust?.call(delta);
+                },
+                onStartHoldAdjust: widget.onStartHoldAdjust ?? (_) {},
+                onStopHoldAdjust: widget.onStopHoldAdjust ?? () {},
+              ),
+            ],
           ),
         ),
       ),

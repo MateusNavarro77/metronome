@@ -43,12 +43,14 @@ lib/
 
 ## 2. Design System Rules
 
-The app uses **Material 3 Expressive** via `package:material_3_expressive` (`M3EMaterialApp`, `M3EThemeData`, and `M3E*` components) configured in `lib/ui/core/theme/app_theme.dart`:
+The app uses **Material 3 Expressive** via `package:m3e_core` (`^1.1.6`) + `package:material_ui` (`^1.13.0`) configured in `lib/ui/core/theme/app_theme.dart`:
 
-- **Seed Color & Theme Mode**: `M3EThemeData.light` and `M3EThemeData.dark` seeded from `AppTheme.seedColor` (`Color(0xFF6750A4)`), with `dynamicColoring: false`, wired to `PreferencesViewModel` (`system`, `light`, `dark`) via `M3EThemeController`.
-- **Typography**: Bundled **Comfortaa** font (`google_fonts` + `assets/google_fonts/`) applied onto `M3ETypeScale` / `TextTheme`.
-- **Tokens & Dimensions**: Access Material 3 `ColorScheme` / `TextTheme` and `M3ETheme` tokens via `context.colorScheme`, `context.textTheme`, `context.m3e`, and metronome-specific layout metrics via `context.dimens` (`MetronomeDimens`).
-- **Co-importing `material_ui`**: If a file imports both `package:material_3_expressive/material_3_expressive.dart` and `package:material_ui/material_ui.dart`, hide the colliding shape symbols on `material_ui` (`hide CornerRounding, RoundedPolygon`).
+- **App Shell & Theme Mode**: Standard `MaterialApp` wired to `AppTheme.lightTheme` (`ThemeData`), `AppTheme.darkTheme` (`ThemeData`), and `themeMode: preferencesViewModel.materialThemeMode` (`system`, `light`, `dark`).
+- **Color Scheme & Seed Color**: `M3EColorScheme.light` and `M3EColorScheme.dark` seeded from `AppTheme.seedColor` (`Color(0xFF00FF41)`) with `variant: M3EColorVariant.tonalSpot`.
+- **Typography**: Bundled **Comfortaa** font (`google_fonts` + `assets/google_fonts/`) enhanced via `M3ETypography.emphasized(GoogleFonts.comfortaaTextTheme(...))`.
+- **Tokens & Dimensions**: Access Material 3 `ThemeData` / `ColorScheme` / `TextTheme` via `context.theme`, `context.colorScheme`, `context.textTheme`, and metronome-specific layout metrics via `context.dimens` (`MetronomeDimens`).
+- **Core M3E Components (`package:m3e_core`)**: Use `M3ESegmentedList` / `M3ESegmentedColumn`, `M3EDismissibleCardList`, `M3EHorizontalFloatingToolbar` / `M3EVerticalFloatingToolbar`, `M3EButton` / `M3EToggleButton`, `M3ESlider`, `M3EBottomSheet` (`showM3EModalBottomSheet`), `M3EDropdownMenu`, and `M3EMenuAnchor`.
+- **Co-importing `material_ui`**: If a file imports both `package:m3e_core/m3e_core.dart` and `package:material_ui/material_ui.dart`, hide the colliding shape symbols on `material_ui` (`hide CornerRounding, RoundedPolygon`).
 - **Migration Roadmap**: See [migration_plan.md](file:///Users/mateus77/Desktop/projects/metronome/specs/migration_to_material3_expressive/migration_plan.md).
 
 ---

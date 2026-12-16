@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart'
     hide CornerRounding, RoundedPolygon;
 
@@ -220,7 +220,8 @@ class MetronomeLogoPainter extends CustomPainter {
     centerY: 0,
   ).toPath();
 
-  static final Path _unitArchPath = M3EMaterialNewShapes.arch.toPath();
+  static final Path _unitArchPath = M3EClipper(Shapes.arch)
+      .getClip(const Size(1, 1));
 
   @override
   void paint(Canvas canvas, Size size) {

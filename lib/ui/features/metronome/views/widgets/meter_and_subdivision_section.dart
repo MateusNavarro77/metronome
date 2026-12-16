@@ -1,4 +1,4 @@
-import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart'
     hide CornerRounding, RoundedPolygon;
 
@@ -31,27 +31,35 @@ class MeterAndSubdivisionSection extends StatelessWidget {
   final VoidCallback? onToggleAccent;
 
   void _openTimeSignatureSheet(BuildContext context) {
-    M3EBottomSheet.show<void>(
-      context,
-      showDragHandle: true,
+    showM3EModalBottomSheet<void>(
+      context: context,
+      showDragHandle: false,
       isDismissible: true,
-      initialValue: M3EBottomSheetValue.expanded,
-      builder: (_) => TimeSignatureBottomSheet(
-        initialTimeSignature: selectedTimeSignature,
-        onTimeSignatureSelected: onTimeSignatureSelected,
+      isScrollControlled: true,
+      builder: (_) => M3EBottomSheet(
+        showDragHandle: true,
+        padding: EdgeInsets.zero,
+        child: TimeSignatureBottomSheet(
+          initialTimeSignature: selectedTimeSignature,
+          onTimeSignatureSelected: onTimeSignatureSelected,
+        ),
       ),
     );
   }
 
   void _openSubdivisionSheet(BuildContext context) {
-    M3EBottomSheet.show<void>(
-      context,
-      showDragHandle: true,
+    showM3EModalBottomSheet<void>(
+      context: context,
+      showDragHandle: false,
       isDismissible: true,
-      initialValue: M3EBottomSheetValue.expanded,
-      builder: (_) => SubdivisionBottomSheet(
-        selectedSubdivision: selectedSubdivision,
-        onSubdivisionSelected: onSubdivisionSelected,
+      isScrollControlled: true,
+      builder: (_) => M3EBottomSheet(
+        showDragHandle: true,
+        padding: EdgeInsets.zero,
+        child: SubdivisionBottomSheet(
+          selectedSubdivision: selectedSubdivision,
+          onSubdivisionSelected: onSubdivisionSelected,
+        ),
       ),
     );
   }
@@ -61,13 +69,7 @@ class MeterAndSubdivisionSection extends StatelessWidget {
     final l10n = context.l10n;
     final subdivisionLabel = selectedSubdivision.localizedLabel(l10n);
     final buttonSize = isCompact ? M3EButtonSize.xs : M3EButtonSize.sm;
-    final segmentGap = context.m3e.buttonGroupTheme
-        .metricsFor(
-          buttonSize,
-          M3EButtonGroupDensity.regular,
-          isConnected: true,
-        )
-        .spacing;
+    final segmentGap = context.dimens.spaceXs;
     final labelStyle = context.textTheme.labelLarge?.copyWith(
       fontWeight: FontWeight.w700,
     );
@@ -81,13 +83,11 @@ class MeterAndSubdivisionSection extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             // 1. Time Signature trigger segment
-            M3EButton.tonal(
+            M3EButton(
               key: const Key('time_signature_selector_button'),
+              style: M3EButtonStyle.tonal,
               size: buttonSize,
               shape: M3EButtonShape.round,
-              isGroupConnected: true,
-              isFirstInGroup: true,
-              isLastInGroup: false,
               tooltip: l10n.timeSignatureCaption,
               semanticLabel: l10n.timeSignatureSelectorSemantics(
                 selectedTimeSignature.label,
@@ -102,13 +102,11 @@ class MeterAndSubdivisionSection extends StatelessWidget {
             ),
             SizedBox(width: segmentGap),
             // 2. Subdivision trigger segment (symbol + compact multiplier)
-            M3EButton.tonal(
+            M3EButton(
               key: const Key('subdivision_selector_button'),
+              style: M3EButtonStyle.tonal,
               size: buttonSize,
               shape: M3EButtonShape.round,
-              isGroupConnected: true,
-              isFirstInGroup: false,
-              isLastInGroup: !hasAccentToggle,
               tooltip: l10n.subdivisionCaption,
               semanticLabel: l10n.subdivisionSelectorSemantics(
                 subdivisionLabel,
@@ -124,14 +122,12 @@ class MeterAndSubdivisionSection extends StatelessWidget {
             if (hasAccentToggle) ...[
               SizedBox(width: segmentGap),
               // 3. Accent toggle segment (filled highlight when enabled, subtle when disabled)
-              M3EButton.tonal(
+              M3EToggleButton(
                 key: const Key('accent_toggle_button'),
-                size: buttonSize.copyWith(hPadding: 0, width: 44),
-                shape: M3EButtonShape.round,
-                isGroupConnected: true,
-                isFirstInGroup: false,
-                isLastInGroup: true,
-                isSelected: isAccentEnabled,
+                style: M3EButtonStyle.tonal,
+                size: buttonSize,
+                checked: isAccentEnabled,
+                onCheckedChange: (_) => onToggleAccent?.call(),
                 tooltip: isAccentEnabled
                     ? l10n.downbeatAccentOnTooltip
                     : l10n.downbeatAccentOffTooltip,
@@ -142,8 +138,7 @@ class MeterAndSubdivisionSection extends StatelessWidget {
                   Icons.volume_mute_rounded,
                   color: context.colorScheme.onSurfaceVariant,
                 ),
-                selectedIcon: const Icon(Icons.volume_up_rounded),
-                onPressed: onToggleAccent,
+                checkedIcon: const Icon(Icons.volume_up_rounded),
               ),
             ],
           ],
@@ -270,111 +265,123 @@ class _TimeSignatureBottomSheetState extends State<TimeSignatureBottomSheet> {
           ),
           SizedBox(height: context.dimens.spaceSm),
           // Beats per bar (Numerator 1..16) stepper
-          M3ECard(
-            variant: M3ECardVariant.elevated,
-            padding: EdgeInsets.symmetric(
-              horizontal: context.dimens.spaceMd,
-              vertical: context.dimens.spaceSmPlus2,
+          Card(
+            elevation: 1,
+            margin: EdgeInsets.zero,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(context.dimens.radiusMd),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: context.dimens.spaceMd,
+                vertical: context.dimens.spaceSmPlus2,
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.beatsPerBarLabel,
+                          style: context.textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: context.colorScheme.onSurface,
+                          ),
+                        ),
+                        SizedBox(height: context.dimens.spaceXs),
+                        Text(
+                          l10n.numeratorRangeLabel,
+                          style: context.textTheme.bodyMedium?.copyWith(
+                            fontSize: 12,
+                            color: context.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: context.dimens.spaceSm),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        l10n.beatsPerBarLabel,
-                        style: context.textTheme.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: context.colorScheme.onSurface,
+                      _ModalStepperButton(
+                        buttonKey: const Key('custom_numerator_decrement'),
+                        icon: Icons.remove_rounded,
+                        semanticLabel: l10n.decreaseBeatsPerBarSemantics,
+                        enabled: _current.numerator > 1,
+                        onTap: () =>
+                            _updateCustom(numerator: _current.numerator - 1),
+                      ),
+                      Container(
+                        constraints: const BoxConstraints(minWidth: 48),
+                        alignment: Alignment.center,
+                        child: Text(
+                          '${_current.numerator}',
+                          key: const Key('custom_numerator_value'),
+                          style: context.textTheme.headlineMedium?.copyWith(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                            color: context.colorScheme.onSurface,
+                          ),
                         ),
                       ),
-                      SizedBox(height: context.dimens.spaceXs),
-                      Text(
-                        l10n.numeratorRangeLabel,
-                        style: context.textTheme.bodyMedium?.copyWith(
-                          fontSize: 12,
-                          color: context.colorScheme.onSurfaceVariant,
-                        ),
+                      _ModalStepperButton(
+                        buttonKey: const Key('custom_numerator_increment'),
+                        icon: Icons.add_rounded,
+                        semanticLabel: l10n.increaseBeatsPerBarSemantics,
+                        enabled: _current.numerator < 16,
+                        onTap: () =>
+                            _updateCustom(numerator: _current.numerator + 1),
                       ),
                     ],
                   ),
-                ),
-                SizedBox(width: context.dimens.spaceSm),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _ModalStepperButton(
-                      buttonKey: const Key('custom_numerator_decrement'),
-                      icon: Icons.remove_rounded,
-                      semanticLabel: l10n.decreaseBeatsPerBarSemantics,
-                      enabled: _current.numerator > 1,
-                      onTap: () =>
-                          _updateCustom(numerator: _current.numerator - 1),
-                    ),
-                    Container(
-                      constraints: const BoxConstraints(minWidth: 48),
-                      alignment: Alignment.center,
-                      child: Text(
-                        '${_current.numerator}',
-                        key: const Key('custom_numerator_value'),
-                        style: context.textTheme.headlineMedium?.copyWith(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                          color: context.colorScheme.onSurface,
-                        ),
-                      ),
-                    ),
-                    _ModalStepperButton(
-                      buttonKey: const Key('custom_numerator_increment'),
-                      icon: Icons.add_rounded,
-                      semanticLabel: l10n.increaseBeatsPerBarSemantics,
-                      enabled: _current.numerator < 16,
-                      onTap: () =>
-                          _updateCustom(numerator: _current.numerator + 1),
-                    ),
-                  ],
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           SizedBox(height: context.dimens.spaceSmPlus4),
           // Note value (Denominator 2, 4, 8, 16) pill selector
-          M3ECard(
-            variant: M3ECardVariant.elevated,
-            padding: EdgeInsets.all(context.dimens.spaceMd),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.noteValueDenominatorLabel,
-                  style: context.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: context.colorScheme.onSurface,
+          Card(
+            elevation: 1,
+            margin: EdgeInsets.zero,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(context.dimens.radiusMd),
+            ),
+            child: Padding(
+              padding: EdgeInsets.all(context.dimens.spaceMd),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.noteValueDenominatorLabel,
+                    style: context.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: context.colorScheme.onSurface,
+                    ),
                   ),
-                ),
-                SizedBox(height: context.dimens.spaceSm),
-                Row(
-                  children: _validDenominators.map((denom) {
-                    final isSelected = _current.denominator == denom;
-                    return Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: context.dimens.spaceXs,
+                  SizedBox(height: context.dimens.spaceSm),
+                  Row(
+                    children: _validDenominators.map((denom) {
+                      final isSelected = _current.denominator == denom;
+                      return Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: context.dimens.spaceXs,
+                          ),
+                          child: _SelectionPill(
+                            pillKey: Key('custom_denominator_$denom'),
+                            label: '/$denom',
+                            semanticLabel: l10n.denominatorSemantics(denom),
+                            isSelected: isSelected,
+                            onTap: () => _updateCustom(denominator: denom),
+                          ),
                         ),
-                        child: _SelectionPill(
-                          pillKey: Key('custom_denominator_$denom'),
-                          label: '/$denom',
-                          semanticLabel: l10n.denominatorSemantics(denom),
-                          isSelected: isSelected,
-                          onTap: () => _updateCustom(denominator: denom),
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ],
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -415,98 +422,105 @@ class SubdivisionBottomSheet extends StatelessWidget {
                 subdivisionLabel,
                 subdivision.pulsesPerBeat,
               ),
-              child: M3ECard(
+              child: Card(
                 key: Key('subdivision_${subdivision.name}'),
-                variant: isSelected
-                    ? M3ECardVariant.filled
-                    : M3ECardVariant.elevated,
+                elevation: isSelected ? 0 : 1,
+                margin: EdgeInsets.zero,
                 color: isSelected ? context.colorScheme.primaryContainer : null,
-                padding: EdgeInsets.symmetric(
-                  horizontal: context.dimens.spaceMd,
-                  vertical: context.dimens.spaceSmPlus4,
+                clipBehavior: Clip.antiAlias,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(context.dimens.radiusMd),
                 ),
-                onPressed: () {
-                  onSubdivisionSelected(subdivision);
-                  Navigator.of(context).pop();
-                },
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 40,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? context.colorScheme.surfaceContainerLow
-                                  .withValues(alpha: 0.45)
-                            : context.colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(
-                          context.dimens.radiusSm,
-                        ),
-                      ),
-                      child: Text(
-                        subdivision.symbol,
-                        style: context.textTheme.titleSmall?.copyWith(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: isSelected
-                              ? context.colorScheme.onPrimaryContainer
-                              : context.colorScheme.onSurface,
-                        ),
-                      ),
+                child: InkWell(
+                  onTap: () {
+                    onSubdivisionSelected(subdivision);
+                    Navigator.of(context).pop();
+                  },
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: context.dimens.spaceMd,
+                      vertical: context.dimens.spaceSmPlus4,
                     ),
-                    SizedBox(width: context.dimens.spaceMd),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            subdivisionLabel,
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 40,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? context.colorScheme.surfaceContainerLow
+                                      .withValues(alpha: 0.45)
+                                : context.colorScheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(
+                              context.dimens.radiusSm,
+                            ),
+                          ),
+                          child: Text(
+                            subdivision.symbol,
                             style: context.textTheme.titleSmall?.copyWith(
-                              fontWeight: isSelected
-                                  ? FontWeight.w700
-                                  : FontWeight.w600,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
                               color: isSelected
                                   ? context.colorScheme.onPrimaryContainer
                                   : context.colorScheme.onSurface,
                             ),
                           ),
-                          Text(
-                            l10n.pulsesPerBeat(subdivision.pulsesPerBeat),
-                            style: context.textTheme.bodyMedium?.copyWith(
-                              fontSize: 12,
+                        ),
+                        SizedBox(width: context.dimens.spaceMd),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                subdivisionLabel,
+                                style: context.textTheme.titleSmall?.copyWith(
+                                  fontWeight: isSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.w600,
+                                  color: isSelected
+                                      ? context.colorScheme.onPrimaryContainer
+                                      : context.colorScheme.onSurface,
+                                ),
+                              ),
+                              Text(
+                                l10n.pulsesPerBeat(subdivision.pulsesPerBeat),
+                                style: context.textTheme.bodyMedium?.copyWith(
+                                  fontSize: 12,
+                                  color: isSelected
+                                      ? context.colorScheme.onPrimaryContainer
+                                            .withValues(alpha: 0.8)
+                                      : context.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: context.dimens.spaceSmPlus2,
+                            vertical: context.dimens.spaceXs,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? context.colorScheme.primary
+                                : context.colorScheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(
+                              context.dimens.radiusFull,
+                            ),
+                          ),
+                          child: Text(
+                            subdivision.shortLabel,
+                            style: context.textTheme.labelMedium?.copyWith(
                               color: isSelected
-                                  ? context.colorScheme.onPrimaryContainer
-                                        .withValues(alpha: 0.8)
+                                  ? context.colorScheme.onPrimary
                                   : context.colorScheme.onSurfaceVariant,
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: context.dimens.spaceSmPlus2,
-                        vertical: context.dimens.spaceXs,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? context.colorScheme.primary
-                            : context.colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(
-                          context.dimens.radiusFull,
                         ),
-                      ),
-                      child: Text(
-                        subdivision.shortLabel,
-                        style: context.textTheme.labelMedium?.copyWith(
-                          color: isSelected
-                              ? context.colorScheme.onPrimary
-                              : context.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -591,15 +605,15 @@ class _ModalStepperButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return M3EIconButton(
+    return M3EButton(
       key: buttonKey,
-      variant: M3EIconButtonVariant.tonal,
-      size: M3EIconButtonSize.md,
-      shape: M3EIconButtonShapeVariant.round,
-      icon: Icon(icon),
+      style: M3EButtonStyle.tonal,
+      size: M3EButtonSize.custom(width: 48, height: 48, hPadding: 0),
+      shape: M3EButtonShape.round,
       tooltip: semanticLabel,
       semanticLabel: semanticLabel,
       onPressed: enabled ? onTap : null,
+      child: Icon(icon),
     );
   }
 }
@@ -626,7 +640,6 @@ class _SelectionPill extends StatelessWidget {
       style: isSelected ? M3EButtonStyle.filled : M3EButtonStyle.tonal,
       size: M3EButtonSize.sm,
       shape: isSelected ? M3EButtonShape.square : M3EButtonShape.round,
-      isSelected: isSelected,
       semanticLabel: semanticLabel,
       onPressed: onTap,
       child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1)),

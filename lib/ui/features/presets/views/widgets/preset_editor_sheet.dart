@@ -1,4 +1,4 @@
-import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart'
     hide CornerRounding, RoundedPolygon;
 
@@ -9,6 +9,7 @@ import '../../../../../domain/models/time_signature.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../core/l10n/l10n_extensions.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/bpm_odometer_text.dart';
 
 /// Result returned when the user confirms [PresetEditorSheet].
 class PresetEditorResult {
@@ -42,21 +43,25 @@ Future<PresetEditorResult?> showPresetEditorSheet(
   required bool initialAccentEnabled,
   bool initiallyExpandedParameters = true,
 }) {
-  return M3EBottomSheet.show<PresetEditorResult>(
-    context,
-    showDragHandle: false,
+  return showM3EModalBottomSheet<PresetEditorResult>(
+    context: context,
     isDismissible: true,
-    initialValue: M3EBottomSheetValue.expanded,
-    builder: (_) => PresetEditorSheet(
-      existingPreset: existingPreset,
-      initialBpm: existingPreset?.bpm ?? initialBpm,
-      initialTimeSignature:
-          existingPreset?.timeSignature ?? initialTimeSignature,
-      initialSubdivision: existingPreset?.subdivision ?? initialSubdivision,
-      initialAccentEnabled:
-          existingPreset?.isAccentEnabled ?? initialAccentEnabled,
-      initiallyExpandedParameters:
-          existingPreset != null || initiallyExpandedParameters,
+    isScrollControlled: true,
+    showDragHandle: false,
+    builder: (_) => M3EBottomSheet(
+      showDragHandle: false,
+      padding: EdgeInsets.zero,
+      child: PresetEditorSheet(
+        existingPreset: existingPreset,
+        initialBpm: existingPreset?.bpm ?? initialBpm,
+        initialTimeSignature:
+            existingPreset?.timeSignature ?? initialTimeSignature,
+        initialSubdivision: existingPreset?.subdivision ?? initialSubdivision,
+        initialAccentEnabled:
+            existingPreset?.isAccentEnabled ?? initialAccentEnabled,
+        initiallyExpandedParameters:
+            existingPreset != null || initiallyExpandedParameters,
+      ),
     ),
   );
 }
@@ -199,9 +204,8 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
                   ),
                 ),
               ),
-              M3EIconButton(
+              IconButton(
                 key: const Key('preset_editor_favorite_toggle'),
-                variant: M3EIconButtonVariant.standard,
                 isSelected: _isFavorite,
                 tooltip: _isFavorite
                     ? l10n.removeFromFavoritesTooltip
@@ -220,9 +224,8 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
                   color: context.colorScheme.primary,
                 ),
               ),
-              M3EIconButton(
+              IconButton(
                 key: const Key('preset_editor_close_button'),
-                variant: M3EIconButtonVariant.standard,
                 tooltip: l10n.closeSheetTooltip,
                 onPressed: () => Navigator.of(context).pop(),
                 icon: Icon(
@@ -255,10 +258,15 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
     final bpmTextScaler = MediaQuery.textScalerOf(context)
         .clamp(maxScaleFactor: 1.2);
 
-    return M3ECard(
+    return Card(
       key: const Key('preset_editor_params_summary'),
-      variant: M3ECardVariant.elevated,
-      padding: EdgeInsets.zero,
+      elevation: 1,
+      margin: EdgeInsets.zero,
+      color: context.colorScheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(context.dimens.radiusMd),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: ExpansionTile(
         initiallyExpanded: _showParameters,
         maintainState: false,
@@ -391,14 +399,21 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
                 child: Center(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(
-                      l10n.bpmWithUnit(_bpm.value),
-                      key: const Key('preset_editor_bpm_value'),
-                      maxLines: 1,
-                      textScaler: bpmTextScaler,
-                      style: context.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: context.colorScheme.onSurface,
+                    child: Semantics(
+                      label: l10n.bpmWithUnit(_bpm.value),
+                      child: BpmOdometerText(
+                        value: _bpm.value,
+                        valueTextKey: const Key('preset_editor_bpm_value'),
+                        finderText: l10n.bpmWithUnit(_bpm.value),
+                        trailingText: ' ${l10n.bpmUnit}',
+                        textScaler: bpmTextScaler,
+                        style:
+                            (context.textTheme.headlineMedium ??
+                                    const TextStyle())
+                                .copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: context.colorScheme.onSurface,
+                                ),
                       ),
                     ),
                   ),
@@ -423,7 +438,6 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
           min: Bpm.min.toDouble(),
           max: Bpm.max.toDouble(),
           divisions: Bpm.max - Bpm.min,
-          size: M3ESliderSize.xs,
           label: l10n.bpmWithUnit(_bpm.value),
           onChanged: (value) {
             setState(() {
@@ -597,10 +611,15 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
               ),
             ),
             SizedBox(width: context.dimens.spaceSm),
-            M3ESwitch(
+            Switch(
               key: const Key('preset_editor_accent_toggle'),
               value: _isAccentEnabled,
-              selectedIcon: const Icon(Icons.check_rounded),
+              thumbIcon: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.selected)) {
+                  return const Icon(Icons.check_rounded);
+                }
+                return null;
+              }),
               onChanged: (value) {
                 setState(() {
                   _isAccentEnabled = value;
@@ -636,8 +655,9 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
       ),
       child: SizedBox(
         width: double.infinity,
-        child: M3EButton.filled(
+        child: M3EButton(
           key: const Key('preset_editor_save_button'),
+          style: M3EButtonStyle.filled,
           size: M3EButtonSize.md,
           onPressed: _submit,
           child: Text(
@@ -692,22 +712,26 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      M3ETextField(
+                      TextField(
                         key: const Key('preset_name_input'),
                         controller: _nameController,
-                        variant: M3ETextFieldVariant.outlined,
-                        label: l10n.presetNameOptionalLabel,
-                        placeholder: _autoGeneratedName(l10n),
+                        decoration: InputDecoration(
+                          border: const OutlineInputBorder(),
+                          labelText: l10n.presetNameOptionalLabel,
+                          hintText: _autoGeneratedName(l10n),
+                        ),
                         textInputAction: TextInputAction.next,
                       ),
                       SizedBox(height: fieldGap),
 
-                      M3ETextField(
+                      TextField(
                         key: const Key('preset_note_input'),
                         controller: _noteController,
-                        variant: M3ETextFieldVariant.outlined,
-                        label: l10n.presetNoteLabel,
-                        placeholder: l10n.presetNotePlaceholder,
+                        decoration: InputDecoration(
+                          border: const OutlineInputBorder(),
+                          labelText: l10n.presetNoteLabel,
+                          hintText: l10n.presetNotePlaceholder,
+                        ),
                         maxLines: isCompactScreen ? 1 : 2,
                         textInputAction: TextInputAction.done,
                       ),
@@ -775,10 +799,8 @@ class _CircleIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return M3EIconButton(
+    return IconButton.filledTonal(
       key: buttonKey,
-      variant: M3EIconButtonVariant.tonal,
-      size: M3EIconButtonSize.sm,
       tooltip: semanticLabel,
       onPressed: enabled ? onTap : null,
       icon: Icon(icon, size: 22),
@@ -806,18 +828,11 @@ class _SelectChip extends StatelessWidget {
       child: Text(label, maxLines: 1),
     );
     final size = context.isCompactWidth
-        ? M3EButtonSize.xs.copyWith(hPadding: context.dimens.spaceSm)
+        ? M3EButtonSize.custom(height: 32, hPadding: context.dimens.spaceSm)
         : M3EButtonSize.xs;
-    if (isSelected) {
-      return M3EButton.filled(
-        key: chipKey,
-        size: size,
-        onPressed: onTap,
-        child: content,
-      );
-    }
-    return M3EButton.tonal(
+    return M3EButton(
       key: chipKey,
+      style: isSelected ? M3EButtonStyle.filled : M3EButtonStyle.tonal,
       size: size,
       onPressed: onTap,
       child: content,

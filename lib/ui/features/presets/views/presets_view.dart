@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart'
     hide CornerRounding, RoundedPolygon;
 import 'package:provider/provider.dart';
@@ -16,7 +16,6 @@ import '../../../core/widgets/animated_favorite_button.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/list_action_sheet.dart';
 import '../../../core/widgets/responsive_page_header.dart';
-import '../../../core/widgets/swipeable_action_card.dart';
 import '../../setlists/views/widgets/setlist_name_dialog.dart';
 import '../view_models/presets_view_model.dart';
 import 'widgets/preset_editor_sheet.dart';
@@ -166,29 +165,33 @@ class _PresetsViewBodyState extends State<_PresetsViewBody> {
                 ValueListenableBuilder<bool>(
                   valueListenable: vm.hasSearchQueryListenable,
                   builder: (context, hasQuery, _) {
-                    return M3ESearchBar(
-                      key: const Key('presets_search_field'),
-                      controller: _searchController,
-                      hintText: l10n.searchPresetsPlaceholder,
-                      margin: context.dimens.spaceMd,
-                      focusedMargin: context.dimens.spaceSm,
-                      leading: const Icon(Icons.search_rounded),
-                      trailing: hasQuery
-                          ? [
-                              M3EIconButton(
-                                key: const Key('presets_search_clear_button'),
-                                variant: M3EIconButtonVariant.standard,
-                                size: M3EIconButtonSize.sm,
-                                tooltip: l10n.clearSearchTooltip,
-                                onPressed: () {
-                                  _searchController.clear();
-                                  vm.setSearchQuery('');
-                                },
-                                icon: const Icon(Icons.close_rounded, size: 18),
-                              ),
-                            ]
-                          : null,
-                      onChanged: vm.setSearchQuery,
+                    return Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: context.dimens.spaceMd,
+                      ),
+                      child: SearchBar(
+                        key: const Key('presets_search_field'),
+                        controller: _searchController,
+                        hintText: l10n.searchPresetsPlaceholder,
+                        leading: const Icon(Icons.search_rounded),
+                        trailing: hasQuery
+                            ? [
+                                IconButton(
+                                  key: const Key('presets_search_clear_button'),
+                                  tooltip: l10n.clearSearchTooltip,
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    vm.setSearchQuery('');
+                                  },
+                                  icon: const Icon(
+                                    Icons.close_rounded,
+                                    size: 18,
+                                  ),
+                                ),
+                              ]
+                            : null,
+                        onChanged: vm.setSearchQuery,
+                      ),
                     );
                   },
                 ),
@@ -207,35 +210,36 @@ class _PresetsViewBodyState extends State<_PresetsViewBody> {
                         context.dimens.spaceMd,
                         0,
                       ),
-                      child: M3EChipGroup(
-                        groupLabel: l10n.presetsHeader,
+                      child: Semantics(
+                        label: l10n.presetsHeader,
                         child: Wrap(
                           spacing: context.dimens.spaceSm,
                           children: [
-                            M3EChip(
+                            FilterChip(
                               key: const Key('presets_filter_all_chip'),
-                              label: l10n.filterAllLabel(filter.totalCount),
-                              type: M3EChipType.filter,
+                              label: Text(
+                                l10n.filterAllLabel(filter.totalCount),
+                              ),
                               selected: !filter.favoritesOnly,
-                              onPressed: () {
+                              onSelected: (_) {
                                 HapticFeedback.selectionClick();
                                 vm.setFavoritesOnly(false);
                               },
                             ),
-                            M3EChip(
+                            FilterChip(
                               key: const Key('presets_filter_favorites_chip'),
-                              label: l10n.filterFavoritesLabel(
-                                filter.favoriteCount,
+                              showCheckmark: false,
+                              label: Text(
+                                l10n.filterFavoritesLabel(filter.favoriteCount),
                               ),
-                              type: M3EChipType.filter,
-                              leading: Icon(
+                              avatar: Icon(
                                 filter.favoritesOnly
                                     ? Icons.star_rounded
                                     : Icons.star_outline_rounded,
                                 size: 16,
                               ),
                               selected: filter.favoritesOnly,
-                              onPressed: () {
+                              onSelected: (_) {
                                 HapticFeedback.selectionClick();
                                 vm.setFavoritesOnly(!filter.favoritesOnly);
                               },
@@ -284,171 +288,17 @@ class _PresetsListSection extends StatefulWidget {
   State<_PresetsListSection> createState() => _PresetsListSectionState();
 }
 
-class _PresetListEntry {
-  _PresetListEntry({required this.preset, required this.controller});
-
-  Preset preset;
-  final AnimationController controller;
-  bool isRemoving = false;
-}
-
-class _PresetsListSectionState extends State<_PresetsListSection>
-    with TickerProviderStateMixin {
-  static const Duration _listAnimationDuration = Duration(milliseconds: 260);
-
-  late List<_PresetListEntry> _entries;
+class _PresetsListSectionState extends State<_PresetsListSection> {
   final Map<String, bool> _optimisticFavorites = <String, bool>{};
   final Map<String, Timer> _pendingFavoriteTimers = <String, Timer>{};
-  final Set<String> _pendingSwipeDeletedIds = <String>{};
-
-  @override
-  void initState() {
-    super.initState();
-    _entries = widget.viewModel.listStateListenable.value.filteredPresets
-        .map(
-          (preset) => _PresetListEntry(
-            preset: preset,
-            controller: AnimationController(
-              vsync: this,
-              value: 1.0,
-              duration: _listAnimationDuration,
-            ),
-          ),
-        )
-        .toList();
-    widget.viewModel.listStateListenable.addListener(_onListStateChanged);
-  }
-
-  @override
-  void didUpdateWidget(covariant _PresetsListSection oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.viewModel != widget.viewModel) {
-      oldWidget.viewModel.listStateListenable.removeListener(
-        _onListStateChanged,
-      );
-      widget.viewModel.listStateListenable.addListener(_onListStateChanged);
-      _syncDisplayedPresets(
-        widget.viewModel.listStateListenable.value.filteredPresets,
-      );
-    }
-  }
 
   @override
   void dispose() {
-    widget.viewModel.listStateListenable.removeListener(_onListStateChanged);
     for (final timer in _pendingFavoriteTimers.values) {
       timer.cancel();
     }
     _pendingFavoriteTimers.clear();
-    for (final entry in _entries) {
-      entry.controller.dispose();
-    }
-    _entries.clear();
     super.dispose();
-  }
-
-  Duration get _effectiveListDuration {
-    if (!mounted) return Duration.zero;
-    return MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : _listAnimationDuration;
-  }
-
-  void _onListStateChanged() {
-    if (!mounted) return;
-    _syncDisplayedPresets(
-      widget.viewModel.listStateListenable.value.filteredPresets,
-    );
-  }
-
-  void _startRemoveEntry(_PresetListEntry entry) {
-    entry.isRemoving = true;
-    void onStatusChanged(AnimationStatus status) {
-      if (status != AnimationStatus.dismissed) return;
-      entry.controller.removeStatusListener(onStatusChanged);
-      if (!mounted) return;
-      final removed = _entries.remove(entry);
-      if (removed) {
-        setState(() {});
-        Future<void>.microtask(entry.controller.dispose);
-      }
-    }
-
-    entry.controller.addStatusListener(onStatusChanged);
-    entry.controller.reverse();
-  }
-
-  void _syncDisplayedPresets(List<Preset> rawTarget) {
-    final target = _pendingSwipeDeletedIds.isEmpty
-        ? rawTarget
-        : rawTarget
-              .where((preset) => !_pendingSwipeDeletedIds.contains(preset.id))
-              .toList(growable: false);
-    final duration = _effectiveListDuration;
-    final targetById = <String, Preset>{
-      for (final preset in target) preset.id: preset,
-    };
-
-    _optimisticFavorites.removeWhere((id, _) => !targetById.containsKey(id));
-
-    if (duration == Duration.zero) {
-      for (final entry in _entries) {
-        entry.controller.dispose();
-      }
-      _entries = target
-          .map(
-            (preset) => _PresetListEntry(
-              preset: preset,
-              controller: AnimationController(
-                vsync: this,
-                value: 1.0,
-                duration: _listAnimationDuration,
-              ),
-            ),
-          )
-          .toList();
-      setState(() {});
-      return;
-    }
-
-    final activeEntries = _entries.where((e) => !e.isRemoving).toList();
-    final activePresets = activeEntries.map((e) => e.preset).toList();
-    final keepIds = _longestCommonSubsequenceIds(activePresets, target);
-
-    // 1. Mark removed or reordered active entries as removing.
-    var keepCursor = 0;
-    for (final entry in activeEntries) {
-      if (keepCursor < keepIds.length &&
-          entry.preset.id == keepIds[keepCursor]) {
-        entry.preset = targetById[entry.preset.id]!;
-        keepCursor++;
-      } else {
-        _startRemoveEntry(entry);
-      }
-    }
-
-    // 2. Insert new or reordered items at their target positions among active entries.
-    var entryScanIndex = 0;
-    for (final targetPreset in target) {
-      while (entryScanIndex < _entries.length &&
-          _entries[entryScanIndex].isRemoving) {
-        entryScanIndex++;
-      }
-      if (entryScanIndex < _entries.length &&
-          _entries[entryScanIndex].preset.id == targetPreset.id) {
-        entryScanIndex++;
-      } else {
-        final inserted = _PresetListEntry(
-          preset: targetPreset,
-          controller: AnimationController(vsync: this, duration: duration)
-            ..forward(),
-        );
-        _entries.insert(entryScanIndex, inserted);
-        entryScanIndex++;
-      }
-    }
-
-    setState(() {});
   }
 
   void _handleToggleFavorite(Preset preset) {
@@ -553,40 +403,6 @@ class _PresetsListSectionState extends State<_PresetsListSection>
     );
   }
 
-  Future<void> _handleSwipeDelete(Preset preset) async {
-    _pendingFavoriteTimers.remove(preset.id)?.cancel();
-    _optimisticFavorites.remove(preset.id);
-    _pendingSwipeDeletedIds.add(preset.id);
-
-    // Dismissible has already animated the card off-screen and collapsed its
-    // height, so remove the entry immediately without re-animating it.
-    final removedEntries = <_PresetListEntry>[];
-    _entries.removeWhere((entry) {
-      if (entry.preset.id == preset.id && !entry.isRemoving) {
-        removedEntries.add(entry);
-        return true;
-      }
-      return false;
-    });
-    if (removedEntries.isNotEmpty) {
-      setState(() {});
-      Future<void>.microtask(() {
-        for (final entry in removedEntries) {
-          entry.controller.dispose();
-        }
-      });
-    }
-
-    try {
-      await _deletePresetWithUndo(preset);
-    } finally {
-      _pendingSwipeDeletedIds.remove(preset.id);
-      if (mounted) {
-        _syncDisplayedPresets(widget.viewModel.filteredPresets);
-      }
-    }
-  }
-
   Future<void> _deletePresetWithUndo(Preset preset) async {
     final l10n = context.l10n;
     final vm = widget.viewModel;
@@ -618,14 +434,18 @@ class _PresetsListSectionState extends State<_PresetsListSection>
     final vm = widget.viewModel;
     final presetName = preset.displayName(l10n);
 
-    final selection = await M3EBottomSheet.show<_SetlistPickResult>(
-      context,
-      showDragHandle: true,
+    final selection = await showM3EModalBottomSheet<_SetlistPickResult>(
+      context: context,
       isDismissible: true,
-      initialValue: M3EBottomSheetValue.expanded,
-      builder: (_) => _SelectSetlistForPresetSheet(
-        presetName: presetName,
-        setlists: vm.setlists,
+      isScrollControlled: true,
+      showDragHandle: false,
+      builder: (_) => M3EBottomSheet(
+        showDragHandle: true,
+        padding: EdgeInsets.zero,
+        child: _SelectSetlistForPresetSheet(
+          presetName: presetName,
+          setlists: vm.setlists,
+        ),
       ),
     );
     if (selection == null || !mounted) return;
@@ -730,225 +550,151 @@ class _PresetsListSectionState extends State<_PresetsListSection>
   @override
   Widget build(BuildContext context) {
     final vm = widget.viewModel;
-    final listState = vm.listStateListenable.value;
-    final allPresets = vm.allPresets;
-    final presets = listState.filteredPresets;
+    final l10n = context.l10n;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final showEmptyState = presets.every(
-      (preset) => _pendingSwipeDeletedIds.contains(preset.id),
-    );
 
-    return Stack(
-      children: [
-        ListView.builder(
-          padding: EdgeInsets.fromLTRB(
+    return ValueListenableBuilder<PresetsListState>(
+      valueListenable: vm.listStateListenable,
+      builder: (context, listState, _) {
+        final presets = listState.filteredPresets;
+        final allPresets = vm.allPresets;
+
+        if (presets.isEmpty) {
+          return SingleChildScrollView(
+            key: const ValueKey('presets_empty_state'),
+            padding: EdgeInsets.fromLTRB(
+              context.dimens.spaceMd,
+              context.dimens.spaceMd,
+              context.dimens.spaceMd,
+              context.dimens.spaceMd + bottomInset,
+            ),
+            child: _EmptyPresetsCard(
+              hasAnyPresets: allPresets.isNotEmpty,
+              favoritesOnly: listState.favoritesOnly,
+              searchQuery: listState.searchQuery,
+              onCreatePreset: widget.onCreatePreset,
+              onClearFilters: () {
+                widget.searchController.clear();
+                vm.clearFilters();
+              },
+            ),
+          );
+        }
+
+        return M3EDismissibleCardList(
+          itemCount: presets.length,
+          listPadding: EdgeInsets.fromLTRB(
             context.dimens.spaceMd,
             0,
             context.dimens.spaceMd,
             context.dimens.spaceLg + bottomInset,
           ),
-          itemCount: _entries.length,
-          itemBuilder: _buildPresetEntryItem,
-        ),
-        Positioned.fill(
-          child: IgnorePointer(
-            ignoring: !showEmptyState,
-            child: AnimatedOpacity(
-              opacity: showEmptyState ? 1.0 : 0.0,
-              duration: _effectiveListDuration,
-              curve: Curves.easeOutCubic,
-              child: SingleChildScrollView(
-                key: const ValueKey('presets_empty_state'),
-                padding: EdgeInsets.fromLTRB(
-                  context.dimens.spaceMd,
-                  context.dimens.spaceMd,
-                  context.dimens.spaceMd,
-                  context.dimens.spaceMd + bottomInset,
-                ),
-                child: _EmptyPresetsCard(
-                  hasAnyPresets: allPresets.any(
-                    (preset) => !_pendingSwipeDeletedIds.contains(preset.id),
+          onTap: (index) => _loadPreset(presets[index]),
+          onDismiss: (index, direction) async {
+            if (index < 0 || index >= presets.length) return false;
+            final preset = presets[index];
+            if (direction == DismissDirection.startToEnd) {
+              _handleToggleFavorite(preset);
+              return false;
+            }
+            if (direction == DismissDirection.endToStart) {
+              _pendingFavoriteTimers.remove(preset.id)?.cancel();
+              _optimisticFavorites.remove(preset.id);
+              await _deletePresetWithUndo(preset);
+              return true;
+            }
+            return false;
+          },
+          style: M3EDismissibleCardStyle(
+            direction: DismissDirection.horizontal,
+            outerRadius: context.dimens.radiusMd,
+            innerRadius: context.dimens.spaceXs,
+            gap: 3,
+            padding: EdgeInsets.zero,
+            color: context.colorScheme.surfaceContainerLow,
+            elevation: 0,
+            boxShadow: const [],
+            pressedScale: 0.98,
+            backgroundBorderRadius: context.dimens.radiusMd,
+            background: Container(
+              alignment: Alignment.centerLeft,
+              padding: EdgeInsets.symmetric(horizontal: context.dimens.spaceLg),
+              color: context.colorScheme.primaryContainer,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.star_rounded,
+                    color: context.colorScheme.onPrimaryContainer,
                   ),
-                  favoritesOnly: listState.favoritesOnly,
-                  searchQuery: listState.searchQuery,
-                  onCreatePreset: widget.onCreatePreset,
-                  onClearFilters: () {
-                    widget.searchController.clear();
-                    vm.clearFilters();
-                  },
-                ),
+                  SizedBox(width: context.dimens.spaceSm),
+                  Text(
+                    l10n.favoriteAction,
+                    style: context.textTheme.labelLarge?.copyWith(
+                      color: context.colorScheme.onPrimaryContainer,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            secondaryBackground: Container(
+              alignment: Alignment.centerRight,
+              padding: EdgeInsets.symmetric(horizontal: context.dimens.spaceLg),
+              color: context.colorScheme.errorContainer,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    l10n.delete,
+                    style: context.textTheme.labelLarge?.copyWith(
+                      color: context.colorScheme.onErrorContainer,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  SizedBox(width: context.dimens.spaceSm),
+                  Icon(
+                    Icons.delete_outline_rounded,
+                    color: context.colorScheme.onErrorContainer,
+                  ),
+                ],
               ),
             ),
           ),
-        ),
-      ],
-    );
-  }
+          itemBuilder: (context, index) {
+            final preset = presets[index];
+            final effectiveFavorite =
+                _optimisticFavorites[preset.id] ?? preset.isFavorite;
+            final displayPreset = effectiveFavorite == preset.isFavorite
+                ? preset
+                : preset.copyWith(isFavorite: effectiveFavorite);
+            final isActive = displayPreset.id == vm.activePresetId;
 
-  Widget _buildPresetEntryItem(BuildContext context, int index) {
-    final entry = _entries[index];
-    final preset = entry.preset;
-    final isActive = preset.id == widget.viewModel.activePresetId;
-
-    if (entry.isRemoving) {
-      return _buildAnimatedTransition(
-        key: ObjectKey(entry),
-        animation: entry.controller.view,
-        child: IgnorePointer(
-          child: Padding(
-            padding: EdgeInsets.only(bottom: context.dimens.spaceSm),
-            child: _PresetCard(
-              preset: preset,
+            return _PresetCard(
+              key: ValueKey('preset_item_${displayPreset.id}'),
+              preset: displayPreset,
               isActive: isActive,
-              isPlayingListenable: widget.viewModel.isPlayingListenable,
-              includeKeys: false,
-              onTap: () {},
-              onLongPress: () {},
-              onToggleFavorite: () {},
-              onEdit: () {},
-              onDuplicate: () {},
-              onAddToSetlist: () {},
-              onDelete: () {},
-            ),
-          ),
-        ),
-      );
-    }
-
-    final effectiveFavorite =
-        _optimisticFavorites[preset.id] ?? preset.isFavorite;
-    final displayPreset = effectiveFavorite == preset.isFavorite
-        ? preset
-        : preset.copyWith(isFavorite: effectiveFavorite);
-
-    return _buildAnimatedTransition(
-      key: ObjectKey(entry),
-      animation: entry.controller.view,
-      child: Padding(
-        key: ValueKey('preset_item_${displayPreset.id}'),
-        padding: EdgeInsets.only(bottom: context.dimens.spaceSm),
-        child: _buildInteractivePresetCard(
-          context,
-          displayPreset,
-          isActive: isActive,
-        ),
-      ),
+              isPlayingListenable: vm.isPlayingListenable,
+              onLongPress: () => _openPresetActionSheet(displayPreset),
+              onToggleFavorite: () => _handleToggleFavorite(displayPreset),
+              onEdit: () => _openEditPresetSheet(displayPreset),
+              onDuplicate: () => _duplicatePreset(displayPreset),
+              onAddToSetlist: () => _openAddToSetlistSheet(displayPreset),
+              onDelete: () => _deletePresetWithUndo(displayPreset),
+            );
+          },
+        );
+      },
     );
   }
-
-  Widget _buildInteractivePresetCard(
-    BuildContext context,
-    Preset preset, {
-    required bool isActive,
-  }) {
-    final l10n = context.l10n;
-    final vm = widget.viewModel;
-    return SwipeableActionCard(
-      dismissKey: ValueKey('preset_swipe_${preset.id}'),
-      borderRadius: context.dimens.radiusMd,
-      startToEndAction: SwipeActionConfig(
-        label: preset.isFavorite ? l10n.unfavoriteAction : l10n.favoriteAction,
-        icon: preset.isFavorite
-            ? Icons.star_outline_rounded
-            : Icons.star_rounded,
-        backgroundColor: context.colorScheme.primaryContainer,
-        activeBackgroundColor: context.colorScheme.primary,
-        foregroundColor: context.colorScheme.onPrimaryContainer,
-        activeForegroundColor: context.colorScheme.onPrimary,
-        dismissOnTrigger: false,
-        onTrigger: () => _handleToggleFavorite(preset),
-      ),
-      endToStartAction: SwipeActionConfig(
-        label: l10n.delete,
-        icon: Icons.delete_outline_rounded,
-        backgroundColor: context.colorScheme.errorContainer,
-        activeBackgroundColor: context.colorScheme.error,
-        foregroundColor: context.colorScheme.onErrorContainer,
-        activeForegroundColor: context.colorScheme.onError,
-        dismissOnTrigger: true,
-        onTrigger: () => _handleSwipeDelete(preset),
-      ),
-      child: _PresetCard(
-        preset: preset,
-        isActive: isActive,
-        isPlayingListenable: vm.isPlayingListenable,
-        onTap: () => _loadPreset(preset),
-        onLongPress: () => _openPresetActionSheet(preset),
-        onToggleFavorite: () => _handleToggleFavorite(preset),
-        onEdit: () => _openEditPresetSheet(preset),
-        onDuplicate: () => _duplicatePreset(preset),
-        onAddToSetlist: () => _openAddToSetlistSheet(preset),
-        onDelete: () => _deletePresetWithUndo(preset),
-      ),
-    );
-  }
-
-  Widget _buildAnimatedTransition({
-    required Key key,
-    required Animation<double> animation,
-    required Widget child,
-  }) {
-    final sizeAnimation = animation.drive(
-      CurveTween(curve: Curves.easeInOutCubic),
-    );
-    final opacityAnimation = animation.drive(
-      CurveTween(curve: const Interval(0.25, 1.0, curve: Curves.easeOut)),
-    );
-    return SizeTransition(
-      key: key,
-      sizeFactor: sizeAnimation,
-      alignment: Alignment.topCenter,
-      child: FadeTransition(opacity: opacityAnimation, child: child),
-    );
-  }
-}
-
-/// Computes the Longest Common Subsequence of preset IDs between [oldList]
-/// and [newList] so stationary items stay in place across diffs.
-List<String> _longestCommonSubsequenceIds(
-  List<Preset> oldList,
-  List<Preset> newList,
-) {
-  final n = oldList.length;
-  final m = newList.length;
-  if (n == 0 || m == 0) return const [];
-
-  final dp = List<List<int>>.generate(n + 1, (_) => List<int>.filled(m + 1, 0));
-
-  for (var i = 1; i <= n; i++) {
-    for (var j = 1; j <= m; j++) {
-      if (oldList[i - 1].id == newList[j - 1].id) {
-        dp[i][j] = dp[i - 1][j - 1] + 1;
-      } else {
-        dp[i][j] = dp[i - 1][j] >= dp[i][j - 1] ? dp[i - 1][j] : dp[i][j - 1];
-      }
-    }
-  }
-
-  final result = <String>[];
-  var i = n;
-  var j = m;
-  while (i > 0 && j > 0) {
-    if (oldList[i - 1].id == newList[j - 1].id) {
-      result.add(oldList[i - 1].id);
-      i--;
-      j--;
-    } else if (dp[i - 1][j] >= dp[i][j - 1]) {
-      i--;
-    } else {
-      j--;
-    }
-  }
-  return result.reversed.toList(growable: false);
 }
 
 class _PresetCard extends StatelessWidget {
   const _PresetCard({
+    super.key,
     required this.preset,
     required this.isActive,
     required this.isPlayingListenable,
-    this.includeKeys = true,
-    required this.onTap,
     required this.onLongPress,
     required this.onToggleFavorite,
     required this.onEdit,
@@ -960,8 +706,6 @@ class _PresetCard extends StatelessWidget {
   final Preset preset;
   final bool isActive;
   final ValueListenable<bool> isPlayingListenable;
-  final bool includeKeys;
-  final VoidCallback onTap;
   final VoidCallback onLongPress;
   final VoidCallback onToggleFavorite;
   final VoidCallback onEdit;
@@ -982,177 +726,167 @@ class _PresetCard extends StatelessWidget {
         preset.bpm.value,
         preset.timeSignature.label,
       ),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(context.dimens.radiusMd),
-          border: Border.all(
-            color: isActive
-                ? context.colorScheme.primary.withValues(alpha: 0.72)
-                : Colors.transparent,
-            width: 1.5,
-          ),
-        ),
-        child: M3ECard(
-          key: includeKeys ? Key('preset_card_${preset.id}') : null,
-          variant: isActive ? M3ECardVariant.filled : M3ECardVariant.elevated,
-          borderRadius: BorderRadius.circular(context.dimens.radiusMd),
-          padding: EdgeInsets.fromLTRB(
-            context.dimens.spaceMd,
-            context.dimens.spaceSmPlus4,
-            context.dimens.spaceSm,
-            context.dimens.spaceMd,
-          ),
-          onPressed: onTap,
+      child: Ink(
+        key: Key('preset_card_${preset.id}'),
+        color: isActive ? context.colorScheme.surfaceContainerHighest : null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onLongPress: onLongPress,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                presetName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: context.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: context.colorScheme.onSurface,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              context.dimens.spaceMd,
+              context.dimens.spaceSmPlus4,
+              context.dimens.spaceSm,
+              context.dimens.spaceMd,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  presetName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: context.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: context.colorScheme.onSurface,
+                                  ),
                                 ),
                               ),
-                            ),
-                            if (isActive) ...[
-                              SizedBox(width: context.dimens.spaceSm),
-                              ActiveStatusBadge(
-                                key: includeKeys
-                                    ? Key('preset_active_badge_${preset.id}')
-                                    : null,
-                                label: l10n.activeBadge,
-                                isPlayingListenable: isPlayingListenable,
-                              ),
+                              if (isActive) ...[
+                                SizedBox(width: context.dimens.spaceSm),
+                                ActiveStatusBadge(
+                                  key: Key('preset_active_badge_${preset.id}'),
+                                  label: l10n.activeBadge,
+                                  isPlayingListenable: isPlayingListenable,
+                                ),
+                              ],
                             ],
-                          ],
-                        ),
-                        if (preset.note.isNotEmpty) ...[
-                          SizedBox(height: context.dimens.spaceXs),
-                          Text(
-                            preset.note,
-                            key: includeKeys
-                                ? Key('preset_note_${preset.id}')
-                                : null,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.textTheme.bodyMedium?.copyWith(
-                              fontSize: 12,
-                              color: context.colorScheme.onSurfaceVariant,
-                            ),
                           ),
+                          if (preset.note.isNotEmpty) ...[
+                            SizedBox(height: context.dimens.spaceXs),
+                            Text(
+                              preset.note,
+                              key: Key('preset_note_${preset.id}'),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.textTheme.bodyMedium?.copyWith(
+                                fontSize: 12,
+                                color: context.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ],
+                      ),
+                    ),
+                    AnimatedFavoriteButton(
+                      buttonKey: Key('preset_favorite_button_${preset.id}'),
+                      isFavorite: preset.isFavorite,
+                      tooltip: preset.isFavorite
+                          ? l10n.unfavoritePresetTooltip(presetName)
+                          : l10n.favoritePresetTooltip(presetName),
+                      onPressed: onToggleFavorite,
+                    ),
+                    M3EMenuAnchor(
+                      builder: (context, controller, child) => IconButton(
+                        key: Key('preset_menu_button_${preset.id}'),
+                        tooltip: l10n.moreActionsTooltip(presetName),
+                        onPressed: () {
+                          HapticFeedback.selectionClick();
+                          if (controller.isOpen) {
+                            controller.close();
+                          } else {
+                            controller.open();
+                          }
+                        },
+                        icon: Icon(
+                          Icons.more_vert_rounded,
+                          size: 20,
+                          color: context.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      menuChildren: [
+                        M3EMenuItemButton(
+                          leadingIcon: const Icon(
+                            Icons.edit_outlined,
+                            size: 20,
+                          ),
+                          onPressed: onEdit,
+                          child: Text(l10n.editAction),
+                        ),
+                        M3EMenuItemButton(
+                          leadingIcon: const Icon(Icons.copy_rounded, size: 20),
+                          onPressed: onDuplicate,
+                          child: Text(l10n.duplicateAction),
+                        ),
+                        M3EMenuItemButton(
+                          leadingIcon: const Icon(
+                            Icons.playlist_add_rounded,
+                            size: 20,
+                          ),
+                          onPressed: onAddToSetlist,
+                          child: Text(l10n.addToSetlistAction),
+                        ),
+                        const Divider(height: 1),
+                        M3EMenuItemButton(
+                          leadingIcon: Icon(
+                            Icons.delete_outline_rounded,
+                            size: 20,
+                            color: context.colorScheme.error,
+                          ),
+                          onPressed: onDelete,
+                          child: Text(
+                            l10n.delete,
+                            style: TextStyle(color: context.colorScheme.error),
+                          ),
+                        ),
                       ],
-                    ),
-                  ),
-                  AnimatedFavoriteButton(
-                    buttonKey: includeKeys
-                        ? Key('preset_favorite_button_${preset.id}')
-                        : null,
-                    isFavorite: preset.isFavorite,
-                    tooltip: preset.isFavorite
-                        ? l10n.unfavoritePresetTooltip(presetName)
-                        : l10n.favoritePresetTooltip(presetName),
-                    onPressed: onToggleFavorite,
-                  ),
-                  M3EMenu(
-                    position: M3EMenuAnchorPosition.bottomEnd,
-                    anchorBuilder: (context, open) => M3EIconButton(
-                      key: includeKeys
-                          ? Key('preset_menu_button_${preset.id}')
-                          : null,
-                      variant: M3EIconButtonVariant.standard,
-                      tooltip: l10n.moreActionsTooltip(presetName),
-                      onPressed: () {
-                        HapticFeedback.selectionClick();
-                        open();
-                      },
-                      icon: Icon(
-                        Icons.more_vert_rounded,
-                        size: 20,
-                        color: context.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    children: [
-                      M3EMenuEntry(
-                        label: l10n.editAction,
-                        leading: const Icon(Icons.edit_outlined, size: 20),
-                        onPressed: onEdit,
-                      ),
-                      M3EMenuEntry(
-                        label: l10n.duplicateAction,
-                        leading: const Icon(Icons.copy_rounded, size: 20),
-                        onPressed: onDuplicate,
-                      ),
-                      M3EMenuEntry(
-                        label: l10n.addToSetlistAction,
-                        leading: const Icon(
-                          Icons.playlist_add_rounded,
-                          size: 20,
-                        ),
-                        onPressed: onAddToSetlist,
-                      ),
-                      const M3EMenuDivider(),
-                      M3EMenuEntry(
-                        label: l10n.delete,
-                        leading: const Icon(
-                          Icons.delete_outline_rounded,
-                          size: 20,
-                        ),
-                        isDestructive: true,
-                        onPressed: onDelete,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              SizedBox(height: context.dimens.spaceSm),
-              Padding(
-                padding: EdgeInsets.only(right: context.dimens.spaceSm),
-                child: Wrap(
-                  spacing: context.dimens.spaceSm,
-                  runSpacing: context.dimens.spaceXs,
-                  children: [
-                    _ParameterBadge(
-                      label: l10n.presetBpmTempoSummary(
-                        preset.bpm.value,
-                        preset.bpm.tempoMarking.label,
-                      ),
-                      isActive: isActive,
-                    ),
-                    _ParameterBadge(
-                      label: preset.timeSignature.label,
-                      isActive: isActive,
-                    ),
-                    _ParameterBadge(
-                      label:
-                          '${preset.subdivision.symbol} ${preset.subdivision.localizedLabel(l10n)}',
-                      isActive: isActive,
-                    ),
-                    _ParameterBadge(
-                      label: preset.isAccentEnabled
-                          ? l10n.accentOnBadge
-                          : l10n.accentOffBadge,
-                      isActive: isActive,
                     ),
                   ],
                 ),
-              ),
-            ],
+                SizedBox(height: context.dimens.spaceSm),
+                Padding(
+                  padding: EdgeInsets.only(right: context.dimens.spaceSm),
+                  child: Wrap(
+                    spacing: context.dimens.spaceSm,
+                    runSpacing: context.dimens.spaceXs,
+                    children: [
+                      _ParameterBadge(
+                        label: l10n.presetBpmTempoSummary(
+                          preset.bpm.value,
+                          preset.bpm.tempoMarking.label,
+                        ),
+                        isActive: isActive,
+                      ),
+                      _ParameterBadge(
+                        label: preset.timeSignature.label,
+                        isActive: isActive,
+                      ),
+                      _ParameterBadge(
+                        label:
+                            '${preset.subdivision.symbol} ${preset.subdivision.localizedLabel(l10n)}',
+                        isActive: isActive,
+                      ),
+                      _ParameterBadge(
+                        label: preset.isAccentEnabled
+                            ? l10n.accentOnBadge
+                            : l10n.accentOffBadge,
+                        isActive: isActive,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1235,50 +969,57 @@ class _EmptyPresetsCard extends StatelessWidget {
         ? l10n.showAllPresetsButton
         : l10n.clearSearchButton;
 
-    return M3ECard(
-      variant: M3ECardVariant.elevated,
-      borderRadius: BorderRadius.circular(context.dimens.radiusLg),
-      padding: EdgeInsets.all(context.dimens.spaceLg),
-      child: Column(
-        children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: context.colorScheme.surfaceContainerHigh,
-              shape: BoxShape.circle,
+    return Card(
+      elevation: 1,
+      margin: EdgeInsets.zero,
+      color: context.colorScheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(context.dimens.radiusLg),
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(context.dimens.spaceLg),
+        child: Column(
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: context.colorScheme.surfaceContainerHigh,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 28, color: context.colorScheme.primary),
             ),
-            child: Icon(icon, size: 28, color: context.colorScheme.primary),
-          ),
-          SizedBox(height: context.dimens.spaceMd),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: context.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: context.colorScheme.onSurface,
+            SizedBox(height: context.dimens.spaceMd),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: context.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: context.colorScheme.onSurface,
+              ),
             ),
-          ),
-          SizedBox(height: context.dimens.spaceXs),
-          Text(
-            subtitle,
-            textAlign: TextAlign.center,
-            style: context.textTheme.bodyMedium?.copyWith(
-              color: context.colorScheme.onSurfaceVariant,
+            SizedBox(height: context.dimens.spaceXs),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: context.textTheme.bodyMedium?.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
+              ),
             ),
-          ),
-          SizedBox(height: context.dimens.spaceMd),
-          M3EButton.filled(
-            key: Key(
-              hasAnyPresets
-                  ? 'empty_clear_search_button'
-                  : 'empty_create_preset_button',
+            SizedBox(height: context.dimens.spaceMd),
+            M3EButton(
+              key: Key(
+                hasAnyPresets
+                    ? 'empty_clear_search_button'
+                    : 'empty_create_preset_button',
+              ),
+              style: M3EButtonStyle.filled,
+              size: M3EButtonSize.md,
+              onPressed: hasAnyPresets ? onClearFilters : onCreatePreset,
+              child: Text(buttonLabel),
             ),
-            size: M3EButtonSize.md,
-            onPressed: hasAnyPresets ? onClearFilters : onCreatePreset,
-            child: Text(buttonLabel),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1332,58 +1073,33 @@ class _SelectSetlistForPresetSheet extends StatelessWidget {
               SizedBox(height: context.dimens.spaceMd),
               if (setlists.isNotEmpty) ...[
                 Flexible(
-                  child: ListView.separated(
+                  child: M3ESegmentedList.builder(
                     shrinkWrap: true,
                     itemCount: setlists.length,
-                    separatorBuilder: (_, _) =>
-                        SizedBox(height: context.dimens.spaceSm),
+                    outerRadius: context.dimens.radiusMd,
+                    innerRadius: context.dimens.spaceXs,
+                    gap: 3,
+                    padding: EdgeInsets.zero,
+                    color: context.colorScheme.surfaceContainerLow,
+                    pressedScale: 0.98,
+                    onTap: (index) =>
+                        Navigator.of(context)
+                            .pop(_SetlistPickResult.existing(setlists[index])),
                     itemBuilder: (context, index) {
                       final setlist = setlists[index];
-                      return M3ECard(
+                      return M3EListItem(
                         key: Key('pick_setlist_option_${setlist.id}'),
-                        variant: M3ECardVariant.elevated,
-                        borderRadius: BorderRadius.circular(
-                          context.dimens.radiusDefault,
+                        headline: Text(
+                          setlist.displayName(l10n),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        padding: EdgeInsets.symmetric(
-                          horizontal: context.dimens.spaceMd,
-                          vertical: context.dimens.spaceSmPlus2,
+                        supportingText: Text(
+                          l10n.songCount(setlist.presetIds.length),
                         ),
-                        onPressed: () =>
-                            Navigator.of(context)
-                                .pop(_SetlistPickResult.existing(setlist)),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    setlist.displayName(l10n),
-                                    style: context.textTheme.titleSmall
-                                        ?.copyWith(
-                                          fontWeight: FontWeight.w700,
-                                          color: context.colorScheme.onSurface,
-                                        ),
-                                  ),
-                                  Text(
-                                    l10n.songCount(setlist.presetIds.length),
-                                    style: context.textTheme.bodyMedium
-                                        ?.copyWith(
-                                          fontSize: 12,
-                                          color: context
-                                              .colorScheme
-                                              .onSurfaceVariant,
-                                        ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Icon(
-                              Icons.add_circle_outline_rounded,
-                              color: context.colorScheme.primary,
-                            ),
-                          ],
+                        trailing: Icon(
+                          Icons.add_circle_outline_rounded,
+                          color: context.colorScheme.primary,
                         ),
                       );
                     },
@@ -1391,8 +1107,9 @@ class _SelectSetlistForPresetSheet extends StatelessWidget {
                 ),
                 SizedBox(height: context.dimens.spaceMd),
               ],
-              M3EButton.tonal(
+              M3EButton.icon(
                 key: const Key('pick_setlist_create_new_button'),
+                style: M3EButtonStyle.tonal,
                 size: M3EButtonSize.md,
                 icon: const Icon(Icons.add_rounded, size: 20),
                 onPressed: () =>

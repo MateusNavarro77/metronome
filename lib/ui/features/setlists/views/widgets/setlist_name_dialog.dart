@@ -1,4 +1,4 @@
-import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart'
     hide CornerRounding, RoundedPolygon;
 
@@ -12,9 +12,9 @@ Future<String?> showSetlistNameDialog(
   required String confirmLabel,
   String? initialName,
 }) {
-  return M3EDialog.show<String>(
-    context,
-    dialog: _SetlistNameDialog(
+  return showDialog<String>(
+    context: context,
+    builder: (_) => _SetlistNameDialog(
       title: title,
       confirmLabel: confirmLabel,
       initialName: initialName,
@@ -67,16 +67,18 @@ class _SetlistNameDialogState extends State<_SetlistNameDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return M3EDialog(
+    return AlertDialog(
       key: const Key('setlist_name_dialog'),
-      title: widget.title,
-      content: M3ETextField(
+      title: Text(widget.title),
+      content: TextField(
         key: const Key('setlist_name_input'),
         controller: _controller,
-        variant: M3ETextFieldVariant.outlined,
-        label: l10n.setlistNameLabel,
-        placeholder: l10n.setlistNamePlaceholder,
-        errorText: _errorText,
+        decoration: InputDecoration(
+          border: const OutlineInputBorder(),
+          labelText: l10n.setlistNameLabel,
+          hintText: l10n.setlistNamePlaceholder,
+          errorText: _errorText,
+        ),
         autofocus: true,
         textInputAction: TextInputAction.done,
         onSubmitted: (_) => _submit(),
@@ -87,13 +89,15 @@ class _SetlistNameDialogState extends State<_SetlistNameDialog> {
         },
       ),
       actions: [
-        M3EButton.text(
+        M3EButton(
           key: const Key('setlist_name_cancel_button'),
+          style: M3EButtonStyle.text,
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l10n.cancel),
         ),
-        M3EButton.filled(
+        M3EButton(
           key: const Key('setlist_name_save_button'),
+          style: M3EButtonStyle.filled,
           onPressed: _submit,
           child: Text(widget.confirmLabel),
         ),
