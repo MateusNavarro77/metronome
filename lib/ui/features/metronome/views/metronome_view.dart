@@ -160,6 +160,7 @@ class _MetronomeViewState extends State<MetronomeView> {
                                     viewModel.currentBeatListenable,
                                 currentSubdivisionListenable:
                                     viewModel.currentSubdivisionListenable,
+                                tempoListenable: viewModel.tempoListenable,
                                 isCompact: isCompactHeight,
                               ),
                               SizedBox(

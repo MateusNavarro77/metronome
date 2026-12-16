@@ -50,19 +50,15 @@ class MetronomeDimens {
   final double wideBreakpoint = 680.0;
   final double compactHeightBreakpoint = 680.0;
   final double extraCompactHeightBreakpoint = 520.0;
-  final double beatPillContainerHeight = 40.0;
-  final double beatPillContainerHeightCompact = 32.0;
-  final double beatCapsuleActiveDownbeat = 38.0;
-  final double beatCapsuleActiveDownbeatCompact = 30.0;
-  final double beatCapsuleInactiveDownbeat = 32.0;
-  final double beatCapsuleInactiveDownbeatCompact = 26.0;
-  final double beatCapsuleActiveRegular = 28.0;
-  final double beatCapsuleActiveRegularCompact = 22.0;
-  final double beatCapsuleInactiveRegular = 22.0;
-  final double beatCapsuleInactiveRegularCompact = 18.0;
+  final double beatWaveHeight = 44.0;
+  final double beatWaveHeightCompact = 34.0;
+  final double beatWaveBaseThickness = 5.0;
+  final double beatWaveBaseThicknessCompact = 4.0;
+  final double beatLabelHeight = 18.0;
+  final double beatLabelHeightCompact = 15.0;
   final double subdivisionPulseActiveWidth = 14.0;
-  final double subdivisionPulseInactiveWidth = 8.0;
-  final double subdivisionPulseHeight = 6.0;
+  final double subdivisionPulseInactiveWidth = 6.0;
+  final double subdivisionPulseHeight = 4.0;
 
   static const MetronomeDimens instance = MetronomeDimens();
 }
