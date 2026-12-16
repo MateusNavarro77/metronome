@@ -1,7 +1,7 @@
 import 'package:checks/checks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart'
     hide CornerRounding, RoundedPolygon;
 import 'package:metronome/data/repositories/metronome_repository.dart';
@@ -89,16 +89,13 @@ void main() {
 
           var navigatedToMetronome = false;
           await tester.pumpWidget(
-            M3ETheme(
-              data: AppTheme.darkThemeData,
-              child: MaterialApp(
-                theme: AppTheme.darkTheme,
-                localizationsDelegates: appLocalizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-                home: SetlistsView(
-                  viewModel: setlistsVm,
-                  onNavigateToMetronome: () => navigatedToMetronome = true,
-                ),
+            MaterialApp(
+              theme: AppTheme.darkTheme,
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: SetlistsView(
+                viewModel: setlistsVm,
+                onNavigateToMetronome: () => navigatedToMetronome = true,
               ),
             ),
           );
@@ -145,17 +142,19 @@ void main() {
           dismissAppSnackbar(immediate: true);
           await tester.pumpAndSettle();
 
-          // Drag Song B (index 1) above Song A (index 0) via drag handle
+          // Drag Song B (index 1) above Song A (index 0) via long-press drag
           final dragHandle = find.byKey(const Key('setlist_item_drag_1'));
           final row0Center = tester.getCenter(
             find.byKey(const Key('setlist_item_tap_0')),
           );
           final dragStart = tester.getCenter(dragHandle);
-          await tester.timedDragFrom(
-            dragStart,
+          final reorderGesture = await tester.startGesture(dragStart);
+          await tester.pump(const Duration(milliseconds: 250));
+          await reorderGesture.moveBy(
             Offset(0, row0Center.dy - dragStart.dy - 12),
-            const Duration(milliseconds: 400),
           );
+          await tester.pump();
+          await reorderGesture.up();
           await tester.pumpAndSettle();
 
           check(libraryRepo.getSetlistById(setlistId)?.presetIds)
@@ -243,7 +242,7 @@ void main() {
           expect(find.text('Activated "Main Stage"'), findsOneWidget);
           await tester.tap(find.text('Metronome'));
           await tester.pumpAndSettle();
-          check(navigatedToMetronome).isTrue();
+          check(navigatedToMetronome).isTrue;
 
           // Overflow menu: Delete setlist immediately + Undo restores setlist & active state
           await tester.tap(find.byKey(Key('setlist_menu_button_$setlistId')));
@@ -251,8 +250,8 @@ void main() {
           await tester.tap(find.text('Delete'));
           await tester.pumpAndSettle();
 
-          check(libraryRepo.setlists).isEmpty();
-          check(metronomeVm.activeSetlist).isNull();
+          check(libraryRepo.setlists).isEmpty;
+          check(metronomeVm.activeSetlist).isNull;
           expect(find.text('Deleted "Main Stage"'), findsOneWidget);
 
           await tester.tap(find.text('Undo'));
@@ -288,14 +287,11 @@ void main() {
           );
 
           await tester.pumpWidget(
-            M3ETheme(
-              data: AppTheme.darkThemeData,
-              child: MaterialApp(
-                theme: AppTheme.darkTheme,
-                localizationsDelegates: appLocalizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-                home: SetlistsView(viewModel: setlistsVm),
-              ),
+            MaterialApp(
+              theme: AppTheme.darkTheme,
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: SetlistsView(viewModel: setlistsVm),
             ),
           );
           await tester.pumpAndSettle();
@@ -332,7 +328,7 @@ void main() {
             const Offset(-360, 0),
           );
           await tester.pumpAndSettle();
-          check(libraryRepo.getSetlistById(setlist.id)).isNull();
+          check(libraryRepo.getSetlistById(setlist.id)).isNull;
           await tester.tap(find.text('Undo'));
           await tester.pumpAndSettle();
           check(libraryRepo.getSetlistById(setlist.id)).isNotNull();
@@ -371,14 +367,11 @@ void main() {
           );
 
           await tester.pumpWidget(
-            M3ETheme(
-              data: AppTheme.darkThemeData,
-              child: MaterialApp(
-                theme: AppTheme.darkTheme,
-                localizationsDelegates: appLocalizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-                home: MetronomeView(viewModel: metronomeVm),
-              ),
+            MaterialApp(
+              theme: AppTheme.darkTheme,
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: MetronomeView(viewModel: metronomeVm),
             ),
           );
           await tester.pumpAndSettle();
@@ -405,8 +398,7 @@ void main() {
           );
           await tester.tap(find.byKey(const Key('preset_editor_save_button')));
           await tester.pumpAndSettle();
-          check(libraryRepo.presets.any((p) => p.name == 'Quick Save'))
-              .isTrue();
+          check(libraryRepo.presets.any((p) => p.name == 'Quick Save')).isTrue;
 
           // Dismiss the 2s save confirmation SnackBar so it does not overlay
           // the bottom stepper bar.
@@ -423,11 +415,11 @@ void main() {
           );
           check(
             tester
-                .widget<M3ECard>(
+                .widget<Card>(
                   find.byKey(const Key('active_setlist_stepper_bar')),
                 )
-                .variant,
-          ).equals(M3ECardVariant.elevated);
+                .elevation,
+          ).equals(1);
           expect(find.text('Live Set'), findsOneWidget);
           expect(
             find.byKey(const Key('active_setlist_preset_name')),
@@ -442,7 +434,7 @@ void main() {
           await tester.ensureVisible(find.byKey(const Key('play_stop_button')));
           await tester.tap(find.byKey(const Key('play_stop_button')));
           await tester.pumpAndSettle();
-          check(metronomeVm.isPlaying).isTrue();
+          check(metronomeVm.isPlaying).isTrue;
 
           await tester.ensureVisible(
             find.byKey(const Key('setlist_next_button')),
@@ -468,7 +460,7 @@ void main() {
 
           check(engine.bpm).equals(const Bpm(150));
           check(engine.timeSignature).equals(TimeSignature.threeFour);
-          check(metronomeVm.hasPendingBarTransition).isFalse();
+          check(metronomeVm.hasPendingBarTransition).isFalse;
           expect(
             find.byKey(const Key('setlist_pending_transition_badge')),
             findsNothing,
@@ -521,11 +513,11 @@ void main() {
         var notifications = 0;
         setlistsVm.addListener(() => notifications++);
 
-        check(setlistsVm.isPlayingListenable.value).isFalse();
+        check(setlistsVm.isPlayingListenable.value).isFalse;
         await metronomeRepo.togglePlayStop();
         await Future<void>.delayed(Duration.zero);
         check(notifications).equals(0);
-        check(setlistsVm.isPlayingListenable.value).isTrue();
+        check(setlistsVm.isPlayingListenable.value).isTrue;
 
         engine.advancePulses(3);
         await Future<void>.delayed(Duration.zero);

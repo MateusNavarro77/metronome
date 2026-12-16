@@ -1,2 +1,5 @@
-• Improved precision
-• Better UX on small screens
+• Refreshed interface with updated Material 3 Expressive design
+• Redesigned metronome controls with grouped transport and BPM buttons
+• Added smooth odometer animation for the BPM display and tempo marking pill
+• Updated beat indicator with expressive visual feedback
+• Improved scrolling and list layouts in presets, setlists, and preferences

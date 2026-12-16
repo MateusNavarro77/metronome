@@ -22,7 +22,7 @@
     {
       "id": 3,
       "prompt": "Create a standalone M3E settings card + modal editor sheet snippet in Dart using package:material_3_expressive with an outlined card, an M3ETextField with clear button, a segmented toggle button, and a dialog confirmation.",
-      "expected_output": "Uses M3EMaterialApp or M3ETheme, M3ECard(variant: M3ECardVariant.outlined), M3ETextField(label: String, showClearButton: true), M3EButton, and M3EDialog.show / M3EBottomSheet.show with valid 1.2.1 constructor parameters.",
+      "expected_output": "Uses M3EMaterialApp or M3ETheme, M3ECard(variant: M3ECardVariant.outlined), M3ETextField(label: String, showClearButton: true), M3EButton, and M3EDialog.show / M3EBottomSheet.show with valid 1.2.5 constructor parameters.",
       "files": []
     }
   ]

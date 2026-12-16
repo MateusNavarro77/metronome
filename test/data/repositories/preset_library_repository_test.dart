@@ -68,7 +68,7 @@ void main() {
         p2.id,
         duplicatedName: '${p2.name} (Copy)',
       );
-      check(copy.id).not((it) => it.equals(p2.id));
+      check(copy.id).not(.it()..equals(p2.id));
       check(copy.name).equals('Alpha Ballad (Copy)');
       check(copy.bpm).equals(p2.bpm);
       check(copy.timeSignature).equals(p2.timeSignature);
@@ -139,7 +139,7 @@ void main() {
 
       // Delete preset p1 -> removes p1 references from both s1 and s2 (FR-PRE-10, Section 6.3)
       await repo.deletePreset(p1.id);
-      check(repo.getPresetById(p1.id)).isNull();
+      check(repo.getPresetById(p1.id)).isNull;
       check(repo.getSetlistById(s1.id)?.presetIds)
           .isNotNull()
           .deepEquals([p2.id]);
@@ -149,7 +149,7 @@ void main() {
 
       // Delete setlist s2 -> presets remain intact
       await repo.deleteSetlist(s2.id);
-      check(repo.getSetlistById(s2.id)).isNull();
+      check(repo.getSetlistById(s2.id)).isNull;
       check(repo.getPresetById(p3.id)).isNotNull();
     });
 
@@ -252,11 +252,11 @@ void main() {
       check(deletedPreset).isNotNull();
       check(deletedPreset!.affectedSetlists.map((s) => s.id).toList())
           .deepEquals([s1.id, s2.id]);
-      check(repo.getPresetById(p1.id)).isNull();
+      check(repo.getPresetById(p1.id)).isNull;
       check(repo.getSetlistById(s1.id)?.presetIds)
           .isNotNull()
           .deepEquals([p2.id]);
-      check(repo.getSetlistById(s2.id)?.presetIds).isNotNull().isEmpty();
+      check(repo.getSetlistById(s2.id)?.presetIds).isNotNull().isEmpty;
 
       // Restore deleted preset -> exact indices restored across both setlists
       await repo.restoreDeletedPreset(deletedPreset);

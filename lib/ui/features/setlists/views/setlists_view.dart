@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart'
     hide CornerRounding, RoundedPolygon;
 import 'package:provider/provider.dart';
@@ -13,7 +13,6 @@ import '../../../core/widgets/active_status_badge.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/list_action_sheet.dart';
 import '../../../core/widgets/responsive_page_header.dart';
-import '../../../core/widgets/swipeable_action_card.dart';
 import '../view_models/setlists_view_model.dart';
 import 'widgets/setlist_detail_sheet.dart';
 import 'widgets/setlist_name_dialog.dart';
@@ -264,16 +263,104 @@ class _SetlistsViewBody extends StatelessWidget {
                         );
                       }
 
-                      return ListView.separated(
-                        padding: EdgeInsets.fromLTRB(
+                      return M3EDismissibleCardList(
+                        listPadding: EdgeInsets.fromLTRB(
                           context.dimens.spaceMd,
                           0,
                           context.dimens.spaceMd,
                           context.dimens.spaceLg + bottomInset,
                         ),
                         itemCount: setlists.length,
-                        separatorBuilder: (_, _) =>
-                            SizedBox(height: context.dimens.spaceSm),
+                        onTap: (index) {
+                          if (index < 0 || index >= setlists.length) return;
+                          showSetlistDetailSheet(
+                            context,
+                            viewModel: viewModel,
+                            setlistId: setlists[index].id,
+                            onNavigateToMetronome: onNavigateToMetronome,
+                          );
+                        },
+                        onDismiss: (index, direction) async {
+                          if (index < 0 || index >= setlists.length) {
+                            return false;
+                          }
+                          final setlist = setlists[index];
+                          final presets = viewModel.resolvePresetsForSetlist(
+                            setlist,
+                          );
+                          if (direction == DismissDirection.startToEnd) {
+                            if (presets.isNotEmpty) {
+                              _activateSetlist(context, setlist);
+                            }
+                            return false;
+                          }
+                          if (direction == DismissDirection.endToStart) {
+                            await _deleteSetlistWithUndo(context, setlist);
+                            return true;
+                          }
+                          return false;
+                        },
+                        style: M3EDismissibleCardStyle(
+                          direction: DismissDirection.horizontal,
+                          outerRadius: context.dimens.radiusMd,
+                          innerRadius: context.dimens.spaceXs,
+                          gap: 3,
+                          color: context.colorScheme.surfaceContainerLow,
+                          padding: EdgeInsets.zero,
+                          elevation: 0,
+                          boxShadow: const [],
+                          pressedScale: 0.98,
+                          backgroundBorderRadius: context.dimens.radiusMd,
+                          background: Container(
+                            color: context.colorScheme.primaryContainer,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: context.dimens.spaceLg,
+                            ),
+                            alignment: Alignment.centerLeft,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.playlist_play_rounded,
+                                  color: context.colorScheme.onPrimaryContainer,
+                                ),
+                                SizedBox(width: context.dimens.spaceSm),
+                                Text(
+                                  l10n.activateSetlistButton,
+                                  style: context.textTheme.labelLarge?.copyWith(
+                                    color:
+                                        context.colorScheme.onPrimaryContainer,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          secondaryBackground: Container(
+                            color: context.colorScheme.errorContainer,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: context.dimens.spaceLg,
+                            ),
+                            alignment: Alignment.centerRight,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  l10n.delete,
+                                  style: context.textTheme.labelLarge?.copyWith(
+                                    color: context.colorScheme.onErrorContainer,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                SizedBox(width: context.dimens.spaceSm),
+                                Icon(
+                                  Icons.delete_outline_rounded,
+                                  color: context.colorScheme.onErrorContainer,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                         itemBuilder: (context, index) {
                           final setlist = setlists[index];
                           final presets = viewModel.resolvePresetsForSetlist(
@@ -281,64 +368,28 @@ class _SetlistsViewBody extends StatelessWidget {
                           );
                           final isActive = setlist.id == activeSetlistId;
 
-                          return SwipeableActionCard(
-                            dismissKey: ValueKey('setlist_swipe_${setlist.id}'),
-                            borderRadius: context.dimens.radiusMd,
-                            startToEndAction: presets.isNotEmpty
-                                ? SwipeActionConfig(
-                                    label: l10n.activateSetlistButton,
-                                    icon: Icons.playlist_play_rounded,
-                                    backgroundColor:
-                                        context.colorScheme.primaryContainer,
-                                    activeBackgroundColor:
-                                        context.colorScheme.primary,
-                                    foregroundColor:
-                                        context.colorScheme.onPrimaryContainer,
-                                    activeForegroundColor:
-                                        context.colorScheme.onPrimary,
-                                    dismissOnTrigger: false,
-                                    onTrigger: () =>
-                                        _activateSetlist(context, setlist),
-                                  )
-                                : null,
-                            endToStartAction: SwipeActionConfig(
-                              label: l10n.delete,
-                              icon: Icons.delete_outline_rounded,
-                              backgroundColor:
-                                  context.colorScheme.errorContainer,
-                              activeBackgroundColor: context.colorScheme.error,
-                              foregroundColor:
-                                  context.colorScheme.onErrorContainer,
-                              activeForegroundColor:
-                                  context.colorScheme.onError,
-                              dismissOnTrigger: true,
-                              onTrigger: () =>
-                                  _deleteSetlistWithUndo(context, setlist),
+                          return _SetlistCard(
+                            setlist: setlist,
+                            presets: presets,
+                            isActive: isActive,
+                            isPlayingListenable: viewModel.isPlayingListenable,
+                            onLongPress: () => _openSetlistActionSheet(
+                              context,
+                              setlist,
+                              presets,
                             ),
-                            child: _SetlistCard(
-                              setlist: setlist,
-                              presets: presets,
-                              isActive: isActive,
-                              isPlayingListenable:
-                                  viewModel.isPlayingListenable,
-                              onTap: () => showSetlistDetailSheet(
-                                context,
-                                viewModel: viewModel,
-                                setlistId: setlist.id,
-                                onNavigateToMetronome: onNavigateToMetronome,
-                              ),
-                              onLongPress: () => _openSetlistActionSheet(
-                                context,
-                                setlist,
-                                presets,
-                              ),
-                              onActivate: () =>
-                                  _activateSetlist(context, setlist),
-                              onRename: () => _renameSetlist(context, setlist),
-                              onDuplicate: () =>
-                                  _duplicateSetlist(context, setlist),
-                              onDelete: () =>
-                                  _deleteSetlistWithUndo(context, setlist),
+                            onActivate: () =>
+                                _activateSetlist(context, setlist),
+                            onRename: () => _renameSetlist(context, setlist),
+                            onDuplicate: () =>
+                                _duplicateSetlist(context, setlist),
+                            onDelete: () =>
+                                _deleteSetlistWithUndo(context, setlist),
+                            onOpen: () => showSetlistDetailSheet(
+                              context,
+                              viewModel: viewModel,
+                              setlistId: setlist.id,
+                              onNavigateToMetronome: onNavigateToMetronome,
                             ),
                           );
                         },
@@ -355,13 +406,15 @@ class _SetlistsViewBody extends StatelessWidget {
   }
 }
 
+enum _SetlistMenuAction { open, rename, duplicate, delete }
+
 class _SetlistCard extends StatelessWidget {
   const _SetlistCard({
     required this.setlist,
     required this.presets,
     required this.isActive,
     required this.isPlayingListenable,
-    required this.onTap,
+    required this.onOpen,
     required this.onLongPress,
     required this.onActivate,
     required this.onRename,
@@ -373,7 +426,7 @@ class _SetlistCard extends StatelessWidget {
   final List<Preset> presets;
   final bool isActive;
   final ValueListenable<bool> isPlayingListenable;
-  final VoidCallback onTap;
+  final VoidCallback onOpen;
   final VoidCallback onLongPress;
   final VoidCallback onActivate;
   final VoidCallback onRename;
@@ -389,165 +442,188 @@ class _SetlistCard extends StatelessWidget {
         ? l10n.emptySetlistPreview
         : presets.take(3).map((p) => p.displayName(l10n)).join(' · ') +
               (presets.length > 3 ? ' (+${presets.length - 3})' : '');
-
     return Semantics(
       button: true,
       selected: isActive,
       label: l10n.setlistCardSemantics(setlistName, songCountLabel),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(context.dimens.radiusMd),
-          border: Border.all(
-            color: isActive
-                ? context.colorScheme.primary.withValues(alpha: 0.72)
-                : Colors.transparent,
-            width: 1.5,
-          ),
-        ),
-        child: M3ECard(
-          key: Key('setlist_card_${setlist.id}'),
-          variant: isActive ? M3ECardVariant.filled : M3ECardVariant.elevated,
-          borderRadius: BorderRadius.circular(context.dimens.radiusMd),
-          padding: EdgeInsets.fromLTRB(
-            context.dimens.spaceMd,
-            context.dimens.spaceSmPlus4,
-            context.dimens.spaceSm,
-            context.dimens.spaceMd,
-          ),
-          onPressed: onTap,
+      child: Ink(
+        key: Key('setlist_card_${setlist.id}'),
+        color: isActive ? context.colorScheme.surfaceContainerHighest : null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onLongPress: onLongPress,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(top: context.dimens.spaceXs),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  setlistName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color: context.colorScheme.onSurface,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              context.dimens.spaceMd,
+              context.dimens.spaceSmPlus4,
+              context.dimens.spaceSm,
+              context.dimens.spaceMd,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(top: context.dimens.spaceXs),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    setlistName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: context.textTheme.titleSmall
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          color: context.colorScheme.onSurface,
+                                        ),
                                   ),
                                 ),
-                              ),
-                              if (isActive) ...[
-                                SizedBox(width: context.dimens.spaceSm),
-                                ActiveStatusBadge(
-                                  key: Key(
-                                    'setlist_active_badge_${setlist.id}',
+                                if (isActive) ...[
+                                  SizedBox(width: context.dimens.spaceSm),
+                                  ActiveStatusBadge(
+                                    key: Key(
+                                      'setlist_active_badge_${setlist.id}',
+                                    ),
+                                    label: l10n.activeBadge,
+                                    isPlayingListenable: isPlayingListenable,
                                   ),
-                                  label: l10n.activeBadge,
-                                  isPlayingListenable: isPlayingListenable,
-                                ),
+                                ],
                               ],
-                            ],
-                          ),
-                          SizedBox(height: context.dimens.spaceXs),
-                          Text(
-                            l10n.setlistCardSubtitle(
-                              songCountLabel,
-                              previewText,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.textTheme.bodyMedium?.copyWith(
-                              fontSize: 13,
-                              color: context.colorScheme.onSurfaceVariant,
+                            SizedBox(height: context.dimens.spaceXs),
+                            Text(
+                              l10n.setlistCardSubtitle(
+                                songCountLabel,
+                                previewText,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.textTheme.bodyMedium?.copyWith(
+                                fontSize: 13,
+                                color: context.colorScheme.onSurfaceVariant,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  M3EMenu(
-                    position: M3EMenuAnchorPosition.bottomEnd,
-                    anchorBuilder: (context, open) => M3EIconButton(
+                    M3EPopupMenuButton<_SetlistMenuAction>(
                       key: Key('setlist_menu_button_${setlist.id}'),
-                      variant: M3EIconButtonVariant.standard,
+                      triggerStyle: M3EButtonStyle.text,
                       tooltip: l10n.moreActionsTooltip(setlistName),
-                      onPressed: () {
-                        HapticFeedback.selectionClick();
-                        open();
-                      },
                       icon: Icon(
                         Icons.more_vert_rounded,
                         size: 20,
                         color: context.colorScheme.onSurfaceVariant,
                       ),
-                    ),
-                    children: [
-                      M3EMenuEntry(
-                        label: l10n.openSetlistAction,
-                        leading: const Icon(
-                          Icons.queue_music_rounded,
-                          size: 20,
+                      onOpened: () => HapticFeedback.selectionClick(),
+                      onSelected: (action) {
+                        switch (action) {
+                          case _SetlistMenuAction.open:
+                            onOpen();
+                          case _SetlistMenuAction.rename:
+                            onRename();
+                          case _SetlistMenuAction.duplicate:
+                            onDuplicate();
+                          case _SetlistMenuAction.delete:
+                            onDelete();
+                        }
+                      },
+                      itemBuilder: (context) => [
+                        M3EPopupMenuItem<_SetlistMenuAction>(
+                          value: _SetlistMenuAction.open,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.queue_music_rounded, size: 20),
+                              SizedBox(width: context.dimens.spaceSmPlus4),
+                              Text(l10n.openSetlistAction),
+                            ],
+                          ),
                         ),
-                        onPressed: onTap,
-                      ),
-                      M3EMenuEntry(
-                        label: l10n.renameAction,
-                        leading: const Icon(Icons.edit_outlined, size: 20),
-                        onPressed: onRename,
-                      ),
-                      M3EMenuEntry(
-                        label: l10n.duplicateAction,
-                        leading: const Icon(Icons.copy_rounded, size: 20),
-                        onPressed: onDuplicate,
-                      ),
-                      const M3EMenuDivider(),
-                      M3EMenuEntry(
-                        label: l10n.delete,
-                        leading: const Icon(
-                          Icons.delete_outline_rounded,
-                          size: 20,
+                        M3EPopupMenuItem<_SetlistMenuAction>(
+                          value: _SetlistMenuAction.rename,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.edit_outlined, size: 20),
+                              SizedBox(width: context.dimens.spaceSmPlus4),
+                              Text(l10n.renameAction),
+                            ],
+                          ),
                         ),
-                        isDestructive: true,
-                        onPressed: onDelete,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              SizedBox(height: context.dimens.spaceSmPlus4),
-              // High-prominence full-width Activate CTA for effortless stage use
-              Padding(
-                padding: EdgeInsets.only(right: context.dimens.spaceSm),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: M3EButton.filled(
-                    key: Key('setlist_activate_button_${setlist.id}'),
-                    size: M3EButtonSize.md,
-                    icon: Icon(
-                      isActive
-                          ? Icons.replay_rounded
-                          : Icons.playlist_play_rounded,
-                      size: 22,
+                        M3EPopupMenuItem<_SetlistMenuAction>(
+                          value: _SetlistMenuAction.duplicate,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.copy_rounded, size: 20),
+                              SizedBox(width: context.dimens.spaceSmPlus4),
+                              Text(l10n.duplicateAction),
+                            ],
+                          ),
+                        ),
+                        const M3EPopupMenuDivider(),
+                        M3EPopupMenuItem<_SetlistMenuAction>(
+                          value: _SetlistMenuAction.delete,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.delete_outline_rounded,
+                                size: 20,
+                                color: context.colorScheme.error,
+                              ),
+                              SizedBox(width: context.dimens.spaceSmPlus4),
+                              Text(
+                                l10n.delete,
+                                style: TextStyle(
+                                  color: context.colorScheme.error,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    onPressed: presets.isEmpty ? null : onActivate,
-                    label: Text(
-                      presets.isEmpty
-                          ? l10n.setlistEmptyActionHint
-                          : isActive
-                          ? l10n.activateSetlistActiveButton
-                          : l10n.activateSetlistButton,
+                  ],
+                ),
+                SizedBox(height: context.dimens.spaceSmPlus4),
+                // High-prominence full-width Activate CTA for effortless stage use
+                Padding(
+                  padding: EdgeInsets.only(right: context.dimens.spaceSm),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: M3EButton.icon(
+                      key: Key('setlist_activate_button_${setlist.id}'),
+                      style: M3EButtonStyle.filled,
+                      size: M3EButtonSize.md,
+                      icon: Icon(
+                        isActive
+                            ? Icons.replay_rounded
+                            : Icons.playlist_play_rounded,
+                        size: 22,
+                      ),
+                      onPressed: presets.isEmpty ? null : onActivate,
+                      label: Text(
+                        presets.isEmpty
+                            ? l10n.setlistEmptyActionHint
+                            : isActive
+                            ? l10n.activateSetlistActiveButton
+                            : l10n.activateSetlistButton,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -563,50 +639,56 @@ class _EmptySetlistsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return M3ECard(
-      variant: M3ECardVariant.elevated,
-      borderRadius: BorderRadius.circular(context.dimens.radiusLg),
-      padding: EdgeInsets.all(context.dimens.spaceLg),
-      child: Column(
-        children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: context.colorScheme.surfaceContainerHigh,
-              shape: BoxShape.circle,
+    return Card(
+      color: context.colorScheme.surfaceContainerLow,
+      elevation: 1,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(context.dimens.radiusLg),
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(context.dimens.spaceLg),
+        child: Column(
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: context.colorScheme.surfaceContainerHigh,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.queue_music_rounded,
+                size: 28,
+                color: context.colorScheme.primary,
+              ),
             ),
-            child: Icon(
-              Icons.queue_music_rounded,
-              size: 28,
-              color: context.colorScheme.primary,
+            SizedBox(height: context.dimens.spaceMd),
+            Text(
+              l10n.noSetlistsTitle,
+              textAlign: TextAlign.center,
+              style: context.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: context.colorScheme.onSurface,
+              ),
             ),
-          ),
-          SizedBox(height: context.dimens.spaceMd),
-          Text(
-            l10n.noSetlistsTitle,
-            textAlign: TextAlign.center,
-            style: context.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: context.colorScheme.onSurface,
+            SizedBox(height: context.dimens.spaceXs),
+            Text(
+              l10n.noSetlistsSubtitle,
+              textAlign: TextAlign.center,
+              style: context.textTheme.bodyMedium?.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
+              ),
             ),
-          ),
-          SizedBox(height: context.dimens.spaceXs),
-          Text(
-            l10n.noSetlistsSubtitle,
-            textAlign: TextAlign.center,
-            style: context.textTheme.bodyMedium?.copyWith(
-              color: context.colorScheme.onSurfaceVariant,
+            SizedBox(height: context.dimens.spaceMd),
+            M3EButton(
+              key: const Key('empty_create_setlist_button'),
+              style: M3EButtonStyle.filled,
+              size: M3EButtonSize.md,
+              onPressed: onCreateSetlist,
+              child: Text(l10n.createSetlistButton),
             ),
-          ),
-          SizedBox(height: context.dimens.spaceMd),
-          M3EButton.filled(
-            key: const Key('empty_create_setlist_button'),
-            size: M3EButtonSize.md,
-            onPressed: onCreateSetlist,
-            child: Text(l10n.createSetlistButton),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

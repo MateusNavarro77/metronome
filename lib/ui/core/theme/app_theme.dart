@@ -1,10 +1,10 @@
 import 'package:google_fonts/google_fonts.dart';
-import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart'
     hide CornerRounding, RoundedPolygon;
 
 /// Metronome-specific layout metrics, breakpoints, and shared spacing/radius
-/// constants used alongside [M3EThemeData].
+/// constants used alongside [ThemeData].
 class MetronomeDimens {
   const MetronomeDimens();
 
@@ -27,12 +27,18 @@ class MetronomeDimens {
 
   // Component Metrics & Touch Targets
   final double minTouchTarget = 48.0;
-  final double pulseButtonSize = 96.0;
-  final double pulseButtonSizeCompact = 80.0;
-  final double pulseButtonSizeExtraCompact = 60.0;
-  final double tapTempoHeight = 96.0;
-  final double tapTempoHeightCompact = 80.0;
-  final double tapTempoHeightExtraCompact = 60.0;
+  final double pulseButtonSize = 84.0;
+  final double pulseButtonSizeCompact = 68.0;
+  final double pulseButtonSizeExtraCompact = 54.0;
+  final double transportStepperWidth = 56.0;
+  final double transportStepperWidthCompact = 48.0;
+  final double transportStepperWidthExtraCompact = 48.0;
+  final double transportStepperHeight = 72.0;
+  final double transportStepperHeightCompact = 58.0;
+  final double transportStepperHeightExtraCompact = 48.0;
+  final double tapTempoHeight = 76.0;
+  final double tapTempoHeightCompact = 60.0;
+  final double tapTempoHeightExtraCompact = 48.0;
   final double stepperButtonSize = 56.0;
   final double stepperIconSize = 28.0;
   final double badgeDotSize = 8.0;
@@ -44,29 +50,22 @@ class MetronomeDimens {
   final double wideBreakpoint = 680.0;
   final double compactHeightBreakpoint = 680.0;
   final double extraCompactHeightBreakpoint = 520.0;
-  final double beatPillContainerHeight = 40.0;
-  final double beatPillContainerHeightCompact = 32.0;
-  final double beatCapsuleActiveDownbeat = 38.0;
-  final double beatCapsuleActiveDownbeatCompact = 30.0;
-  final double beatCapsuleInactiveDownbeat = 32.0;
-  final double beatCapsuleInactiveDownbeatCompact = 26.0;
-  final double beatCapsuleActiveRegular = 28.0;
-  final double beatCapsuleActiveRegularCompact = 22.0;
-  final double beatCapsuleInactiveRegular = 22.0;
-  final double beatCapsuleInactiveRegularCompact = 18.0;
+  final double beatWaveHeight = 44.0;
+  final double beatWaveHeightCompact = 34.0;
+  final double beatWaveBaseThickness = 5.0;
+  final double beatWaveBaseThicknessCompact = 4.0;
+  final double beatLabelHeight = 18.0;
+  final double beatLabelHeightCompact = 15.0;
   final double subdivisionPulseActiveWidth = 14.0;
-  final double subdivisionPulseInactiveWidth = 8.0;
-  final double subdivisionPulseHeight = 6.0;
+  final double subdivisionPulseInactiveWidth = 6.0;
+  final double subdivisionPulseHeight = 4.0;
 
   static const MetronomeDimens instance = MetronomeDimens();
 }
 
 /// Helper [BuildContext] extension for typed access to Material 3 Expressive
-/// theme tokens, standard [ColorScheme] / [TextTheme], and [MetronomeDimens].
+/// [ColorScheme] / [TextTheme], [ThemeData], and [MetronomeDimens].
 extension MetronomeContextTheme on BuildContext {
-  /// Nearest [M3EThemeData] tokens.
-  M3EThemeData get m3e => M3ETheme.of(this);
-
   /// Metronome-specific layout, radius, and sizing tokens.
   MetronomeDimens get dimens => MetronomeDimens.instance;
 
@@ -90,32 +89,52 @@ extension MetronomeContextTheme on BuildContext {
 
 /// Material 3 Expressive theme builder for the Metronome app.
 abstract final class AppTheme {
-  /// Baseline seed color (`#6750A4`).
+  /// Baseline seed color (`#00FF41`).
   static const Color seedColor = Color(0xFF00FF41);
 
-  static M3ETypography _buildComfortaaTypography() {
-    final baseline = M3ETypeScale.fromTextTheme(
-      GoogleFonts.comfortaaTextTheme(M3ETypeScale.baseline().toTextTheme()),
+  static ThemeData _buildTheme(Brightness brightness) {
+    final colorScheme = brightness == Brightness.light
+        ? M3EColorScheme.light(
+            seedColor: seedColor,
+            variant: M3EColorVariant.tonalSpot,
+          )
+        : M3EColorScheme.dark(
+            seedColor: seedColor,
+            variant: M3EColorVariant.tonalSpot,
+          );
+
+    final baseTextTheme = ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      colorScheme: colorScheme,
+    ).textTheme;
+
+    final textTheme = M3ETypography.emphasized(
+      GoogleFonts.comfortaaTextTheme(baseTextTheme),
     );
-    final emphasized = M3ETypeScale.fromTextTheme(
-      GoogleFonts.comfortaaTextTheme(M3ETypeScale.emphasized().toTextTheme()),
+
+    return ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      colorScheme: colorScheme,
+      textTheme: textTheme,
     );
-    return M3ETypography(baseline: baseline, emphasized: emphasized);
   }
 
-  /// Light [M3EThemeData] seeded from [seedColor] with Comfortaa typography.
-  static M3EThemeData get lightThemeData =>
-      M3EThemeData.light(seedColor: seedColor)
-          .copyWith(typography: _buildComfortaaTypography());
+  /// Light [ThemeData] seeded from [seedColor] with Comfortaa typography.
+  static ThemeData get lightTheme => _buildTheme(Brightness.light);
 
-  /// Dark [M3EThemeData] seeded from [seedColor] with Comfortaa typography.
-  static M3EThemeData get darkThemeData =>
-      M3EThemeData.dark(seedColor: seedColor)
-          .copyWith(typography: _buildComfortaaTypography());
+  /// Dark [ThemeData] seeded from [seedColor] with Comfortaa typography.
+  static ThemeData get darkTheme => _buildTheme(Brightness.dark);
 
-  /// Material [ThemeData] projection of [lightThemeData].
-  static ThemeData get lightTheme => lightThemeData.toThemeData();
-
-  /// Material [ThemeData] projection of [darkThemeData].
-  static ThemeData get darkTheme => darkThemeData.toThemeData();
+  /// Returns a tabular numeric [TextStyle] backed by bundled Nunito (whose
+  /// `0`–`9` glyphs share identical advance widths) layered on [baseStyle],
+  /// preventing horizontal width flicker when BPM digits change.
+  static TextStyle bpmNumericStyle([TextStyle? baseStyle]) {
+    return GoogleFonts.nunito(
+      textStyle: baseStyle,
+      fontWeight: baseStyle?.fontWeight ?? FontWeight.w700,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+  }
 }

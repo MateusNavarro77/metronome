@@ -501,6 +501,22 @@
   "@backgroundPlaybackSubtitle": {
     "description": "Subtitle explaining background playback and media controls"
   },
+  "notificationPermissionPromptTitle": "Notification controls disabled",
+  "@notificationPermissionPromptTitle": {
+    "description": "Title of the inline prompt when notification permission is not granted"
+  },
+  "notificationPermissionPromptSubtitle": "Allow notifications to show playback controls on the status bar and lock screen.",
+  "@notificationPermissionPromptSubtitle": {
+    "description": "Subtitle explaining why notification permission is helpful"
+  },
+  "notificationPermissionAllowButton": "Allow",
+  "@notificationPermissionAllowButton": {
+    "description": "Action button label to request notification permission"
+  },
+  "notificationPermissionSettingsButton": "Open settings",
+  "@notificationPermissionSettingsButton": {
+    "description": "Action button label to open system notification settings when permission is blocked"
+  },
 
   "presetsHeader": "Presets",
   "@presetsHeader": {

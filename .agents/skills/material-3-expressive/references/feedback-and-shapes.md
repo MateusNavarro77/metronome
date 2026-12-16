@@ -1,103 +1,29 @@
-# M3E Feedback, Progress, and Shape Primitives
+# Feedback & Shapes (`m3e_core` + `material_ui`)
 
-## Table of Contents
-- [`M3EBadge`](#m3ebadge)
-- [`M3EProgressIndicator`](#m3eprogressindicator)
-- [`M3ELoadingIndicator`](#m3eloadingindicator)
-- [`M3ERefreshIndicator`](#m3erefreshindicator)
-- [`M3ETooltip` & `M3ESnackbar`](#m3etooltip--m3esnackbar)
-- [Expressive Shapes (`M3EShapeKind`, `M3EShapeContainer`, `M3EShapeClipper`)](#expressive-shapes)
+## Snackbars
+`m3e_core` does not include `M3ESnackbar`. Use `SnackBar` + `ScaffoldMessenger.maybeOf(context)` from `package:material_ui/material_ui.dart` (via `showAppSnackbar` / `dismissAppSnackbar` in `lib/ui/core/widgets/app_snackbar.dart`).
 
----
+## Progress & Loading Indicators
+- `M3ELoadingIndicator` / `M3EContainedLoadingIndicator`
+- `M3ECircularProgressIndicator` / `M3ECircularWavyProgressIndicator`
+- `M3ELinearProgressIndicator` / `M3ELinearWavyProgressIndicator`
 
-## `M3EBadge`
+## Shapes (`Shapes`, `M3EShape`, `M3EClipper`, `RoundedPolygon`)
+`m3e_core` exports `Shapes` enum (e.g. `Shapes.circle`, `Shapes.square`, `Shapes.arch`, `Shapes.pill`, `Shapes.gem`, `Shapes.verySunny`, etc.), `M3EShape` widget, `M3EClipper`, `M3EShapeBorder`, `RoundedPolygon`, and `CornerRounding`.
 
-Draws a 6dp dot (`showDot: true`), numeric count (capped at `maxCount = 999`), or custom `label` (`String`) in `error` / `onError` over `child`.
-
+To obtain a normalized `Path` (`0..1 x 0..1`) from a `Shapes` enum value:
 ```dart
-const M3EBadge(
-  count: 4,
-  child: Icon(M3EIcons.queue_music),
-)
+final Path unitArch = M3EClipper(Shapes.arch).getClip(const Size(1, 1));
 ```
 
-- **Params:** `required Widget child`, `int? count`, `String? label`, `showDot = false`, `maxCount = 999`, `alignment = M3EBadgeAlignment.topRight` (`topLeft | topCenter | topRight`), `offset`, `backgroundColor`, `foregroundColor`.
-
----
-
-## `M3EProgressIndicator`
-
-Determinate (`value: 0.0..1.0`) or indeterminate (`value: null`), flat or wavy.
-
+To build custom rounded polygons:
 ```dart
-const M3EProgressIndicator.circular()
-M3EProgressIndicator.linearWavy(value: progress, linearSize: M3EProgressIndicatorSize.m)
+final path = RoundedPolygon.fromVertices(
+  const [0.36, 0.50, -0.36, 0.50, -0.14, -0.50, 0.14, -0.50],
+  perVertexRounding: const [
+    CornerRounding(radius: 0.11, smoothing: 0.6),
+    ...
+  ],
+).toPath();
 ```
-
-- **Constructors:** `.circular(...)`, `.circularWavy(...)`, `.linear(...)`, `.linearWavy(...)`.
-- **`M3EProgressIndicatorSize`:** `s`, `m`.
-- **Key params:** `value`, `color`, `trackColor`, `showTrack = true`, `strokeWidth`, `trackStrokeWidth`, `gapSize`, `amplitude`, `wavelength`, `waveSpeed`.
-
----
-
-## `M3ELoadingIndicator`
-
-Indeterminate morphing polygon indicator (48dp outer / 38dp active by default), plain (`defaultStyle`) or `contained` inside a shape container.
-
-```dart
-const M3ELoadingIndicator(
-  variant: M3ELoadingIndicatorVariant.contained, // defaultStyle | contained
-  size: 56,
-)
-```
-
-- You can customize morph keyframes with `polygons: List<RoundedPolygon>` (from `M3EMaterialNewShapes`), `morphInterval`, `morphSpring`, and `pulseSpring`.
-
----
-
-## `M3ERefreshIndicator`
-
-Pull-to-refresh showing a contained morphing `M3ELoadingIndicator`:
-
-```dart
-M3ERefreshIndicator.contained(
-  controller: refreshController, // M3ERefreshIndicatorController
-  onRefresh: () async => reload(),
-  child: listView,
-)
-```
-
-- **Constructors:** `M3ERefreshIndicator(...)`, `.contained(...)`, `.material(...)`, `.adaptive(...)`, `.noSpinner(...)`.
-
----
-
-## `M3ETooltip` & `M3ESnackbar`
-
-```dart
-// Plain or rich tooltip
-M3ETooltip(
-  message: 'Tap Tempo', // or richTitle + richMessage + actions + persistent: true
-  preferredPlacement: M3ETooltipPlacement.above, // above | below | bottomStart | bottomEnd
-  child: target,
-)
-
-// Snackbar (requires Navigator/Overlay ancestor)
-M3ESnackbar.show(
-  context,
-  message: 'Preset saved',
-  actionLabel: 'Undo',
-  onAction: _undo,
-  showCloseButton: true,
-);
-```
-
----
-
-## Expressive Shapes
-
-`material_3_expressive` re-exports `material_new_shapes` and provides convenient wrappers:
-
-- **`M3EShapeKind` (35 polygons):** `circle`, `square`, `slanted`, `arch`, `semiCircle`, `oval`, `pill`, `triangle`, `arrow`, `fan`, `diamond`, `clamShell`, `pentagon`, `gem`, `sunny`, `verySunny`, `cookie4Sided`, `cookie6Sided`, `cookie7Sided`, `cookie9Sided`, `cookie12Sided`, `clover4Leaf`, `clover8Leaf`, `burst`, `softBurst`, `boom`, `softBoom`, `flower`, `puffy`, `puffyDiamond`, `ghostish`, `pixelCircle`, `pixelTriangle`, `bun`, `heart`.
-- **`M3EShapeContainer`:** Renders any `M3EShapeKind` with named constructors (`M3EShapeContainer.sunny(...)`, `.cookie7Sided(...)`, `.pill(...)`, etc.), `width`, `height`, `color`, `gradient`, and `child`.
-- **`M3EShapeClipper(M3EShapeKind.softBurst)`:** `CustomClipper<Path>` to clip any widget to an expressive polygon.
-- **`M3EMaterialNewShapes`:** Direct `RoundedPolygon` getters (`circle`..`heart`, `.all`) for `Morph` animations and `M3ELoadingIndicator(polygons: [...])`.
+Remember to `hide CornerRounding, RoundedPolygon` on `package:material_ui/material_ui.dart` whenever importing `package:m3e_core/m3e_core.dart` in the same file.

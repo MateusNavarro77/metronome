@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:checks/checks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -5,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:metronome/data/repositories/metronome_repository.dart';
 import 'package:metronome/data/repositories/preferences_repository.dart';
 import 'package:metronome/data/services/app_info_service.dart';
+import 'package:metronome/data/services/background_playback_coordinator.dart';
+import 'package:metronome/data/services/background_playback_service.dart';
 import 'package:metronome/data/services/simulated_metronome_engine.dart';
 import 'package:metronome/data/services/url_launcher_service.dart';
 import 'package:metronome/domain/models/app_language.dart';
@@ -119,15 +123,15 @@ void main() {
         );
         expect(find.text('Physical metronome style'), findsOneWidget);
         expect(styleSwitch, findsOneWidget);
-        check(viewModel.usePhysicalMetronomeStyle).isFalse();
+        check(viewModel.usePhysicalMetronomeStyle).isFalse;
         expect(find.text('BPM slider position'), findsNothing);
         expect(find.byKey(const Key('bpm_slider_position_left')), findsNothing);
 
         // Enable physical metronome style -> reveals Left/Right position tiles
         await tester.tap(styleSwitch);
         await tester.pumpAndSettle();
-        check(viewModel.usePhysicalMetronomeStyle).isTrue();
-        check(repo.getUsePhysicalMetronomeStyle()).isTrue();
+        check(viewModel.usePhysicalMetronomeStyle).isTrue;
+        check(repo.getUsePhysicalMetronomeStyle()).isTrue;
 
         expect(find.text('BPM slider position'), findsOneWidget);
         expect(
@@ -159,7 +163,7 @@ void main() {
         // Disabling physical metronome style collapses position tiles again
         await tester.tap(styleSwitch);
         await tester.pumpAndSettle();
-        check(viewModel.usePhysicalMetronomeStyle).isFalse();
+        check(viewModel.usePhysicalMetronomeStyle).isFalse;
         expect(find.byKey(const Key('bpm_slider_position_left')), findsNothing);
 
         // Switch language mode via M3EDropdownMenu
@@ -172,18 +176,21 @@ void main() {
         await tester.pumpAndSettle();
         check(viewModel.language).equals(AppLanguage.portuguese);
 
-        // Verify all 4 timbres are shown inside Sounds section and tapping triggers preview
+        // Verify timbre dropdown lists all 4 timbres and selecting one triggers preview
         final enL10n = await AppLocalizations.delegate.load(const Locale('en'));
+        final timbreDropdown = find.byKey(const Key('sound_timbre_dropdown'));
+        expect(timbreDropdown, findsOneWidget);
+        await tester.ensureVisible(timbreDropdown);
+        await tester.tap(timbreDropdown);
+        await tester.pumpAndSettle();
+
         for (final sound in MetronomeSound.values) {
-          expect(find.byKey(Key('sound_option_${sound.id}')), findsOneWidget);
-          expect(find.text(sound.localizedLabel(enL10n)), findsOneWidget);
+          expect(find.text(sound.localizedLabel(enL10n)), findsWidgets);
         }
 
-        final woodBlockFinder = find.byKey(
-          const Key('sound_option_wood_block'),
+        await tester.tap(
+          find.text(MetronomeSound.woodBlock.localizedLabel(enL10n)).last,
         );
-        await tester.ensureVisible(woodBlockFinder);
-        await tester.tap(woodBlockFinder);
         await tester.pumpAndSettle();
 
         check(viewModel.selectedSound).equals(MetronomeSound.woodBlock);
@@ -224,7 +231,7 @@ void main() {
         await tester.ensureVisible(muteSwitch);
         await tester.tap(muteSwitch);
         await tester.pumpAndSettle();
-        check(viewModel.isMuted).isTrue();
+        check(viewModel.isMuted).isTrue;
         check(viewModel.strongVolume).equals(savedStrongBeforeMute);
 
         await tester.runAsync(() => GoogleFonts.pendingFonts());
@@ -340,13 +347,13 @@ void main() {
 
       expect(find.text('Playback'), findsOneWidget);
       expect(find.text('Keep screen awake'), findsOneWidget);
-      check(viewModel.isKeepScreenAwakeEnabled).isTrue();
+      check(viewModel.isKeepScreenAwakeEnabled).isTrue;
 
       await tester.tap(keepAwakeFinder);
       await tester.pumpAndSettle();
 
-      check(viewModel.isKeepScreenAwakeEnabled).isFalse();
-      check(repo.getKeepScreenAwake()).isFalse();
+      check(viewModel.isKeepScreenAwakeEnabled).isFalse;
+      check(repo.getKeepScreenAwake()).isFalse;
 
       final bgSwitchFinder = find.byKey(
         const Key('background_playback_switch'),
@@ -355,13 +362,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Play in background'), findsOneWidget);
-      check(viewModel.isBackgroundPlaybackEnabled).isTrue();
+      check(viewModel.isBackgroundPlaybackEnabled).isTrue;
 
       await tester.tap(bgSwitchFinder);
       await tester.pumpAndSettle();
 
-      check(viewModel.isBackgroundPlaybackEnabled).isFalse();
-      check(repo.getBackgroundPlaybackEnabled()).isFalse();
+      check(viewModel.isBackgroundPlaybackEnabled).isFalse;
+      check(repo.getBackgroundPlaybackEnabled()).isFalse;
 
       await tester.runAsync(() => GoogleFonts.pendingFonts());
       await tester.pump();
@@ -486,7 +493,170 @@ void main() {
         await tester.pump();
       },
     );
+
+    testWidgets(
+      'insets section cards inside SingleChildScrollView so lateral shadows are not clipped',
+      (WidgetTester tester) async {
+        final repo = PreferencesRepository(preferences: null);
+        final viewModel = PreferencesViewModel(repository: repo);
+
+        await tester.pumpWidget(
+          ChangeNotifierProvider<PreferencesViewModel>.value(
+            value: viewModel,
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              darkTheme: AppTheme.darkTheme,
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const PreferencesView(),
+            ),
+          ),
+        );
+
+        final scrollViewRect = tester.getRect(
+          find.byType(SingleChildScrollView),
+        );
+        final cardRect = tester.getRect(
+          find.byKey(const Key('appearance_section_card')),
+        );
+
+        expect(cardRect.left - scrollViewRect.left, greaterThanOrEqualTo(16.0));
+        expect(
+          scrollViewRect.right - cardRect.right,
+          greaterThanOrEqualTo(16.0),
+        );
+
+        await tester.runAsync(() => GoogleFonts.pendingFonts());
+        await tester.pump();
+      },
+    );
+
+    testWidgets(
+      'shows notification permission banner when denied and requests or opens settings',
+      (WidgetTester tester) async {
+        final prefsRepo = PreferencesRepository(preferences: null);
+        final metronomeRepo = MetronomeRepository(
+          engine: SimulatedMetronomeEngine(),
+        );
+        final fakeBgService = _FakeBackgroundPlaybackService(
+          initialStatus: NotificationPermissionStatus.denied,
+        );
+        final coordinator = BackgroundPlaybackCoordinator(
+          metronomeRepository: metronomeRepo,
+          preferencesRepository: prefsRepo,
+          backgroundService: fakeBgService,
+        );
+        final viewModel = PreferencesViewModel(
+          repository: prefsRepo,
+          metronomeRepository: metronomeRepo,
+          backgroundPlaybackCoordinator: coordinator,
+        );
+
+        await tester.pumpWidget(
+          ChangeNotifierProvider<PreferencesViewModel>.value(
+            value: viewModel,
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              darkTheme: AppTheme.darkTheme,
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const PreferencesView(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final bannerFinder = find.byKey(
+          const Key('notification_permission_banner'),
+        );
+        await tester.ensureVisible(bannerFinder);
+        await tester.pumpAndSettle();
+
+        expect(bannerFinder, findsOneWidget);
+        expect(find.text('Allow'), findsOneWidget);
+
+        fakeBgService.nextRequestStatus = NotificationPermissionStatus.granted;
+        await tester.tap(
+          find.byKey(const Key('notification_permission_action_button')),
+        );
+        await tester.pumpAndSettle();
+
+        check(fakeBgService.requestCalls).equals(1);
+        expect(bannerFinder, findsNothing);
+
+        // Simulate permanently denied status when returning from OS settings.
+        fakeBgService.currentStatus =
+            NotificationPermissionStatus.permanentlyDenied;
+        await viewModel.refreshNotificationPermissionStatus();
+        await tester.pumpAndSettle();
+
+        expect(bannerFinder, findsOneWidget);
+        expect(find.text('Open settings'), findsOneWidget);
+
+        await tester.tap(
+          find.byKey(const Key('notification_permission_action_button')),
+        );
+        await tester.pumpAndSettle();
+        check(fakeBgService.openSettingsCalls).equals(1);
+
+        await tester.runAsync(() async {
+          await coordinator.dispose();
+          await metronomeRepo.dispose();
+          await fakeBgService.dispose();
+          await GoogleFonts.pendingFonts();
+        });
+        await tester.pump();
+      },
+    );
   });
+}
+
+class _FakeBackgroundPlaybackService implements BackgroundPlaybackService {
+  _FakeBackgroundPlaybackService({
+    required NotificationPermissionStatus initialStatus,
+  }) : currentStatus = initialStatus,
+       nextRequestStatus = initialStatus;
+
+  final StreamController<BackgroundPlaybackCommand> _commandsController =
+      StreamController<BackgroundPlaybackCommand>.broadcast();
+
+  NotificationPermissionStatus currentStatus;
+  NotificationPermissionStatus nextRequestStatus;
+  int requestCalls = 0;
+  int openSettingsCalls = 0;
+
+  @override
+  Stream<BackgroundPlaybackCommand> get commands => _commandsController.stream;
+
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  Future<NotificationPermissionStatus>
+  getNotificationPermissionStatus() async => currentStatus;
+
+  @override
+  Future<NotificationPermissionStatus> requestNotificationPermission() async {
+    requestCalls++;
+    currentStatus = nextRequestStatus;
+    return currentStatus;
+  }
+
+  @override
+  Future<void> openNotificationSettings() async {
+    openSettingsCalls++;
+  }
+
+  @override
+  Future<void> syncState(BackgroundPlaybackSnapshot snapshot) async {}
+
+  @override
+  Future<void> dismissNotification() async {}
+
+  @override
+  Future<void> dispose() async {
+    await _commandsController.close();
+  }
 }
 
 class _TestUrlLauncherService implements UrlLauncherService {

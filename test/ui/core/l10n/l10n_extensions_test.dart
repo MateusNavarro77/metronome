@@ -62,7 +62,7 @@ void main() {
       check(MetronomeSound.beep.localizedLabel(pt)).equals('Bipe');
       check(MetronomeSound.drums.localizedLabel(pt)).equals('Bateria');
 
-      check(MetronomeSound.drums.localizedDescription(pt)).isNotEmpty();
+      check(MetronomeSound.drums.localizedDescription(pt)).isNotEmpty;
     });
 
     test('localizes Subdivision and BeatAccent labels', () {

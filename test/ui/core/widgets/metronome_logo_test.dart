@@ -39,7 +39,7 @@ void main() {
         check(dark.windowColor)
             .equals(AppTheme.darkTheme.colorScheme.primaryContainer);
         check(dark.rodColor).equals(AppTheme.darkTheme.colorScheme.tertiary);
-        check(light == dark).isFalse();
+        check(light == dark).isFalse;
       },
     );
 
@@ -48,10 +48,10 @@ void main() {
       () {
         final mono = MetronomeLogoColors.monochrome(color: Colors.white);
 
-        check(mono.backgroundColor).isNull();
-        check(mono.windowColor).isNull();
-        check(mono.scaleColor).isNull();
-        check(mono.shadowColor).isNull();
+        check(mono.backgroundColor).isNull;
+        check(mono.windowColor).isNull;
+        check(mono.scaleColor).isNull;
+        check(mono.shadowColor).isNull;
         check(mono.bodyColor).equals(Colors.white);
         check(mono.rodColor).equals(Colors.white);
         check(mono.weightColor).equals(Colors.white);
@@ -84,10 +84,10 @@ void main() {
           colors: MetronomeLogoColors.monochrome(),
         );
 
-        check(base.shouldRepaint(same)).isFalse();
-        check(base.shouldRepaint(differentBg)).isTrue();
-        check(base.shouldRepaint(differentSafeZone)).isTrue();
-        check(base.shouldRepaint(differentColors)).isTrue();
+        check(base.shouldRepaint(same)).isFalse;
+        check(base.shouldRepaint(differentBg)).isTrue;
+        check(base.shouldRepaint(differentSafeZone)).isTrue;
+        check(base.shouldRepaint(differentColors)).isTrue;
       },
     );
   });
@@ -145,7 +145,7 @@ void main() {
         ),
       );
       final darkPainter = darkPaint.painter! as MetronomeLogoPainter;
-      check(darkPainter.adaptiveSafeZone).isTrue();
+      check(darkPainter.adaptiveSafeZone).isTrue;
       check(darkPainter.colors).equals(
         MetronomeLogoColors.fromColorScheme(AppTheme.darkTheme.colorScheme),
       );

@@ -1,4 +1,4 @@
-import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart'
     hide CornerRounding, RoundedPolygon;
 
@@ -8,7 +8,7 @@ import '../theme/app_theme.dart';
 enum ResponsiveHeaderActionStyle { filled, tonal }
 
 /// Header action button that displays icon + label on normal widths and
-/// switches to a compact icon-only [M3EIconButton] below
+/// switches to a compact icon-only [IconButton] below
 /// [MetronomeDimens.compactWidthBreakpoint] (`360dp`).
 class ResponsiveHeaderActionButton extends StatelessWidget {
   const ResponsiveHeaderActionButton({
@@ -36,19 +36,21 @@ class ResponsiveHeaderActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final compact = isCompactWidth ?? context.isCompactWidth;
     if (compact) {
-      final variant = style == ResponsiveHeaderActionStyle.filled
-          ? M3EIconButtonVariant.filled
-          : M3EIconButtonVariant.tonal;
-      return M3EIconButton(
-        key: buttonKey,
-        variant: variant,
-        size: M3EIconButtonSize.sm,
-        shape: M3EIconButtonShapeVariant.round,
-        icon: Icon(icon, size: iconSize),
-        tooltip: label,
-        semanticLabel: label,
-        onPressed: onPressed,
-      );
+      final iconWidget = Icon(icon, size: iconSize);
+      return switch (style) {
+        ResponsiveHeaderActionStyle.filled => IconButton.filled(
+          key: buttonKey,
+          icon: iconWidget,
+          tooltip: label,
+          onPressed: onPressed,
+        ),
+        ResponsiveHeaderActionStyle.tonal => IconButton.filledTonal(
+          key: buttonKey,
+          icon: iconWidget,
+          tooltip: label,
+          onPressed: onPressed,
+        ),
+      };
     }
 
     final iconWidget = Icon(icon, size: iconSize);
@@ -57,21 +59,16 @@ class ResponsiveHeaderActionButton extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
     );
-    return switch (style) {
-      ResponsiveHeaderActionStyle.filled => M3EButton.filled(
-        key: buttonKey,
-        size: buttonSize,
-        icon: iconWidget,
-        label: labelWidget,
-        onPressed: onPressed,
-      ),
-      ResponsiveHeaderActionStyle.tonal => M3EButton.tonal(
-        key: buttonKey,
-        size: buttonSize,
-        icon: iconWidget,
-        label: labelWidget,
-        onPressed: onPressed,
-      ),
-    };
+    return M3EButton.icon(
+      key: buttonKey,
+      style: switch (style) {
+        ResponsiveHeaderActionStyle.filled => M3EButtonStyle.filled,
+        ResponsiveHeaderActionStyle.tonal => M3EButtonStyle.tonal,
+      },
+      size: buttonSize,
+      icon: iconWidget,
+      label: labelWidget,
+      onPressed: onPressed,
+    );
   }
 }

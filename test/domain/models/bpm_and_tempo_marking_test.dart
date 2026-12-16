@@ -30,10 +30,10 @@ void main() {
       check(Bpm.tryParse('120')).equals(const Bpm(120));
       check(Bpm.tryParse(' 30 ')).equals(const Bpm(30));
       check(Bpm.tryParse('300')).equals(const Bpm(300));
-      check(Bpm.tryParse('29')).isNull();
-      check(Bpm.tryParse('301')).isNull();
-      check(Bpm.tryParse('abc')).isNull();
-      check(Bpm.tryParse('')).isNull();
+      check(Bpm.tryParse('29')).isNull;
+      check(Bpm.tryParse('301')).isNull;
+      check(Bpm.tryParse('abc')).isNull;
+      check(Bpm.tryParse('')).isNull;
     });
 
     test('calculates beatDuration accurately', () {

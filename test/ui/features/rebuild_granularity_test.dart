@@ -1,9 +1,7 @@
 import 'package:checks/checks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:material_3_expressive/material_3_expressive.dart';
-import 'package:material_ui/material_ui.dart'
-    hide CornerRounding, RoundedPolygon;
+import 'package:material_ui/material_ui.dart';
 import 'package:metronome/data/repositories/metronome_repository.dart';
 import 'package:metronome/data/repositories/preferences_repository.dart';
 import 'package:metronome/data/repositories/preset_library_repository.dart';
@@ -130,7 +128,7 @@ void main() {
 
       check(repoStateEmissions).equals(1);
       check(vmNotifications).equals(1);
-      check(vm.hasPendingBarTransition).isFalse();
+      check(vm.hasPendingBarTransition).isFalse;
 
       await repoSub.cancel();
       vm.dispose();
@@ -180,9 +178,9 @@ void main() {
         check(tracker.countType<BpmControlSection>()).equals(0);
         check(tracker.countType<TransportControlsBar>()).equals(0);
         check(tracker.countType<ActiveSetlistStepperBar>()).equals(0);
-        // Beat capsules must have 0 rebuilds during subdivision-only ticks
-        check(tracker.countTypeName('_ReactiveBeatCapsule')).equals(0);
-        check(tracker.countTypeName('_BeatCapsule')).equals(0);
+        // Wave canvas and beat labels must have 0 rebuilds during subdivision-only ticks
+        check(tracker.countTypeName('_BeatWaveCanvas')).equals(0);
+        check(tracker.countTypeName('_ReactiveBeatLabel')).equals(0);
         // Only subdivision pills that changed state rebuilt
         check(tracker.countTypeName('_ReactiveSubdivisionPill'))
             .isGreaterThan(0);
@@ -199,9 +197,10 @@ void main() {
         check(tracker.countType<MeterAndSubdivisionSection>()).equals(0);
         check(tracker.countType<TransportControlsBar>()).equals(0);
         check(tracker.countType<BeatIndicatorBar>()).equals(0);
-        // Exactly 2 beat capsules flip state (beat 0 off, beat 1 on); capsules 2 & 3 stay idle
-        check(tracker.countTypeName('_ReactiveBeatCapsule')).equals(2);
-        check(tracker.countTypeName('_BeatCapsule')).equals(2);
+        // Wave canvas repaints directly via CustomPainter with 0 widget rebuilds;
+        // exactly 2 beat labels flip state (beat 0 off, beat 1 on) while labels 2 & 3 stay idle.
+        check(tracker.countTypeName('_BeatWaveCanvas')).equals(0);
+        check(tracker.countTypeName('_ReactiveBeatLabel')).equals(2);
 
         // 3. BPM adjustment rebuilds ONLY BpmControlSection
         tracker.reset();
@@ -249,14 +248,11 @@ void main() {
         await tester.pumpWidget(
           ChangeNotifierProvider<PreferencesViewModel>.value(
             value: prefsVm,
-            child: M3ETheme(
-              data: AppTheme.darkThemeData,
-              child: MaterialApp(
-                theme: AppTheme.darkTheme,
-                localizationsDelegates: appLocalizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-                home: const PreferencesView(showBackButton: false),
-              ),
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const PreferencesView(showBackButton: false),
             ),
           ),
         );
@@ -324,14 +320,11 @@ void main() {
         );
 
         await tester.pumpWidget(
-          M3ETheme(
-            data: AppTheme.darkThemeData,
-            child: MaterialApp(
-              theme: AppTheme.darkTheme,
-              localizationsDelegates: appLocalizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              home: PresetsView(viewModel: presetsVm),
-            ),
+          MaterialApp(
+            theme: AppTheme.darkTheme,
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: PresetsView(viewModel: presetsVm),
           ),
         );
         await tester.pumpAndSettle();
@@ -367,14 +360,11 @@ void main() {
 
         // Verify SetlistsView header & card isolation on playback and beat ticks
         await tester.pumpWidget(
-          M3ETheme(
-            data: AppTheme.darkThemeData,
-            child: MaterialApp(
-              theme: AppTheme.darkTheme,
-              localizationsDelegates: appLocalizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              home: SetlistsView(viewModel: setlistsVm),
-            ),
+          MaterialApp(
+            theme: AppTheme.darkTheme,
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: SetlistsView(viewModel: setlistsVm),
           ),
         );
         await tester.pumpAndSettle();

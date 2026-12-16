@@ -1,7 +1,7 @@
 import 'package:checks/checks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart'
     hide CornerRounding, RoundedPolygon;
 import 'package:metronome/data/repositories/metronome_repository.dart';
@@ -97,24 +97,21 @@ class _SmallScreenHarness {
           value: setlistsViewModel,
         ),
       ],
-      child: M3ETheme(
-        data: AppTheme.lightThemeData,
-        child: MaterialApp(
-          theme: AppTheme.lightTheme,
-          locale: locale,
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          builder: (context, child) {
-            return MediaQuery(
-              data: MediaQuery.of(context)
-                  .copyWith(textScaler: TextScaler.linear(textScale)),
-              child: child!,
-            );
-          },
-          home:
-              home ??
-              AdaptiveNavigationShell(metronomeViewModel: metronomeViewModel),
-        ),
+      child: MaterialApp(
+        theme: AppTheme.lightTheme,
+        locale: locale,
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) {
+          return MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          );
+        },
+        home:
+            home ??
+            AdaptiveNavigationShell(metronomeViewModel: metronomeViewModel),
       ),
     );
   }
@@ -156,21 +153,32 @@ void main() {
           const Key('save_preset_header_button'),
         );
         expect(saveHeaderBtn, findsOneWidget);
-        expect(find.byType(M3EIconButton), findsWidgets);
+        expect(find.byType(IconButton), findsWidgets);
         expect(find.text('Salvar Preset'), findsNothing);
 
-        // Tap tempo and play/stop stay cleanly above the floating bottom toolbar.
+        // Tap tempo sits above the centered (- | Play/Stop | +) button group
+        // and everything stays cleanly above the floating bottom toolbar.
         final tapTempoRect = tester.getRect(
           find.byKey(const Key('tap_tempo_button')),
+        );
+        final decrementRect = tester.getRect(
+          find.byKey(const Key('bpm_decrement_button')),
         );
         final playStopRect = tester.getRect(
           find.byKey(const Key('play_stop_button')),
         );
+        final incrementRect = tester.getRect(
+          find.byKey(const Key('bpm_increment_button')),
+        );
         final toolbarRect = tester.getRect(
-          find.byKey(const Key('adaptive_navigation_toolbar')),
+          find.byKey(const Key('toolbar_play_stop_fab')),
         );
 
-        check(tapTempoRect.bottom).isLessOrEqual(toolbarRect.top + 1.0);
+        check(tapTempoRect.bottom).isLessThan(playStopRect.top);
+        check(decrementRect.right).isLessThan(playStopRect.left);
+        check(playStopRect.right).isLessThan(incrementRect.left);
+        check(decrementRect.left).isGreaterOrEqual(0.0);
+        check(incrementRect.right).isLessOrEqual(320.0);
         check(playStopRect.bottom).isLessOrEqual(toolbarRect.top + 1.0);
         check(tapTempoRect.right).isLessOrEqual(320.0);
         check(playStopRect.right).isLessOrEqual(320.0);
@@ -199,13 +207,19 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byKey(const Key('bpm_vertical_slider')), findsOneWidget);
+        expect(find.byKey(const Key('bpm_decrement_button')), findsOneWidget);
+        expect(find.byKey(const Key('bpm_increment_button')), findsOneWidget);
         final tapTempoRect = tester.getRect(
           find.byKey(const Key('tap_tempo_button')),
         );
-        final toolbarRect = tester.getRect(
-          find.byKey(const Key('adaptive_navigation_toolbar')),
+        final playStopRect = tester.getRect(
+          find.byKey(const Key('play_stop_button')),
         );
-        check(tapTempoRect.bottom).isLessOrEqual(toolbarRect.top + 1.0);
+        final toolbarRect = tester.getRect(
+          find.byKey(const Key('toolbar_play_stop_fab')),
+        );
+        check(tapTempoRect.bottom).isLessThan(playStopRect.top);
+        check(playStopRect.bottom).isLessOrEqual(toolbarRect.top + 1.0);
       },
     );
 
@@ -379,10 +393,10 @@ void main() {
                   children: [
                     FilledButton(
                       onPressed: () {
-                        M3EBottomSheet.show<void>(
-                          context,
+                        showM3EModalBottomSheet<void>(
+                          context: context,
                           showDragHandle: true,
-                          initialValue: M3EBottomSheetValue.expanded,
+                          isScrollControlled: true,
                           builder: (_) => TimeSignatureBottomSheet(
                             initialTimeSignature: TimeSignature.fourFour,
                             onTimeSignatureSelected: (_) {},
@@ -393,10 +407,10 @@ void main() {
                     ),
                     FilledButton(
                       onPressed: () {
-                        M3EBottomSheet.show<void>(
-                          context,
+                        showM3EModalBottomSheet<void>(
+                          context: context,
                           showDragHandle: true,
-                          initialValue: M3EBottomSheetValue.expanded,
+                          isScrollControlled: true,
                           builder: (_) => SubdivisionBottomSheet(
                             selectedSubdivision: Subdivision.triplet,
                             onSubdivisionSelected: (_) {},
@@ -485,6 +499,44 @@ void main() {
           findsOneWidget,
         );
         expect(find.byKey(const Key('bpm_value_text')), findsOneWidget);
+
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets(
+      'Landscape phone (720x360) switches transport controls side-by-side without vertical overflow',
+      (tester) async {
+        final harness = _SmallScreenHarness.create();
+        addTearDown(harness.dispose);
+
+        tester.view.physicalSize = const Size(720, 360);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          harness.buildApp(locale: const Locale('pt'), textScale: 1.0),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('adaptive_navigation_rail')),
+          findsOneWidget,
+        );
+
+        final tapRect = tester.getRect(
+          find.byKey(const Key('tap_tempo_button')),
+        );
+        final groupRect = tester.getRect(
+          find.byKey(const Key('transport_button_group')),
+        );
+
+        check(tapRect.right).isLessThan(groupRect.left);
+        check((tapRect.center.dy - groupRect.center.dy).abs()).isLessThan(2.0);
+        check(groupRect.bottom).isLessOrEqual(360.0);
 
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 50)),

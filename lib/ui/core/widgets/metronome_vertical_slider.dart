@@ -3,7 +3,7 @@ import 'dart:ui' show ImageFilter, lerpDouble;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
-import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart'
     hide CornerRounding, RoundedPolygon;
 
@@ -52,6 +52,7 @@ class MetronomeVerticalSlider extends StatefulWidget {
     required this.sliderSemanticValue,
     this.compact = false,
     this.extraCompact = false,
+    this.showStepperButtons = true,
     this.enableFocusOverlay = true,
     this.spotlightKey,
     this.spotlightBuilder,
@@ -97,6 +98,9 @@ class MetronomeVerticalSlider extends StatefulWidget {
 
   /// Whether to render an extra-compact vertical footprint for very short viewports.
   final bool extraCompact;
+
+  /// Whether to show the top (`+`) and bottom (`−`) stepper buttons on the rod ends.
+  final bool showStepperButtons;
 
   /// Whether pressing/dragging the slider shows the full-screen blur overlay.
   final bool enableFocusOverlay;
@@ -323,7 +327,9 @@ class _MetronomeVerticalSliderState extends State<MetronomeVerticalSlider>
     final screenHeight = overlayBox?.size.height ?? mediaQuery.size.height;
     final safeTop = mediaQuery.padding.top + 16.0;
     final safeBottom = mediaQuery.padding.bottom + 16.0;
-    final buttonFootprint = _buttonVisualSize + _buttonGap + 8.0;
+    final buttonFootprint = widget.showStepperButtons
+        ? (_buttonVisualSize + _buttonGap + 8.0)
+        : 16.0;
 
     final minTrackTop = safeTop + buttonFootprint;
     final maxTrackBottom = screenHeight - safeBottom - buttonFootprint;
@@ -592,19 +598,20 @@ class _MetronomeVerticalSliderState extends State<MetronomeVerticalSlider>
                     ),
                   ),
                 // Top (+) circular button traveling with the expanded rod
-                Positioned(
-                  left: sliderCenterX - buttonSize * 0.5,
-                  top: topButtonTop,
-                  width: buttonSize,
-                  height: buttonSize,
-                  child: _OverlayStepperReplica(
-                    icon: Icons.add_rounded,
-                    enabled: liveValue < widget.max,
-                    size: buttonSize,
-                    colorScheme: colorScheme,
-                    opacity: lerpDouble(1.0, 0.82, focusProgress)!,
+                if (widget.showStepperButtons)
+                  Positioned(
+                    left: sliderCenterX - buttonSize * 0.5,
+                    top: topButtonTop,
+                    width: buttonSize,
+                    height: buttonSize,
+                    child: _OverlayStepperReplica(
+                      icon: Icons.add_rounded,
+                      enabled: liveValue < widget.max,
+                      size: buttonSize,
+                      colorScheme: colorScheme,
+                      opacity: lerpDouble(1.0, 0.82, focusProgress)!,
+                    ),
                   ),
-                ),
                 // Expanded vertical rod + physical metronome weight
                 Positioned(
                   left: currentSliderLeft,
@@ -620,19 +627,20 @@ class _MetronomeVerticalSliderState extends State<MetronomeVerticalSlider>
                   ),
                 ),
                 // Bottom (−) circular button traveling with the expanded rod
-                Positioned(
-                  left: sliderCenterX - buttonSize * 0.5,
-                  top: bottomButtonTop,
-                  width: buttonSize,
-                  height: buttonSize,
-                  child: _OverlayStepperReplica(
-                    icon: Icons.remove_rounded,
-                    enabled: liveValue > widget.min,
-                    size: buttonSize,
-                    colorScheme: colorScheme,
-                    opacity: lerpDouble(1.0, 0.82, focusProgress)!,
+                if (widget.showStepperButtons)
+                  Positioned(
+                    left: sliderCenterX - buttonSize * 0.5,
+                    top: bottomButtonTop,
+                    width: buttonSize,
+                    height: buttonSize,
+                    child: _OverlayStepperReplica(
+                      icon: Icons.remove_rounded,
+                      enabled: liveValue > widget.min,
+                      size: buttonSize,
+                      colorScheme: colorScheme,
+                      opacity: lerpDouble(1.0, 0.82, focusProgress)!,
+                    ),
                   ),
-                ),
               ],
             );
           },
@@ -645,8 +653,13 @@ class _MetronomeVerticalSliderState extends State<MetronomeVerticalSlider>
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final buttonSizeVariant = widget.compact
-        ? M3EIconButtonSize.xs
-        : M3EIconButtonSize.sm;
+        ? M3EButtonSize.custom(width: 32, height: 32, hPadding: 0, iconSize: 18)
+        : M3EButtonSize.custom(
+            width: 40,
+            height: 40,
+            hPadding: 0,
+            iconSize: 20,
+          );
     final listenable = Listenable.merge([
       _focusController,
       _displayNormalizedNotifier,
@@ -661,17 +674,19 @@ class _MetronomeVerticalSliderState extends State<MetronomeVerticalSlider>
           mainAxisSize: MainAxisSize.min,
           children: [
             // Top (+) button: 300 BPM / faster side
-            _StepperEndButton(
-              buttonKey: MetronomeVerticalSlider.incrementButtonKey,
-              icon: Icons.add_rounded,
-              semanticLabel: widget.incrementSemanticLabel,
-              size: buttonSizeVariant,
-              enabled: widget.value < widget.max,
-              onTap: () => widget.onAdjust(1),
-              onHoldStart: () => widget.onStartHoldAdjust(1),
-              onHoldEnd: widget.onStopHoldAdjust,
-            ),
-            const SizedBox(height: _buttonGap),
+            if (widget.showStepperButtons) ...[
+              _StepperEndButton(
+                buttonKey: MetronomeVerticalSlider.incrementButtonKey,
+                icon: Icons.add_rounded,
+                semanticLabel: widget.incrementSemanticLabel,
+                size: buttonSizeVariant,
+                enabled: widget.value < widget.max,
+                onTap: () => widget.onAdjust(1),
+                onHoldStart: () => widget.onStartHoldAdjust(1),
+                onHoldEnd: widget.onStopHoldAdjust,
+              ),
+              const SizedBox(height: _buttonGap),
+            ],
             // Vertical pendulum rod + trapezoidal sliding weight
             Semantics(
               label: widget.sliderSemanticLabel,
@@ -726,18 +741,20 @@ class _MetronomeVerticalSliderState extends State<MetronomeVerticalSlider>
                 ),
               ),
             ),
-            const SizedBox(height: _buttonGap),
             // Bottom (−) button: 30 BPM / slower side
-            _StepperEndButton(
-              buttonKey: MetronomeVerticalSlider.decrementButtonKey,
-              icon: Icons.remove_rounded,
-              semanticLabel: widget.decrementSemanticLabel,
-              size: buttonSizeVariant,
-              enabled: widget.value > widget.min,
-              onTap: () => widget.onAdjust(-1),
-              onHoldStart: () => widget.onStartHoldAdjust(-1),
-              onHoldEnd: widget.onStopHoldAdjust,
-            ),
+            if (widget.showStepperButtons) ...[
+              const SizedBox(height: _buttonGap),
+              _StepperEndButton(
+                buttonKey: MetronomeVerticalSlider.decrementButtonKey,
+                icon: Icons.remove_rounded,
+                semanticLabel: widget.decrementSemanticLabel,
+                size: buttonSizeVariant,
+                enabled: widget.value > widget.min,
+                onTap: () => widget.onAdjust(-1),
+                onHoldStart: () => widget.onStartHoldAdjust(-1),
+                onHoldEnd: widget.onStopHoldAdjust,
+              ),
+            ],
           ],
         ),
       ),
@@ -806,7 +823,7 @@ class _StepperEndButton extends StatelessWidget {
   final Key buttonKey;
   final IconData icon;
   final String semanticLabel;
-  final M3EIconButtonSize size;
+  final M3EButtonSize size;
   final bool enabled;
   final VoidCallback onTap;
   final VoidCallback onHoldStart;
@@ -818,15 +835,15 @@ class _StepperEndButton extends StatelessWidget {
       onLongPressStart: enabled ? (_) => onHoldStart() : null,
       onLongPressEnd: enabled ? (_) => onHoldEnd() : null,
       onLongPressCancel: enabled ? onHoldEnd : null,
-      child: M3EIconButton(
+      child: M3EButton(
         key: buttonKey,
-        variant: M3EIconButtonVariant.tonal,
+        style: M3EButtonStyle.tonal,
         size: size,
-        shape: M3EIconButtonShapeVariant.round,
-        icon: Icon(icon),
+        shape: M3EButtonShape.round,
         tooltip: semanticLabel,
         semanticLabel: semanticLabel,
         onPressed: enabled ? onTap : null,
+        child: Icon(icon),
       ),
     );
   }

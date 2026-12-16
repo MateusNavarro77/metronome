@@ -1,9 +1,7 @@
 import 'package:checks/checks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:material_3_expressive/material_3_expressive.dart';
-import 'package:material_ui/material_ui.dart'
-    hide CornerRounding, RoundedPolygon;
+import 'package:material_ui/material_ui.dart';
 import 'package:metronome/ui/core/theme/app_theme.dart';
 
 void main() {
@@ -12,14 +10,6 @@ void main() {
   group('AppTheme', () {
     test('exposes seed color 0xFF00FF41', () {
       check(AppTheme.seedColor).equals(const Color(0xFF00FF41));
-    });
-
-    test('builds light and dark M3EThemeData with matching brightness', () {
-      final light = AppTheme.lightThemeData;
-      final dark = AppTheme.darkThemeData;
-
-      check(light.brightness).equals(Brightness.light);
-      check(dark.brightness).equals(Brightness.dark);
     });
 
     test(
@@ -43,21 +33,32 @@ void main() {
       check(MetronomeDimens.instance.spaceMd).equals(16.0);
     });
 
+    test('bpmNumericStyle uses Nunito with tabular figures feature', () {
+      final style = AppTheme.bpmNumericStyle(
+        const TextStyle(fontSize: 64, fontWeight: FontWeight.w700),
+      );
+
+      check(style.fontFamily).isNotNull().contains('Nunito');
+      check(style.fontSize).equals(64);
+      check(style.fontWeight).equals(FontWeight.w700);
+      check(style.fontFeatures)
+          .isNotNull()
+          .contains(const FontFeature.tabularFigures());
+    });
+
     testWidgets(
-      'MetronomeContextTheme resolves m3e, dimens, theme, colorScheme, and textTheme inside M3EMaterialApp',
+      'MetronomeContextTheme resolves dimens, theme, colorScheme, and textTheme inside MaterialApp',
       (tester) async {
-        late M3EThemeData resolvedM3E;
         late MetronomeDimens resolvedDimens;
         late ThemeData resolvedTheme;
         late ColorScheme resolvedColorScheme;
         late TextTheme resolvedTextTheme;
 
         await tester.pumpWidget(
-          M3EMaterialApp(
-            data: AppTheme.lightThemeData,
+          MaterialApp(
+            theme: AppTheme.lightTheme,
             home: Builder(
               builder: (context) {
-                resolvedM3E = context.m3e;
                 resolvedDimens = context.dimens;
                 resolvedTheme = context.theme;
                 resolvedColorScheme = context.colorScheme;
@@ -68,7 +69,6 @@ void main() {
           ),
         );
 
-        check(resolvedM3E.brightness).equals(Brightness.light);
         check(resolvedDimens).equals(MetronomeDimens.instance);
         check(resolvedTheme.brightness).equals(Brightness.light);
         check(resolvedColorScheme.brightness).equals(Brightness.light);

@@ -1,2 +1,5 @@
-• Melhoria na precisão do metrônomo
-• Melhorias de experiência do Usuário em telas menores
+• Interface renovada com o novo visual Material 3 Expressive
+• Controles do metrônomo redesenhados com grupo de botões para reprodução e BPM
+• Nova animação no visor de BPM e indicador de andamento
+• Indicador de batidas atualizado com novo feedback visual
+• Melhorias na rolagem e nas listas de presets, setlists e preferências
