@@ -9,6 +9,7 @@ import '../../../../../domain/models/time_signature.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../core/l10n/l10n_extensions.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/bpm_odometer_text.dart';
 
 /// Result returned when the user confirms [PresetEditorSheet].
 class PresetEditorResult {
@@ -398,14 +399,21 @@ class _PresetEditorSheetState extends State<PresetEditorSheet> {
                 child: Center(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(
-                      l10n.bpmWithUnit(_bpm.value),
-                      key: const Key('preset_editor_bpm_value'),
-                      maxLines: 1,
-                      textScaler: bpmTextScaler,
-                      style: context.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: context.colorScheme.onSurface,
+                    child: Semantics(
+                      label: l10n.bpmWithUnit(_bpm.value),
+                      child: BpmOdometerText(
+                        value: _bpm.value,
+                        valueTextKey: const Key('preset_editor_bpm_value'),
+                        finderText: l10n.bpmWithUnit(_bpm.value),
+                        trailingText: ' ${l10n.bpmUnit}',
+                        textScaler: bpmTextScaler,
+                        style:
+                            (context.textTheme.headlineMedium ??
+                                    const TextStyle())
+                                .copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: context.colorScheme.onSurface,
+                                ),
                       ),
                     ),
                   ),

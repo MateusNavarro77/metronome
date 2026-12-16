@@ -130,4 +130,15 @@ abstract final class AppTheme {
 
   /// Dark [ThemeData] seeded from [seedColor] with Comfortaa typography.
   static ThemeData get darkTheme => _buildTheme(Brightness.dark);
+
+  /// Returns a tabular numeric [TextStyle] backed by bundled Nunito (whose
+  /// `0`–`9` glyphs share identical advance widths) layered on [baseStyle],
+  /// preventing horizontal width flicker when BPM digits change.
+  static TextStyle bpmNumericStyle([TextStyle? baseStyle]) {
+    return GoogleFonts.nunito(
+      textStyle: baseStyle,
+      fontWeight: baseStyle?.fontWeight ?? FontWeight.w700,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+  }
 }

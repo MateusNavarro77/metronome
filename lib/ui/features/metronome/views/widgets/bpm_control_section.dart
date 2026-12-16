@@ -7,7 +7,9 @@ import '../../../../../domain/models/bpm_slider_position.dart';
 import '../../../../../domain/models/tempo_marking.dart';
 import '../../../../core/l10n/l10n_extensions.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/bpm_odometer_text.dart';
 import '../../../../core/widgets/metronome_vertical_slider.dart';
+import '../../../../core/widgets/tempo_marking_pill.dart';
 
 /// Hero BPM control section supporting both the classic horizontal layout
 /// (`usePhysicalStyle == false`, default) and the physical vertical pendulum
@@ -195,22 +197,9 @@ class _ClassicBpmControl extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           // Tempo marking pill (FR-AND-01)
-          Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: context.dimens.spaceMd,
-              vertical: isExtraCompact ? 2.0 : context.dimens.spaceXs,
-            ),
-            decoration: BoxDecoration(
-              color: context.colorScheme.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(context.dimens.radiusFull),
-            ),
-            child: Text(
-              tempoMarking.label,
-              key: const Key('tempo_marking_text'),
-              style: context.textTheme.labelMedium?.copyWith(
-                color: context.colorScheme.secondary,
-              ),
-            ),
+          TempoMarkingPill(
+            tempoMarking: tempoMarking,
+            isExtraCompact: isExtraCompact,
           ),
           SizedBox(
             height: isExtraCompact
@@ -222,20 +211,18 @@ class _ClassicBpmControl extends StatelessWidget {
             label: l10n.bpmValueSemantics(bpm, tempoMarking.label),
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(
-                '$bpm',
-                key: const Key('bpm_value_text'),
-                textAlign: TextAlign.center,
-                maxLines: 1,
+              child: BpmOdometerText(
+                value: bpm,
+                valueTextKey: const Key('bpm_value_text'),
                 textScaler: heroTextScaler,
-                style: context.textTheme.displayLarge?.copyWith(
-                  fontSize: numberFontSize,
-                  fontWeight: FontWeight.w700,
-                  height: 1.0,
-                  letterSpacing: -2.0,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                  color: context.colorScheme.onSurface,
-                ),
+                interDigitSpacing: -1.0,
+                style: (context.textTheme.displayLarge ?? const TextStyle())
+                    .copyWith(
+                      fontSize: numberFontSize,
+                      fontWeight: FontWeight.w700,
+                      height: 1.0,
+                      color: context.colorScheme.onSurface,
+                    ),
               ),
             ),
           ),
@@ -316,47 +303,34 @@ class _BpmHeroDisplay extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         // Tempo marking pill (FR-AND-01)
-        Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: context.dimens.spaceMd,
-            vertical: isExtraCompact ? 2.0 : context.dimens.spaceXs,
-          ),
-          decoration: BoxDecoration(
-            color: context.colorScheme.surfaceContainerHigh,
-            borderRadius: BorderRadius.circular(context.dimens.radiusFull),
-          ),
-          child: Text(
-            tempoMarking.label,
-            key: isOverlayCopy ? null : const Key('tempo_marking_text'),
-            style: context.textTheme.labelMedium?.copyWith(
-              color: context.colorScheme.secondary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+        TempoMarkingPill(
+          tempoMarking: tempoMarking,
+          isExtraCompact: isExtraCompact,
+          fontWeight: FontWeight.w600,
+          includeTextKey: !isOverlayCopy,
         ),
         SizedBox(
           height: isCompact ? context.dimens.spaceXs : context.dimens.spaceSm,
         ),
-        // Prominent BPM readout with tabular figures to avoid digit jitter
+        // Prominent BPM readout with tabular figures and per-digit odometer
         Semantics(
           excludeSemantics: isOverlayCopy,
           label: l10n.bpmValueSemantics(bpm, tempoMarking.label),
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
-              '$bpm',
-              key: isOverlayCopy ? null : const Key('bpm_value_text'),
-              textAlign: TextAlign.center,
-              maxLines: 1,
+            child: BpmOdometerText(
+              value: bpm,
+              valueTextKey: isOverlayCopy ? null : const Key('bpm_value_text'),
+              includeFinderText: !isOverlayCopy,
               textScaler: heroTextScaler,
-              style: context.textTheme.displayLarge?.copyWith(
-                fontSize: numberFontSize,
-                fontWeight: FontWeight.w700,
-                height: 1.0,
-                letterSpacing: -2.0,
-                fontFeatures: const [FontFeature.tabularFigures()],
-                color: context.colorScheme.onSurface,
-              ),
+              interDigitSpacing: -1.5,
+              style: (context.textTheme.displayLarge ?? const TextStyle())
+                  .copyWith(
+                    fontSize: numberFontSize,
+                    fontWeight: FontWeight.w700,
+                    height: 1.0,
+                    color: context.colorScheme.onSurface,
+                  ),
             ),
           ),
         ),

@@ -33,6 +33,19 @@ void main() {
       check(MetronomeDimens.instance.spaceMd).equals(16.0);
     });
 
+    test('bpmNumericStyle uses Nunito with tabular figures feature', () {
+      final style = AppTheme.bpmNumericStyle(
+        const TextStyle(fontSize: 64, fontWeight: FontWeight.w700),
+      );
+
+      check(style.fontFamily).isNotNull().contains('Nunito');
+      check(style.fontSize).equals(64);
+      check(style.fontWeight).equals(FontWeight.w700);
+      check(style.fontFeatures)
+          .isNotNull()
+          .contains(const FontFeature.tabularFigures());
+    });
+
     testWidgets(
       'MetronomeContextTheme resolves dimens, theme, colorScheme, and textTheme inside MaterialApp',
       (tester) async {
