@@ -3,6 +3,10 @@
     "dart": {
       "command": "dart",
       "args": ["mcp-server"]
+    },
+    "m3e": {
+      "command": "npx",
+      "args": ["-y", "@m3e/mcp"]
     }
   }
 }

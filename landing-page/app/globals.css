@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+/*
+ * Pre-hydration M3E tonal-spot (#00FF41) fallback tokens inside @layer base
+ * with :where(html) (0,0,0 specificity) so <m3e-theme>'s unlayered `html { ... }`
+ * adopted stylesheet ALWAYS wins for Light, Dark, and System modes.
+ */
+@layer base {
+  :where(html) {
+    --md-sys-color-background: #f6fbf2;
+    --md-sys-color-on-background: #171d17;
+    --md-sys-color-surface: #f6fbf2;
+    --md-sys-color-surface-container-lowest: #ffffff;
+    --md-sys-color-surface-container-low: #f0f5ec;
+    --md-sys-color-surface-container: #eaefe6;
+    --md-sys-color-surface-container-high: #e4eae0;
+    --md-sys-color-surface-container-highest: #dfe4db;
+    --md-sys-color-on-surface: #171d17;
+    --md-sys-color-on-surface-variant: #414940;
+    --md-sys-color-primary: #27692e;
+    --md-sys-color-on-primary: #ffffff;
+    --md-sys-color-primary-container: #aaf2a7;
+    --md-sys-color-on-primary-container: #075118;
+    --md-sys-color-secondary: #516350;
+    --md-sys-color-secondary-container: #d4e8d0;
+    --md-sys-color-on-secondary-container: #3a4b3a;
+    --md-sys-color-tertiary: #39656c;
+    --md-sys-color-tertiary-container: #bcebf3;
+    --md-sys-color-on-tertiary-container: #1f4d54;
+    --md-sys-color-outline: #717970;
+    --md-sys-color-outline-variant: #c1c9be;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :where(html) {
+      --md-sys-color-background: #0f150f;
+      --md-sys-color-on-background: #dfe4db;
+      --md-sys-color-surface: #0f150f;
+      --md-sys-color-surface-container-lowest: #0a100a;
+      --md-sys-color-surface-container-low: #171d17;
+      --md-sys-color-surface-container: #1b211b;
+      --md-sys-color-surface-container-high: #262c25;
+      --md-sys-color-surface-container-highest: #303630;
+      --md-sys-color-on-surface: #dfe4db;
+      --md-sys-color-on-surface-variant: #c1c9be;
+      --md-sys-color-primary: #8fd68d;
+      --md-sys-color-on-primary: #00390c;
+      --md-sys-color-primary-container: #075118;
+      --md-sys-color-on-primary-container: #aaf2a7;
+      --md-sys-color-secondary: #b8ccb5;
+      --md-sys-color-secondary-container: #3a4b3a;
+      --md-sys-color-on-secondary-container: #d4e8d0;
+      --md-sys-color-tertiary: #a1ced6;
+      --md-sys-color-tertiary-container: #1f4d54;
+      --md-sys-color-on-tertiary-container: #bcebf3;
+      --md-sys-color-outline: #8b9389;
+      --md-sys-color-outline-variant: #414940;
+    }
+  }
+}
+
+@theme inline {
+  --font-sans: var(--font-comfortaa), system-ui, -apple-system, sans-serif;
+  --font-numeric: var(--font-nunito), system-ui, sans-serif;
+}
+
+html,
+body {
+  background-color: var(--md-sys-color-background);
+  color: var(--md-sys-color-on-background);
+  font-family: var(--font-comfortaa), system-ui, -apple-system, sans-serif;
+  overflow-x: clip;
+}
+
+m3e-theme {
+  display: block;
+  min-height: 100dvh;
+  background-color: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--font-comfortaa), system-ui, -apple-system, sans-serif;
+}
+
+.font-numeric {
+  font-family: var(--font-nunito), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
