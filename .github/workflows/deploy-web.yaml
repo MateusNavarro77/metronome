@@ -52,6 +52,23 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: landing-page/package-lock.json
+
+      - name: Install landing page dependencies
+        working-directory: landing-page
+        run: npm ci
+
+      - name: Build landing page (Static Export)
+        working-directory: landing-page
+        env:
+          NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: npm run build
+
       - name: Build Flutter Web (Wasm)
         run: flutter build web --wasm --release --base-href "${{ steps.pages.outputs.base_path }}/app/"
 
@@ -59,8 +76,10 @@ jobs:
         run: |
           rm -rf _site
           mkdir -p _site/app
-          cp -r pages/. _site/
+          cp -r landing-page/out/. _site/
+          cp pages/privacy-policy.html _site/privacy-policy.html
           cp -r build/web/. _site/app/
+          touch _site/.nojekyll
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
