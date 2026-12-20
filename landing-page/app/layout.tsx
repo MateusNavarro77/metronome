@@ -18,17 +18,17 @@ const nunito = Nunito({
 });
 
 export const metadata: Metadata = {
-  title: "Metronome — Simple. Clean. Precise.",
+  title: "Metronome: Open, set your tempo, and play.",
   description:
-    "100% free, ad-free, open-source metronome for daily practice and stage use. 30–300 BPM, Tap Tempo, custom meters, subdivisions, presets, and setlists.",
+    "A free, ad-free, open-source metronome built for daily practice and stage use.",
   icons: {
     icon: withBasePath("/app-logo.png"),
     apple: withBasePath("/app-logo.png"),
   },
   openGraph: {
-    title: "Metronome — Simple. Clean. Precise.",
+    title: "Metronome: Open, set your tempo, and play.",
     description:
-      "100% free, ad-free, open-source metronome built with Flutter and Material 3 Expressive.",
+      "A free, ad-free, open-source metronome built for daily practice and stage use.",
     type: "website",
   },
 };

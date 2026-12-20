@@ -33,7 +33,7 @@ export function LiveAppMockup({ copy, locale }: LiveAppMockupProps) {
 
   if (state === "fallback") {
     return (
-      <div className="relative mx-auto flex w-full max-w-[336px] flex-col items-center gap-3">
+      <div className="relative mx-auto flex w-full max-w-[336px] flex-col items-center gap-4">
         <div
           className="relative w-full overflow-hidden rounded-[36px] border shadow-2xl"
           style={{
@@ -49,37 +49,23 @@ export function LiveAppMockup({ copy, locale }: LiveAppMockupProps) {
           />
         </div>
 
-        <div
-          className="inline-flex w-max max-w-[calc(100vw-2rem)] flex-wrap items-center justify-center gap-2 rounded-full border py-1.5 pl-3.5 pr-1.5 shadow-md"
-          style={{
-            backgroundColor: "var(--md-sys-color-surface-container-high)",
-            borderColor:
-              "color-mix(in srgb, var(--md-sys-color-outline-variant) 70%, transparent)",
-            color: "var(--md-sys-color-on-surface)",
-          }}
-        >
-          <div className="flex items-center gap-2 text-xs font-semibold">
-            <M3eIcon name="smartphone" style={{ fontSize: "16px" }} />
-            <span>{copy.hero.fallbackBadge}</span>
-          </div>
-          <M3eButton
-            variant="filled"
-            size="extra-small"
-            href={webAppUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {copy.hero.fallbackAction}
-            <M3eIcon slot="trailing-icon" name="open_in_new" />
-          </M3eButton>
-        </div>
-
         <p
-          className="text-center text-xs"
+          className="text-center text-[var(--text-sm)]"
           style={{ color: "var(--md-sys-color-on-surface-variant)" }}
         >
           {copy.hero.fallbackHint}
         </p>
+
+        <M3eButton
+          variant="filled"
+          size="small"
+          href={webAppUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {copy.hero.fallbackAction}
+          <M3eIcon slot="trailing-icon" name="open_in_new" />
+        </M3eButton>
       </div>
     );
   }
@@ -87,7 +73,7 @@ export function LiveAppMockup({ copy, locale }: LiveAppMockupProps) {
   const showOverlay = state === "loading";
 
   return (
-    <div className="relative mx-auto flex w-full max-w-[336px] flex-col items-center gap-3.5">
+    <div className="relative mx-auto flex w-full max-w-[336px] flex-col items-center gap-4">
       {/* Smartphone Hardware Frame */}
       <div
         className="relative w-full rounded-[48px] border-[10px] shadow-2xl"
@@ -98,7 +84,6 @@ export function LiveAppMockup({ copy, locale }: LiveAppMockupProps) {
             "0 28px 64px -20px color-mix(in srgb, var(--md-sys-color-primary) 28%, rgba(0, 0, 0, 0.45))",
         }}
       >
-        {/* Subtle side hardware buttons */}
         <span
           aria-hidden="true"
           className="pointer-events-none absolute -right-[13px] top-24 h-12 w-[3px] rounded-r-full bg-[#2a312a]"
@@ -115,16 +100,14 @@ export function LiveAppMockup({ copy, locale }: LiveAppMockupProps) {
             backgroundColor: "var(--md-sys-color-surface)",
           }}
         >
-          {/* Punch-hole camera */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute left-1/2 top-3 z-20 h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-[#101310] ring-2 ring-black/25"
           />
 
-          {/* Live Flutter Web App Iframe (Production GitHub Pages URL) */}
           <iframe
             src={webAppUrl}
-            title={copy.hero.liveCaption}
+            title={copy.meta.appName}
             allow="autoplay; fullscreen"
             onLoad={() => setState("ready")}
             onError={() => setState("fallback")}
@@ -158,13 +141,13 @@ export function LiveAppMockup({ copy, locale }: LiveAppMockupProps) {
 
               <div className="space-y-1">
                 <p
-                  className="text-sm font-bold"
+                  className="text-[var(--text-sm)] font-bold"
                   style={{ color: "var(--md-sys-color-on-surface)" }}
                 >
                   {copy.hero.loadingTitle}
                 </p>
                 <p
-                  className="text-xs leading-relaxed"
+                  className="text-[var(--text-sm)] leading-relaxed"
                   style={{ color: "var(--md-sys-color-on-surface-variant)" }}
                 >
                   {copy.hero.loadingSubtitle}
@@ -175,34 +158,17 @@ export function LiveAppMockup({ copy, locale }: LiveAppMockupProps) {
         </div>
       </div>
 
-      {/* Floating Status & Fullscreen Pill */}
-      <div
-        className="inline-flex w-max max-w-[calc(100vw-2rem)] flex-wrap items-center justify-center gap-2 rounded-full border py-1.5 pl-3.5 pr-1.5 shadow-md"
-        style={{
-          backgroundColor: "var(--md-sys-color-surface-container-high)",
-          borderColor:
-            "color-mix(in srgb, var(--md-sys-color-outline-variant) 70%, transparent)",
-          color: "var(--md-sys-color-on-surface)",
-        }}
+      {/* Quiet link to open the live Web App in full screen */}
+      <M3eButton
+        variant="text"
+        size="small"
+        href={webAppUrl}
+        target="_blank"
+        rel="noopener noreferrer"
       >
-        <div className="flex items-center gap-2 text-xs font-semibold">
-          <span
-            className="h-2 w-2 shrink-0 rounded-full"
-            style={{ backgroundColor: "var(--md-sys-color-primary)" }}
-          />
-          <span className="whitespace-nowrap">{copy.hero.liveCaption}</span>
-        </div>
-        <M3eButton
-          variant="tonal"
-          size="extra-small"
-          href={webAppUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {copy.hero.openFullscreen}
-          <M3eIcon slot="trailing-icon" name="open_in_new" />
-        </M3eButton>
-      </div>
+        {copy.hero.openFullscreen}
+        <M3eIcon slot="trailing-icon" name="open_in_new" />
+      </M3eButton>
     </div>
   );
 }

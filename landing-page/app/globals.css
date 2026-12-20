@@ -29,6 +29,9 @@
     --md-sys-color-on-tertiary-container: #1f4d54;
     --md-sys-color-outline: #717970;
     --md-sys-color-outline-variant: #c1c9be;
+    --text-section: clamp(1.75rem, 3.2vw, 2.5rem);
+    --text-body: 1.0625rem;
+    --text-sm: 0.875rem;
   }
 
   @media (prefers-color-scheme: dark) {
@@ -83,4 +86,15 @@ m3e-theme {
 .font-numeric {
   font-family: var(--font-nunito), system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

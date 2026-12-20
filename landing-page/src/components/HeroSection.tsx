@@ -1,13 +1,12 @@
 "use client";
 
 import { M3eButton } from "@m3e/react/button";
-import { M3eChip, M3eChipSet } from "@m3e/react/chips";
 import { M3eHeading } from "@m3e/react/heading";
-import { M3eIcon } from "@m3e/react/icon";
 import { M3eShape } from "@m3e/react/shape";
 import type { CSSProperties } from "react";
 import type { LandingCopy, Locale } from "../i18n/translations";
-import { EXTERNAL_LINKS } from "../lib/paths";
+import { EXTERNAL_LINKS, withBasePath } from "../lib/paths";
+import { BeatWaveIndicator } from "./BeatWaveIndicator";
 import { LiveAppMockup } from "./LiveAppMockup";
 
 interface HeroSectionProps {
@@ -46,89 +45,87 @@ export function GitHubIcon() {
 }
 
 export function HeroSection({ copy, locale }: HeroSectionProps) {
-  const webAppHref = EXTERNAL_LINKS.webApp;
-
   return (
-    <section
-      id="top"
-      className="relative overflow-hidden px-4 pb-16 pt-10 sm:px-6 md:pb-24 md:pt-14"
-    >
-      {/* Subtle Expressive Material 3 Decorative Shapes */}
+    <section id="top" className="relative overflow-x-clip">
+      {/* Full-bleed Layered Liquid Beat Waves in Background */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-24 -top-12 opacity-25 blur-[2px] md:-right-12 md:top-6"
+        className="pointer-events-none absolute inset-x-0 top-10 flex flex-col sm:top-14"
+        style={{
+          maskImage:
+            "linear-gradient(to right, transparent, black 8%, black 92%, transparent)",
+          WebkitMaskImage:
+            "linear-gradient(to right, transparent, black 8%, black 92%, transparent)",
+        }}
       >
-        <M3eShape
-          name="soft-burst"
-          style={
-            {
-              "--m3e-shape-size": "320px",
-              "--m3e-shape-container-color":
-                "var(--md-sys-color-primary-container)",
-            } as CSSProperties
-          }
-        />
+        <div className="opacity-[0.14]">
+          <BeatWaveIndicator
+            beats={4}
+            bpm={96}
+            phaseOffset={0}
+            baseThickness={4}
+            showLabels={false}
+            height={112}
+          />
+        </div>
+        <div className="-mt-16 opacity-[0.09]">
+          <BeatWaveIndicator
+            beats={4}
+            bpm={96}
+            phaseOffset={1.35}
+            baseThickness={3.5}
+            showLabels={false}
+            height={96}
+          />
+        </div>
+        <div className="-mt-14 opacity-[0.06]">
+          <BeatWaveIndicator
+            beats={6}
+            bpm={96}
+            phaseOffset={2.6}
+            baseThickness={3}
+            showLabels={false}
+            height={88}
+          />
+        </div>
       </div>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-24 bottom-8 opacity-20"
-      >
-        <M3eShape
-          name="4-leaf-clover"
-          style={
-            {
-              "--m3e-shape-size": "240px",
-              "--m3e-shape-container-color":
-                "var(--md-sys-color-tertiary-container)",
-            } as CSSProperties
-          }
-        />
-      </div>
 
-      <div className="relative mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-12 lg:gap-10">
-        {/* Left Copy Column */}
-        <div className="flex flex-col items-start gap-6 lg:col-span-7">
-          {/* Status Badges */}
-          <M3eChipSet>
-            <M3eChip variant="elevated">
-              <M3eIcon slot="icon" name="verified" />
-              {copy.hero.badgeFree}
-            </M3eChip>
-            <M3eChip variant="elevated">
-              <M3eIcon slot="icon" name="block" />
-              {copy.hero.badgeNoAds}
-            </M3eChip>
-            <M3eChip variant="elevated">
-              <M3eIcon slot="icon" name="code" />
-              {copy.hero.badgeOpenSource}
-            </M3eChip>
-          </M3eChipSet>
+      <div className="relative z-10 mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6 md:pb-24 md:pt-12">
+        {/* Centered Signature App Logo, Monumental Headline & Single Primary CTA */}
+        <div className="flex flex-col items-center gap-6 text-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={withBasePath("/app-logo.png")}
+            alt={copy.meta.appName}
+            width={84}
+            height={84}
+            className="h-20 w-20 rounded-[24px] border object-cover sm:h-22 sm:w-22"
+            style={{
+              borderColor:
+                "color-mix(in srgb, var(--md-sys-color-outline-variant) 65%, transparent)",
+              boxShadow:
+                "0 18px 36px -14px color-mix(in srgb, var(--md-sys-color-primary) 35%, rgba(0, 0, 0, 0.28))",
+            }}
+          />
 
-          {/* Expressive Display Headline */}
-          <div className="space-y-4">
-            <M3eHeading
-              variant="display"
-              size="large"
-              emphasized
-              level={1}
-              className="block text-[clamp(2.4rem,5.5vw,4.15rem)] leading-[1.08] tracking-tight"
-            >
-              <span>{copy.hero.headlineStart} </span>
-              <span style={{ color: "var(--md-sys-color-primary)" }}>
-                {copy.hero.headlineAccent}
-              </span>
-            </M3eHeading>
+          <M3eHeading
+            variant="display"
+            size="large"
+            emphasized
+            level={1}
+            className="mx-auto block max-w-4xl text-[clamp(2.6rem,6.8vw,5rem)] leading-[1.02] tracking-[-0.03em]"
+          >
+            {copy.hero.headline}
+          </M3eHeading>
 
-            <p
-              className="max-w-xl text-base leading-relaxed sm:text-lg"
-              style={{ color: "var(--md-sys-color-on-surface-variant)" }}
-            >
-              {copy.hero.subtitle}
-            </p>
-          </div>
+          <p
+            className="mx-auto max-w-xl text-[var(--text-body)] leading-relaxed"
+            style={{ color: "var(--md-sys-color-on-surface-variant)" }}
+          >
+            {copy.hero.subtitle}
+          </p>
 
-          {/* Primary Action CTAs */}
-          <div className="flex flex-wrap items-center gap-3 pt-1">
+          <div className="pt-1">
             <M3eButton
               variant="filled"
               size="medium"
@@ -139,87 +136,51 @@ export function HeroSection({ copy, locale }: HeroSectionProps) {
               <GooglePlayIcon />
               {copy.hero.ctaPlayStore}
             </M3eButton>
-
-            <M3eButton
-              variant="tonal"
-              size="medium"
-              href={webAppHref}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <M3eIcon slot="icon" name="open_in_new" />
-              {copy.hero.ctaWebApp}
-            </M3eButton>
-
-            <M3eButton
-              variant="outlined"
-              size="medium"
-              href={EXTERNAL_LINKS.github}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <GitHubIcon />
-              {copy.hero.ctaGithub}
-            </M3eButton>
-          </div>
-
-          {/* Quick Tempo & Spec Strip */}
-          <div
-            className="mt-2 grid w-full max-w-xl grid-cols-3 gap-3 rounded-[28px] border p-4"
-            style={{
-              backgroundColor: "var(--md-sys-color-surface-container-low)",
-              borderColor:
-                "color-mix(in srgb, var(--md-sys-color-outline-variant) 65%, transparent)",
-            }}
-          >
-            <div>
-              <div
-                className="font-numeric text-xl font-extrabold sm:text-2xl"
-                style={{ color: "var(--md-sys-color-primary)" }}
-              >
-                30–300
-              </div>
-              <div
-                className="text-xs font-medium"
-                style={{ color: "var(--md-sys-color-on-surface-variant)" }}
-              >
-                BPM
-              </div>
-            </div>
-            <div>
-              <div
-                className="font-numeric text-xl font-extrabold sm:text-2xl"
-                style={{ color: "var(--md-sys-color-primary)" }}
-              >
-                1–16
-              </div>
-              <div
-                className="text-xs font-medium"
-                style={{ color: "var(--md-sys-color-on-surface-variant)" }}
-              >
-                {locale === "pt" ? "Compassos" : "Meters"}
-              </div>
-            </div>
-            <div>
-              <div
-                className="font-numeric text-xl font-extrabold sm:text-2xl"
-                style={{ color: "var(--md-sys-color-primary)" }}
-              >
-                0
-              </div>
-              <div
-                className="text-xs font-medium"
-                style={{ color: "var(--md-sys-color-on-surface-variant)" }}
-              >
-                {locale === "pt" ? "Anúncios" : "Ads"}
-              </div>
-            </div>
           </div>
         </div>
 
-        {/* Right Live Smartphone Mockup Column */}
-        <div className="lg:col-span-5">
-          <LiveAppMockup copy={copy} locale={locale} />
+        {/* Wide M3E Tonal Stage with Live Interactive App */}
+        <div
+          className="relative mt-12 overflow-hidden rounded-[40px] px-4 py-10 sm:px-10 sm:py-14 md:mt-16"
+          style={{
+            backgroundColor: "var(--md-sys-color-surface-container-low)",
+          }}
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-20 -top-20 opacity-20"
+          >
+            <M3eShape
+              name="soft-burst"
+              style={
+                {
+                  "--m3e-shape-size": "280px",
+                  "--m3e-shape-container-color":
+                    "var(--md-sys-color-primary-container)",
+                } as CSSProperties
+              }
+            />
+          </div>
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-20 -left-16 opacity-18"
+          >
+            <M3eShape
+              name="4-leaf-clover"
+              style={
+                {
+                  "--m3e-shape-size": "220px",
+                  "--m3e-shape-container-color":
+                    "var(--md-sys-color-tertiary-container)",
+                } as CSSProperties
+              }
+            />
+          </div>
+
+          <div className="relative z-10">
+            <LiveAppMockup copy={copy} locale={locale} />
+          </div>
         </div>
       </div>
     </section>

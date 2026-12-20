@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { M3eTheme } from "@m3e/react/theme";
 import type { ColorScheme } from "@m3e/web/theme";
 import { TRANSLATIONS, type Locale } from "../i18n/translations";
-import { FeaturesBento } from "./FeaturesBento";
+import { EditorialSections } from "./EditorialSections";
 import { FooterCta } from "./FooterCta";
 import { HeroSection } from "./HeroSection";
 import { TopNav } from "./TopNav";
@@ -35,7 +35,7 @@ export default function LandingPage() {
 
   useEffect(() => {
     document.documentElement.lang = locale === "pt" ? "pt-BR" : "en";
-    document.title = `${copy.meta.appName} — ${copy.hero.headlineStart} ${copy.hero.headlineAccent}`;
+    document.title = `${copy.meta.appName}: ${copy.hero.headline}`;
   }, [locale, copy]);
 
   const handleLocaleChange = (nextLocale: Locale) => {
@@ -75,7 +75,7 @@ export default function LandingPage() {
 
         <main className="flex-1">
           <HeroSection copy={copy} locale={locale} />
-          <FeaturesBento copy={copy} />
+          <EditorialSections copy={copy} />
         </main>
 
         <FooterCta copy={copy} />
