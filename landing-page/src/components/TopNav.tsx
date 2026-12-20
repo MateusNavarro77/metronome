@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { M3eButton } from "@m3e/react/button";
 import { M3eButtonGroup } from "@m3e/react/button-group";
 import { M3eIcon } from "@m3e/react/icon";
@@ -7,7 +8,7 @@ import { M3eIconButton } from "@m3e/react/icon-button";
 import { M3eTooltip } from "@m3e/react/tooltip";
 import type { ColorScheme } from "@m3e/web/theme";
 import type { LandingCopy, Locale } from "../i18n/translations";
-import { EXTERNAL_LINKS, withBasePath } from "../lib/paths";
+import { withBasePath } from "../lib/paths";
 
 interface TopNavProps {
   copy: LandingCopy;
@@ -24,52 +25,54 @@ export function TopNav({
   scheme,
   onSchemeChange,
 }: TopNavProps) {
-  const webAppHref = EXTERNAL_LINKS.webApp;
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 12);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   return (
-    <header className="sticky top-0 z-40 px-4 pt-4 sm:px-6">
+    <header
+      className={`sticky top-0 z-40 border-b transition-[background-color,border-color] duration-200 ${
+        scrolled ? "backdrop-blur-xl" : ""
+      }`}
+      style={{
+        backgroundColor: scrolled
+          ? "color-mix(in srgb, var(--md-sys-color-surface-container-low) 88%, transparent)"
+          : "transparent",
+        borderColor: scrolled
+          ? "color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent)"
+          : "transparent",
+      }}
+    >
       <nav
         aria-label="Primary navigation"
-        className="mx-auto flex max-w-6xl items-center justify-between gap-3 rounded-full border px-3 py-2 shadow-sm backdrop-blur-xl transition-colors sm:px-4"
-        style={{
-          backgroundColor:
-            "color-mix(in srgb, var(--md-sys-color-surface-container-low) 88%, transparent)",
-          borderColor:
-            "color-mix(in srgb, var(--md-sys-color-outline-variant) 70%, transparent)",
-        }}
+        className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6"
       >
-        {/* Brand */}
         <a
           href="#top"
-          className="flex items-center gap-2.5 rounded-full py-0.5 pl-1 pr-2 text-inherit no-underline focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="flex items-center gap-2.5 rounded-full py-1 pr-2 text-inherit no-underline focus-visible:outline-2 focus-visible:outline-offset-2"
           style={{ outlineColor: "var(--md-sys-color-primary)" }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={withBasePath("/app-logo.png")}
             alt={copy.meta.appName}
-            width={34}
-            height={34}
-            className="h-8.5 w-8.5 rounded-xl object-cover shadow-xs"
+            width={36}
+            height={36}
+            className="h-9 w-9 rounded-xl object-cover shadow-xs"
           />
-          <span className="text-base font-bold tracking-tight sm:text-lg">
+          <span className="text-lg font-bold tracking-tight sm:text-xl">
             {copy.meta.appName}
           </span>
         </a>
 
-        {/* Anchor links (desktop) */}
-        <div className="hidden items-center gap-1 md:flex">
-          <M3eButton variant="text" size="small" href="#features">
-            {copy.nav.features}
-          </M3eButton>
-          <M3eButton variant="text" size="small" href="#download">
-            {copy.nav.download}
-          </M3eButton>
-        </div>
-
-        {/* Controls: Language, Theme, Quick CTA */}
         <div className="flex items-center gap-2">
-          {/* Language Switcher */}
           <M3eButtonGroup
             variant="connected"
             size="extra-small"
@@ -97,7 +100,6 @@ export function TopNav({
             </M3eButton>
           </M3eButtonGroup>
 
-          {/* Theme Switcher (System / Light / Dark) */}
           <div className="hidden sm:block">
             <M3eButtonGroup
               variant="connected"
@@ -150,7 +152,6 @@ export function TopNav({
             </M3eTooltip>
           </div>
 
-          {/* Mobile compact single-cycle theme button */}
           <div className="sm:hidden">
             <M3eIconButton
               variant="tonal"
@@ -176,20 +177,6 @@ export function TopNav({
                 }
               />
             </M3eIconButton>
-          </div>
-
-          {/* Quick Open Web App CTA */}
-          <div className="hidden lg:block">
-            <M3eButton
-              variant="filled"
-              size="small"
-              href={webAppHref}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <M3eIcon slot="icon" name="play_arrow" filled />
-              {copy.nav.openWebApp}
-            </M3eButton>
           </div>
         </div>
       </nav>

@@ -7,50 +7,59 @@ interface BeatWaveIndicatorProps {
   beats?: number;
   /** Tempo in BPM for the ambient pulse (default 120). */
   bpm?: number;
+  /** Optional phase offset in beats for layered background waves. */
+  phaseOffset?: number;
+  /** Base stroke thickness in px (default 5). */
+  baseThickness?: number;
   /** Whether to show beat numbers (1..N) underneath the wave. */
   showLabels?: boolean;
   /** Height of the SVG wave canvas in px. */
   height?: number;
 }
 
-const VIEW_WIDTH = 280;
-const BASE_THICKNESS = 5;
+const DEFAULT_WIDTH = 560;
 const TOP_PADDING = 2;
 const BOTTOM_PADDING = 2;
-const SAMPLES = 96;
 
 function buildWavePath(
   heights: number[],
   beatCount: number,
+  viewWidth: number,
   viewHeight: number,
+  baseThickness: number,
 ): string {
   const baselineBottom = viewHeight - BOTTOM_PADDING;
-  const baselineTop = baselineBottom - BASE_THICKNESS;
+  const baselineTop = baselineBottom - baseThickness;
   const maxLift = Math.max(0, baselineTop - TOP_PADDING);
 
-  const slotWidth = VIEW_WIDTH / beatCount;
-  const sigmaTop = Math.min(Math.max(Math.min(slotWidth * 0.34, maxLift * 0.72), 7), 26);
+  const slotWidth = viewWidth / beatCount;
+  const sigmaTop = Math.min(
+    Math.max(Math.min(slotWidth * 0.34, maxLift * 0.72), 8),
+    38,
+  );
   const sigmaBottom = sigmaTop * 0.66;
   const invTwoSigmaTopSq = 1 / (2 * sigmaTop * sigmaTop);
   const invTwoSigmaBottomSq = 1 / (2 * sigmaBottom * sigmaBottom);
+  const samples = Math.max(96, Math.min(240, Math.round(viewWidth / 3)));
 
   const lifts = new Array<number>(beatCount).fill(0);
   for (let i = 0; i < beatCount; i++) {
     const eased = Math.min(Math.max(heights[i] ?? 0, 0), 1);
-    const ratio = i === 0 ? 1.0 : 0.56;
+    const ratio =
+      i === 0 ? 1.0 : beatCount === 6 && i === 3 ? 0.76 : 0.54;
     lifts[i] = eased * maxLift * ratio;
   }
 
-  const capRadius = BASE_THICKNESS / 2;
+  const capRadius = baseThickness / 2;
   const xStart = capRadius;
-  const xEnd = Math.max(xStart, VIEW_WIDTH - capRadius);
+  const xEnd = Math.max(xStart, viewWidth - capRadius);
   const span = xEnd - xStart;
 
   const topPts: Array<[number, number]> = [];
   const botPts: Array<[number, number]> = [];
 
-  for (let s = 0; s <= SAMPLES; s++) {
-    const x = xStart + span * (s / SAMPLES);
+  for (let s = 0; s <= samples; s++) {
+    const x = xStart + span * (s / samples);
     let topLiftSum = 0;
     let bottomLiftSum = 0;
 
@@ -68,7 +77,7 @@ function buildWavePath(
 
     const clampedTopLift = Math.min(Math.max(topLiftSum, 0), maxLift);
     const yTop = baselineTop - clampedTopLift;
-    const maxBottomLift = Math.max(0, baselineBottom - yTop - BASE_THICKNESS);
+    const maxBottomLift = Math.max(0, baselineBottom - yTop - baseThickness);
     const clampedBottomLift = Math.min(Math.max(bottomLiftSum, 0), maxBottomLift);
     const yBottom = baselineBottom - clampedBottomLift;
 
@@ -78,18 +87,18 @@ function buildWavePath(
 
   const parts: string[] = [];
   parts.push(`M ${topPts[0][0].toFixed(2)} ${topPts[0][1].toFixed(2)}`);
-  for (let s = 1; s <= SAMPLES; s++) {
+  for (let s = 1; s <= samples; s++) {
     parts.push(`L ${topPts[s][0].toFixed(2)} ${topPts[s][1].toFixed(2)}`);
   }
 
-  const lastTop = topPts[SAMPLES];
-  const lastBot = botPts[SAMPLES];
+  const lastTop = topPts[samples];
+  const lastBot = botPts[samples];
   const rightR = Math.max(1, (lastBot[1] - lastTop[1]) / 2);
   parts.push(
     `A ${rightR.toFixed(2)} ${rightR.toFixed(2)} 0 0 1 ${lastBot[0].toFixed(2)} ${lastBot[1].toFixed(2)}`,
   );
 
-  for (let s = SAMPLES - 1; s >= 0; s--) {
+  for (let s = samples - 1; s >= 0; s--) {
     parts.push(`L ${botPts[s][0].toFixed(2)} ${botPts[s][1].toFixed(2)}`);
   }
 
@@ -107,23 +116,47 @@ function buildWavePath(
 /**
  * Faithful web port of Flutter's `_BeatWavePainter` (`beat_indicator_bar.dart`),
  * rendering the continuous liquid Gaussian crest + concave underside arch synced
- * to the beat pulse.
+ * to the beat pulse and aligned 1:1 with the container width.
  */
 export function BeatWaveIndicator({
   beats = 4,
   bpm = 120,
+  phaseOffset = 0,
+  baseThickness = 5,
   showLabels = true,
   height = 38,
 }: BeatWaveIndicatorProps) {
   const gradientId = useId();
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
   const pathRef = useRef<SVGPathElement | null>(null);
+  const [containerWidth, setContainerWidth] = useState(DEFAULT_WIDTH);
   const [activeBeat, setActiveBeat] = useState(0);
+
+  useEffect(() => {
+    const el = wrapperRef.current;
+    if (!el) return;
+
+    const updateWidth = () => {
+      const next = Math.round(el.getBoundingClientRect().width);
+      if (next > 0) {
+        setContainerWidth((prev) => (prev === next ? prev : next));
+      }
+    };
+
+    updateWidth();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   // Static resting path (beat 1 gently lifted) for initial render & reduced motion.
   const initialPath = buildWavePath(
     Array.from({ length: beats }, (_, i) => (i === 0 ? 0.92 : 0)),
     beats,
+    containerWidth,
     height,
+    baseThickness,
   );
 
   useEffect(() => {
@@ -140,8 +173,8 @@ export function BeatWaveIndicator({
 
     const tick = (now: number) => {
       const elapsed = now - startTime;
-      const totalBeats = elapsed / beatDurationMs;
-      const currentBeat = Math.floor(totalBeats) % beats;
+      const totalBeats = elapsed / beatDurationMs + phaseOffset;
+      const currentBeat = ((Math.floor(totalBeats) % beats) + beats) % beats;
       const phase = totalBeats - Math.floor(totalBeats);
 
       if (currentBeat !== lastBeatIdx) {
@@ -151,13 +184,11 @@ export function BeatWaveIndicator({
 
       // Compute smooth attack + exponential decay per beat slot.
       for (let i = 0; i < beats; i++) {
-        const beatsAgo = (currentBeat - i + beats) % beats + phase;
+        const beatsAgo = ((currentBeat - i + beats) % beats) + phase;
         if (beatsAgo < 0.08) {
-          // Crisp 40ms rise to apex
           const t = beatsAgo / 0.08;
           heights[i] = 1 - Math.pow(1 - t, 3);
         } else {
-          // Liquid decay across ~0.9 beats
           const decay = Math.exp(-(beatsAgo - 0.08) * 4.2);
           heights[i] = decay < 0.005 ? 0 : decay;
         }
@@ -166,7 +197,7 @@ export function BeatWaveIndicator({
       if (pathRef.current) {
         pathRef.current.setAttribute(
           "d",
-          buildWavePath(heights, beats, height),
+          buildWavePath(heights, beats, containerWidth, height, baseThickness),
         );
       }
 
@@ -175,12 +206,13 @@ export function BeatWaveIndicator({
 
     frameId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(frameId);
-  }, [beats, bpm, height]);
+  }, [beats, bpm, phaseOffset, baseThickness, containerWidth, height]);
 
   return (
-    <div className="w-full select-none" aria-hidden="true">
+    <div ref={wrapperRef} className="w-full select-none" aria-hidden="true">
       <svg
-        viewBox={`0 0 ${VIEW_WIDTH} ${height}`}
+        viewBox={`0 0 ${containerWidth} ${height}`}
+        preserveAspectRatio="none"
         className="block w-full overflow-visible"
         style={{ height: `${height}px` }}
       >
@@ -202,7 +234,7 @@ export function BeatWaveIndicator({
 
       {showLabels && (
         <div
-          className="mt-1.5 grid"
+          className="mt-2 grid"
           style={{ gridTemplateColumns: `repeat(${beats}, minmax(0, 1fr))` }}
         >
           {Array.from({ length: beats }, (_, i) => {
@@ -210,7 +242,7 @@ export function BeatWaveIndicator({
             return (
               <span
                 key={i}
-                className="font-numeric text-center text-xs transition-colors duration-150"
+                className="font-numeric text-center text-[var(--text-sm)] transition-colors duration-150"
                 style={{
                   fontWeight: isActive ? 800 : 600,
                   color: isActive
