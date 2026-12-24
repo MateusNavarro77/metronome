@@ -52,7 +52,7 @@ All Material 3 Expressive rules, theme configuration, colors, typography, layout
 
 ## 3. Tooling, Static Analysis & Testing Rules
 
-- **FVM / Flutter SDK**: The project pins Flutter `3.47.8` (`.fvmrc`) with Dart `^3.13.7`.
+- **FVM / Flutter SDK**: The Flutter version of the project is referenced in the file .fvmrc.
 - **Code Formatting**: Run `fvm dart format .` (or format via MCP) every time code changes.
 - **Static Analysis (`dart-run-static-analysis` skill, NFR-MAN-04)**:
   - Zero warnings, zero errors, zero lints before completing any task.
