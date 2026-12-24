@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:device_frame/device_frame.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -314,6 +316,31 @@ class _PortraitPosterLayout extends StatelessWidget {
       ),
       child: Column(
         children: [
+          _BeatIndicatorMotif(
+            colorScheme: colorScheme,
+            width: isSquare
+                ? 210
+                : isTablet
+                ? 248
+                : 220,
+            height: isSquare
+                ? 38
+                : isTablet
+                ? 46
+                : 40,
+            baseThickness: isSquare
+                ? 4.4
+                : isTablet
+                ? 5.2
+                : 4.6,
+          ),
+          SizedBox(
+            height: isSquare
+                ? 10
+                : isTablet
+                ? 14
+                : 12,
+          ),
           _PosterHeadlineBlock(
             colorScheme: colorScheme,
             title: title,
@@ -389,8 +416,13 @@ class _LandscapePosterLayout extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _BeatIndicatorMotif(colorScheme: colorScheme),
-                  SizedBox(height: isCompactLandscape ? 18 : 24),
+                  _BeatIndicatorMotif(
+                    colorScheme: colorScheme,
+                    width: isCompactLandscape ? 236 : 264,
+                    height: isCompactLandscape ? 44 : 48,
+                    baseThickness: isCompactLandscape ? 5.0 : 5.5,
+                  ),
+                  SizedBox(height: isCompactLandscape ? 14 : 20),
                   _PosterHeadlineBlock(
                     colorScheme: colorScheme,
                     title: title,
@@ -480,40 +512,171 @@ class _PosterHeadlineBlock extends StatelessWidget {
 }
 
 class _BeatIndicatorMotif extends StatelessWidget {
-  const _BeatIndicatorMotif({required this.colorScheme});
+  const _BeatIndicatorMotif({
+    required this.colorScheme,
+    this.width = 216,
+    this.height = 42,
+    this.baseThickness = 9.0,
+  });
 
   final ColorScheme colorScheme;
+  final double width;
+  final double height;
+  final double baseThickness;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLowest.withValues(alpha: 0.78),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.55),
+    return SizedBox(
+      width: width,
+      height: height,
+      child: CustomPaint(
+        painter: _BeatWaveMotifPainter(
+          colorScheme: colorScheme,
+          baseThickness: baseThickness,
         ),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < 4; i++) ...[
-            if (i > 0) const SizedBox(width: 6),
-            Container(
-              width: 28,
-              height: 12,
-              decoration: BoxDecoration(
-                color: i == 0
-                    ? colorScheme.primary
-                    : colorScheme.onSurface.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(999),
-              ),
-            ),
-          ],
-        ],
-      ),
     );
+  }
+}
+
+/// Replicates the frameless organic arch ribbon from [BeatIndicatorBar]
+/// with the 2nd beat active, matching the exact in-app rendering.
+class _BeatWaveMotifPainter extends CustomPainter {
+  const _BeatWaveMotifPainter({
+    required this.colorScheme,
+    required this.baseThickness,
+  });
+
+  final ColorScheme colorScheme;
+  final double baseThickness;
+
+  static const List<double> _waveAmplitudes = [0.0, 1.0, 0.0, 0.0];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const beatCount = 4;
+    if (size.width <= 0 || size.height <= 0) return;
+
+    const topPadding = 2.0;
+    const bottomPadding = 2.0;
+    final baselineBottom = size.height - bottomPadding;
+    final baselineTop = baselineBottom - baseThickness;
+    final maxLift = math.max(0.0, baselineTop - topPadding);
+
+    final slotWidth = size.width / beatCount;
+    final sigmaTop = math
+        .min(slotWidth * 0.34, maxLift * 0.72)
+        .clamp(7.0, 32.0);
+    final sigmaBottom = sigmaTop * 0.66;
+    final invTwoSigmaTopSq = 1.0 / (2.0 * sigmaTop * sigmaTop);
+    final invTwoSigmaBottomSq = 1.0 / (2.0 * sigmaBottom * sigmaBottom);
+
+    final lifts = List<double>.generate(
+      beatCount,
+      (i) => _waveAmplitudes[i] * maxLift,
+      growable: false,
+    );
+    final maxActiveLift = lifts.reduce(math.max);
+
+    final capRadius = baseThickness / 2.0;
+    final xStart = capRadius;
+    final xEnd = math.max(xStart, size.width - capRadius);
+    final span = xEnd - xStart;
+    final sampleCount = (span / 2.5).round().clamp(64, 240);
+
+    final topPoints = List<Offset>.filled(sampleCount + 1, Offset.zero);
+    final bottomPoints = List<Offset>.filled(sampleCount + 1, Offset.zero);
+
+    for (var s = 0; s <= sampleCount; s++) {
+      final x = xStart + span * (s / sampleCount);
+      var topLiftSum = 0.0;
+      var bottomLiftSum = 0.0;
+
+      for (var i = 0; i < beatCount; i++) {
+        final lift = lifts[i];
+        if (lift <= 0.001) continue;
+        final cx = (i + 0.5) * slotWidth;
+        final dx = x - cx;
+        final dxSq = dx * dx;
+        if (dxSq > sigmaTop * sigmaTop * 12.0) continue;
+
+        topLiftSum += lift * math.exp(-dxSq * invTwoSigmaTopSq);
+        bottomLiftSum += lift * 0.46 * math.exp(-dxSq * invTwoSigmaBottomSq);
+      }
+
+      final clampedTopLift = topLiftSum.clamp(0.0, maxLift);
+      final yTop = baselineTop - clampedTopLift;
+      final maxBottomLift = math.max(
+        0.0,
+        baselineBottom - yTop - baseThickness,
+      );
+      final clampedBottomLift = bottomLiftSum.clamp(0.0, maxBottomLift);
+      final yBottom = baselineBottom - clampedBottomLift;
+
+      topPoints[s] = Offset(x, yTop);
+      bottomPoints[s] = Offset(x, yBottom);
+    }
+
+    final path = Path()..moveTo(topPoints.first.dx, topPoints.first.dy);
+    for (var s = 1; s <= sampleCount; s++) {
+      path.lineTo(topPoints[s].dx, topPoints[s].dy);
+    }
+
+    final rightRadius = math.max(
+      1.0,
+      (bottomPoints.last.dy - topPoints.last.dy) / 2.0,
+    );
+    path.arcToPoint(
+      bottomPoints.last,
+      radius: Radius.circular(rightRadius),
+      clockwise: true,
+    );
+
+    for (var s = sampleCount - 1; s >= 0; s--) {
+      path.lineTo(bottomPoints[s].dx, bottomPoints[s].dy);
+    }
+
+    final leftRadius = math.max(
+      1.0,
+      (bottomPoints.first.dy - topPoints.first.dy) / 2.0,
+    );
+    path.arcToPoint(
+      topPoints.first,
+      radius: Radius.circular(leftRadius),
+      clockwise: true,
+    );
+    path.close();
+
+    final isDark = colorScheme.brightness == Brightness.dark;
+    final apexColor = colorScheme.primary;
+    final baseColor = isDark
+        ? Color.lerp(colorScheme.primary, colorScheme.primaryContainer, 0.40)!
+        : Color.lerp(
+            colorScheme.primary,
+            colorScheme.onPrimaryContainer,
+            0.22,
+          )!;
+
+    final gradientTop = math.max(
+      topPadding,
+      baselineTop - math.max(maxActiveLift, baseThickness),
+    );
+    final paint = Paint()
+      ..isAntiAlias = true
+      ..style = PaintingStyle.fill
+      ..shader = ui.Gradient.linear(
+        Offset(0, gradientTop),
+        Offset(0, baselineBottom),
+        [apexColor, baseColor],
+      );
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _BeatWaveMotifPainter oldDelegate) {
+    return oldDelegate.colorScheme != colorScheme ||
+        oldDelegate.baseThickness != baseThickness;
   }
 }
 
