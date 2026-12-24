@@ -42,18 +42,25 @@ platform :android do
     end
 
     if options[:upload].to_s == "true"
-      upload_to_play_store(
-        package_name: PACKAGE_NAME,
-        track: "internal",
-        metadata_path: METADATA_DIR,
-        skip_upload_aab: true,
-        skip_upload_apk: true,
-        skip_upload_metadata: true,
-        skip_upload_changelogs: true,
-        skip_upload_images: true,
-        skip_upload_screenshots: false
-      )
+      upload_screenshots(validate_only: options[:validate_only])
     end
+  end
+
+  desc "Upload existing Play Store phone and tablet screenshots"
+  lane :upload_screenshots do |options|
+    validate_only = options[:validate_only].to_s == "true"
+    upload_to_play_store(
+      package_name: PACKAGE_NAME,
+      track: "internal",
+      metadata_path: METADATA_DIR,
+      skip_upload_aab: true,
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: false,
+      validate_only: validate_only
+    )
   end
 
   desc "Upload Play Store listing metadata, icons, feature graphics, and screenshots"

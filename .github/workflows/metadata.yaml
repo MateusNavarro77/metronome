@@ -1,18 +1,20 @@
-name: Deploy Play Store Metadata (Fastlane)
+name: Deploy Play Store Metadata & Screenshots (Fastlane)
 
 on:
-  push:
-    branches: [ main ]
-    paths:
-      - "android/fastlane/metadata/android/*/title.txt"
-      - "android/fastlane/metadata/android/*/short_description.txt"
-      - "android/fastlane/metadata/android/*/full_description.txt"
-      - "android/fastlane/metadata/android/*/video.txt"
-      - "android/fastlane/metadata/android/*/images/**"
   workflow_dispatch:
     inputs:
+      run_metadata:
+        description: "Deploy Play Store listing metadata"
+        required: false
+        default: true
+        type: boolean
+      run_screenshots:
+        description: "Upload Play Store screenshots"
+        required: false
+        default: false
+        type: boolean
       validate_only:
-        description: "Validate metadata with Google Play without publishing"
+        description: "Validate with Google Play without publishing"
         required: false
         default: false
         type: boolean
@@ -22,8 +24,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  screenshots:
+    name: Upload Screenshots
+    if: inputs.run_screenshots
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      - name: Setup Ruby & Bundler
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+          working-directory: android
+
+      - name: Run Fastlane upload_screenshots
+        working-directory: android
+        env:
+          SUPPLY_JSON_KEY_DATA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: bundle exec fastlane upload_screenshots validate_only:${{ inputs.validate_only || false }}
+
   deploy_metadata:
     name: Deploy Store Listing Metadata
+    needs: screenshots
+    if: ${{ !cancelled() && inputs.run_metadata && (needs.screenshots.result == 'success' || needs.screenshots.result == 'skipped') }}
     runs-on: ubuntu-24.04
 
     steps:
