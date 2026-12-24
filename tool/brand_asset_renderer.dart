@@ -1,8 +1,8 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart'
     hide CornerRounding, RoundedPolygon;
@@ -392,36 +392,14 @@ Future<Uint8List> _renderFeatureGraphicPng({
       ).paint(canvas, cardRect.size);
       canvas.restore();
 
-      // 4-beat pill container matching the in-app beat indicator.
-      final pillContainer = RRect.fromRectAndRadius(
-        const Rect.fromLTWH(348, 148, 228, 40),
-        const ui.Radius.circular(20),
+      // Frameless 4-beat organic wave ribbon matching the in-app beat
+      // indicator with the 2nd beat active.
+      _paintBeatWaveMotif(
+        canvas: canvas,
+        bounds: const Rect.fromLTWH(348, 146, 236, 44),
+        baseThickness: 5.0,
+        colorScheme: colorScheme,
       );
-      canvas.drawRRect(
-        pillContainer,
-        Paint()..color = colorScheme.surfaceContainerLowest,
-      );
-      canvas.drawRRect(
-        pillContainer,
-        Paint()
-          ..color = colorScheme.outlineVariant
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5,
-      );
-
-      for (var i = 0; i < 4; i++) {
-        final x = 360.0 + i * 54.0;
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(x, 158, 46, 20),
-            const ui.Radius.circular(10),
-          ),
-          Paint()
-            ..color = i == 0
-                ? brandColors.bodyColor
-                : colorScheme.surfaceContainerHighest,
-        );
-      }
 
       // Localized title & subtitle.
       final titlePainter = TextPainter(
@@ -455,6 +433,130 @@ Future<Uint8List> _renderFeatureGraphicPng({
       subtitlePainter.paint(canvas, const Offset(348, 298));
     },
   );
+}
+
+void _paintBeatWaveMotif({
+  required Canvas canvas,
+  required Rect bounds,
+  required double baseThickness,
+  required ColorScheme colorScheme,
+}) {
+  const beatCount = 4;
+  const waveAmplitudes = [0.0, 1.0, 0.0, 0.0];
+  final width = bounds.width;
+  final height = bounds.height;
+  if (width <= 0 || height <= 0) return;
+
+  canvas.save();
+  canvas.translate(bounds.left, bounds.top);
+
+  const topPadding = 2.0;
+  const bottomPadding = 2.0;
+  final baselineBottom = height - bottomPadding;
+  final baselineTop = baselineBottom - baseThickness;
+  final maxLift = math.max(0.0, baselineTop - topPadding);
+
+  final slotWidth = width / beatCount;
+  final sigmaTop = math.min(slotWidth * 0.34, maxLift * 0.72).clamp(7.0, 32.0);
+  final sigmaBottom = sigmaTop * 0.66;
+  final invTwoSigmaTopSq = 1.0 / (2.0 * sigmaTop * sigmaTop);
+  final invTwoSigmaBottomSq = 1.0 / (2.0 * sigmaBottom * sigmaBottom);
+
+  final lifts = List<double>.generate(
+    beatCount,
+    (i) => waveAmplitudes[i] * maxLift,
+    growable: false,
+  );
+  final maxActiveLift = lifts.reduce(math.max);
+
+  final capRadius = baseThickness / 2.0;
+  final xStart = capRadius;
+  final xEnd = math.max(xStart, width - capRadius);
+  final span = xEnd - xStart;
+  final sampleCount = (span / 2.5).round().clamp(64, 240);
+
+  final topPoints = List<Offset>.filled(sampleCount + 1, Offset.zero);
+  final bottomPoints = List<Offset>.filled(sampleCount + 1, Offset.zero);
+
+  for (var s = 0; s <= sampleCount; s++) {
+    final x = xStart + span * (s / sampleCount);
+    var topLiftSum = 0.0;
+    var bottomLiftSum = 0.0;
+
+    for (var i = 0; i < beatCount; i++) {
+      final lift = lifts[i];
+      if (lift <= 0.001) continue;
+      final cx = (i + 0.5) * slotWidth;
+      final dx = x - cx;
+      final dxSq = dx * dx;
+      if (dxSq > sigmaTop * sigmaTop * 12.0) continue;
+
+      topLiftSum += lift * math.exp(-dxSq * invTwoSigmaTopSq);
+      bottomLiftSum += lift * 0.46 * math.exp(-dxSq * invTwoSigmaBottomSq);
+    }
+
+    final clampedTopLift = topLiftSum.clamp(0.0, maxLift);
+    final yTop = baselineTop - clampedTopLift;
+    final maxBottomLift = math.max(0.0, baselineBottom - yTop - baseThickness);
+    final clampedBottomLift = bottomLiftSum.clamp(0.0, maxBottomLift);
+    final yBottom = baselineBottom - clampedBottomLift;
+
+    topPoints[s] = Offset(x, yTop);
+    bottomPoints[s] = Offset(x, yBottom);
+  }
+
+  final path = Path()..moveTo(topPoints.first.dx, topPoints.first.dy);
+  for (var s = 1; s <= sampleCount; s++) {
+    path.lineTo(topPoints[s].dx, topPoints[s].dy);
+  }
+
+  final rightRadius = math.max(
+    1.0,
+    (bottomPoints.last.dy - topPoints.last.dy) / 2.0,
+  );
+  path.arcToPoint(
+    bottomPoints.last,
+    radius: Radius.circular(rightRadius),
+    clockwise: true,
+  );
+
+  for (var s = sampleCount - 1; s >= 0; s--) {
+    path.lineTo(bottomPoints[s].dx, bottomPoints[s].dy);
+  }
+
+  final leftRadius = math.max(
+    1.0,
+    (bottomPoints.first.dy - topPoints.first.dy) / 2.0,
+  );
+  path.arcToPoint(
+    topPoints.first,
+    radius: Radius.circular(leftRadius),
+    clockwise: true,
+  );
+  path.close();
+
+  final apexColor = colorScheme.primary;
+  final baseColor = Color.lerp(
+    colorScheme.primary,
+    colorScheme.onPrimaryContainer,
+    0.22,
+  )!;
+
+  final gradientTop = math.max(
+    topPadding,
+    baselineTop - math.max(maxActiveLift, baseThickness),
+  );
+  final paint = Paint()
+    ..isAntiAlias = true
+    ..style = PaintingStyle.fill
+    ..shader = ui.Gradient.linear(
+      Offset(0, gradientTop),
+      Offset(0, baselineBottom),
+      [apexColor, baseColor],
+    );
+
+  canvas.drawPath(path, paint);
+  canvas.restore();
 }
 
 Future<Uint8List> _recordAndEncode({
