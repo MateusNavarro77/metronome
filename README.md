@@ -1,7 +1,7 @@
 <a id="readme-top"></a>
 <div align="center">
   
-![Flutter](https://img.shields.io/badge/Flutter-3.47.8-%2302569B.svg?style=for-the-badge&logo=Flutter&logoColor=white)
+![Flutter](https://img.shields.io/badge/Flutter-3.50.0-%2302569B.svg?style=for-the-badge&logo=Flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-3.13.7-%230175C2.svg?style=for-the-badge&logo=Dart&logoColor=white)
 ![Provider](https://img.shields.io/badge/Provider-6.1.5-%234478e8.svg?style=for-the-badge&logo=flutter&logoColor=white)
 ![CI](https://github.com/MateusNavarro77/metronome/actions/workflows/ci.yaml/badge.svg)
@@ -19,6 +19,10 @@
     A high-precision, beautifully crafted metronome application built with Flutter, Clean Architecture, and SoLoud low-latency audio synthesis.
     <br />
     <br />
+    <a href="https://play.google.com/store/apps/details?id=com.mateusnavarro77.metronome">
+      <img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="64" />
+    </a>
+    <br />
     &middot;
     <a href="https://github.com/MateusNavarro77/metronome/issues/new?labels=bug&template=bug-report---.md">Report Bug</a>
     &middot;
@@ -32,6 +36,7 @@
     <li>
       <a href="#about-the-project">About The Project</a>
       <ul>
+        <li><a href="#screenshots">Screenshots</a></li>
         <li><a href="#key-features">Key Features</a></li>
         <li><a href="#architecture--design-system">Architecture & Design System</a></li>
         <li><a href="#built-with">Built With</a></li>
@@ -56,6 +61,15 @@
 ## About The Project
 
 This Metronome app is an ultra-precise, low-latency timing tool for musicians. Refactored from the ground up, it combines a pure Dart domain timing engine with **The Sonic Architect** design language—an immersive OLED dark interface with fluid visual beat pulses and neon green accents.
+
+### Screenshots
+
+<p align="center">
+  <img src="./android/fastlane/metadata/android/en-US/images/phoneScreenshots/01_metronome.png" alt="Metronome screen" width="200" />
+  <img src="./android/fastlane/metadata/android/en-US/images/phoneScreenshots/02_presets.png" alt="Presets screen" width="200" />
+  <img src="./android/fastlane/metadata/android/en-US/images/phoneScreenshots/03_setlists.png" alt="Setlists screen" width="200" />
+  <img src="./android/fastlane/metadata/android/en-US/images/phoneScreenshots/04_preferences.png" alt="Preferences screen" width="200" />
+</p>
 
 ### Key Features
 
@@ -96,7 +110,7 @@ lib/
 
 ### Built With
 
-* [Flutter](https://flutter.dev) (v3.47.8 pinned via `.fvmrc`)
+* [Flutter](https://flutter.dev) (v3.50.0 pinned via `.fvmrc`)
 * [Dart](https://dart.dev) (^3.13.7)
 * [Provider](https://pub.dev/packages/provider)
 * [FlutterSoLoud](https://pub.dev/packages/flutter_soloud)
@@ -109,7 +123,7 @@ lib/
 
 ### Prerequisites
 
-Ensure you have the Flutter SDK installed. The repository pins Flutter **3.47.8** via `.fvmrc`:
+Ensure you have the Flutter SDK installed. The repository pins Flutter **3.50.0** via `.fvmrc`:
 
 ```sh
 # Using FVM (recommended)
@@ -172,7 +186,7 @@ The Android project is configured with product flavors:
 Automated pipelines are configured with GitHub Actions:
 
 * **CI (`.github/workflows/ci.yaml`):** Runs on push and pull requests to `main` and feature branches. Verifies formatting (`dart format`), static analysis (`flutter analyze --fatal-infos`), and executes all unit and widget tests (`flutter test`).
-* **Release (`.github/workflows/release.yaml`):** Triggered by every push to `main`. Sets up Java 17 and Flutter 3.47.8, decodes keystore credentials, builds an optimized release AAB using the version from `pubspec.yaml` and the GitHub Actions workflow run number as the Android build number, then uploads directly to the Google Play Store internal track.
+* **Release (`.github/workflows/release.yaml`):** Triggered by every push to `main`. Sets up Java 17 and Flutter 3.50.0, decodes keystore credentials, builds an optimized release AAB using the version from `pubspec.yaml` and the GitHub Actions workflow run number as the Android build number, then uploads directly to the Google Play Store internal track.
 
 ### Required Secrets for Release
 
