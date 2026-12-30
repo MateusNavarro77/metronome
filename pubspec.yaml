@@ -2,11 +2,6 @@ name: metronome
 description: "Metronome app"
 homepage: "https://github.com/MateusNavarro77/metronome"
 repository: "https://github.com/MateusNavarro77/metronome"
-screenshots:
-  - path: "./readme-assets/app-screenshots/light.png"
-    description: "Light theme"
-  - path: "./readme-assets/app-screenshots/dark.png"
-    description: "Dark theme"
 publish_to: 'none' 
 version: 1.4.0
 environment:

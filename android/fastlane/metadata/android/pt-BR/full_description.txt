@@ -1,33 +1,38 @@
 Simples. Limpo. Preciso.
 
-O Metrônomo foi criado para oferecer aos músicos uma experiência direta e sem interrupções no estudo ou no palco. Basta abrir o aplicativo, definir o andamento e tocar — totalmente sem anúncios, sem compras no app e sem pop-ups.
+O Metrônomo é uma ferramenta de marcação de tempo feita para músicos que buscam foco total no estudo diário e no palco. Ajuste seu BPM, encontre o pulso e toque sem interrupções — sem anúncios, sem compras no app e sem pop-ups.
 
 ANDAMENTO E PRECISÃO
-• Ampla faixa de 30 a 300 BPM com controle deslizante rápido e ajuste fino de +/- 1 BPM
-• Marcações italianas de andamento em tempo real (de Largo a Prestissimo)
-• Tap Tempo preciso para encontrar o pulso de qualquer música na hora
-• Indicador visual de tempos claro e sincronizado a cada batida
+• Ampla faixa de 30 a 300 BPM: Ajuste o andamento rapidamente pelo controle deslizante ou com precisão de +/- 1 BPM.
+• Estilo de metrônomo físico: Alterne para o slider vertical de BPM com opção de posição à esquerda ou à direita para uso confortável por destros e canhotos.
+• Marcações italianas de andamento: Acompanhe em tempo real de Largo a Prestissimo enquanto muda a velocidade.
+• Tap Tempo preciso: Descubra e acompanhe o pulso de qualquer música na hora.
+• Indicador visual de batidas: Acompanhe cada pulso com feedback visual claro e sincronizado.
 
 COMPASSOS E SUBDIVISÕES
-• Compassos padrão (2/4, 3/4, 4/4, 6/8) e compasso personalizado (1 a 16 tempos por compasso, denominadores 2, 4, 8 e 16)
-• Acento no Tempo 1 ativável e acentuação natural em compassos compostos
-• Quatro subdivisões: Semínima, Colcheias, Tercinas e Semicolcheias
+• Compassos padrão e personalizados: Estude em 2/4, 3/4, 4/4 e 6/8 ou crie compassos personalizados (1 a 16 tempos por compasso, denominadores 2, 4, 8 e 16).
+• Acentuação inteligente: Ative ou desative o acento no Tempo 1 e conte com acentuação natural em compassos compostos.
+• Quatro subdivisões: Treine precisão rítmica com Semínima, Colcheias, Tercinas e Semicolcheias.
 
 SONS E MIXER
-• Quatro timbres distintos: Click, Madeira, Bipe e Bateria
-• Controles independentes de volume para Tempo Forte, Tempos Fracos e Subdivisões
-• Modo silenciar áudio mantendo o indicador visual de pulso ativo
+• Quatro timbres distintos: Escolha entre Click, Madeira, Bipe e Bateria para se adaptar a qualquer ambiente.
+• Volumes independentes: Equilibre Tempo Forte, Tempos Fracos e Subdivisões com controles separados.
+• Modo silenciar áudio: Desligue o som mantendo o indicador visual de pulso ativo.
 
 PRESETS E SETLISTS
-• Salve andamento, compasso, subdivisão e notas de ensaio em presets reutilizáveis
-• Busque, favorite, duplique e organize seus presets com um toque
-• Monte setlists ordenadas para shows e ensaios com reordenação por arraste e transição sincronizada ao fim do compasso ("Próx. Compasso")
+• Presets reutilizáveis: Salve andamento, compasso, subdivisão e notas de ensaio para acesso imediato.
+• Organização prática: Busque, favorite e duplique presets com um toque.
+• Setlists para shows e ensaios: Monte listas ordenadas com reordenação por arraste e transição sincronizada ao fim do compasso ("Próx. Compasso").
 
 FEITO PARA ENSAIO E PALCO
-• Reprodução em segundo plano com notificação de mídia e controles na tela bloqueada
-• Botão Play/Stop sempre acessível em qualquer aba do aplicativo
-• Temas Claro, Escuro e Sistema adaptados para celular e tablet
-• Disponível em Português e Inglês
+• Reprodução em segundo plano: Mantenha o clique ativo com notificação de mídia e controles na tela bloqueada.
+• Play/Stop sempre acessível: Inicie ou pare a marcação de qualquer aba do aplicativo.
+• Temas e adaptação de tela: Escolha temas Claro, Escuro ou Sistema feitos para celular e tablet.
+• Disponível em Português e Inglês.
 
-SEM ANÚNCIOS. SEM DISTRAÇÕES.
-O Metrônomo é 100% gratuito, livre de anúncios e de código aberto — apenas o que você precisa para dominar o seu ritmo.
+PRIVACIDADE E CÓDIGO ABERTO
+O Metrônomo funciona 100% offline e não coleta nenhum dado pessoal. É totalmente gratuito, livre de anúncios e de código aberto — feito apenas com o essencial para você dominar o ritmo.
+
+Baixe o Metrônomo agora e leve mais precisão e tranquilidade para cada ensaio e apresentação.
+
+Seja para estudar bateria, violão, guitarra, baixo, piano, teclado, cordas ou canto, este metrônomo acompanha a sua rotina musical. Ideal para prática diária, percepção e divisão rítmica, ensaios com banda, gravações e setlists de palco em qualquer BPM, compasso ou subdivisão.

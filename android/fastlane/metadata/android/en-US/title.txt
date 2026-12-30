@@ -1,1 +1,1 @@
-Metronome
+Metronome: BPM, Tempo & Beat
