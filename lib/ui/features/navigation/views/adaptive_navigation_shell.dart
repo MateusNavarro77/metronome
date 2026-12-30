@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart'
@@ -23,10 +25,12 @@ class AdaptiveNavigationShell extends StatefulWidget {
     super.key,
     required this.metronomeViewModel,
     this.initialIndex = 0,
+    this.focusMetronomeRequests,
   });
 
   final MetronomeViewModel metronomeViewModel;
   final int initialIndex;
+  final Stream<void>? focusMetronomeRequests;
 
   @override
   State<AdaptiveNavigationShell> createState() =>
@@ -39,11 +43,19 @@ class _AdaptiveNavigationShellState extends State<AdaptiveNavigationShell>
   late final AnimationController _transitionController;
   late final Animation<double> _fadeAnimation;
   late final Animation<Offset> _slideAnimation;
+  StreamSubscription<void>? _focusSubscription;
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    _focusSubscription = widget.focusMetronomeRequests?.listen((_) {
+      if (!mounted || _currentIndex == 0) return;
+      setState(() {
+        _currentIndex = 0;
+      });
+      _transitionController.forward(from: 0.0);
+    });
     _transitionController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 220),
@@ -67,7 +79,23 @@ class _AdaptiveNavigationShellState extends State<AdaptiveNavigationShell>
   }
 
   @override
+  void didUpdateWidget(covariant AdaptiveNavigationShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusMetronomeRequests != widget.focusMetronomeRequests) {
+      _focusSubscription?.cancel();
+      _focusSubscription = widget.focusMetronomeRequests?.listen((_) {
+        if (!mounted || _currentIndex == 0) return;
+        setState(() {
+          _currentIndex = 0;
+        });
+        _transitionController.forward(from: 0.0);
+      });
+    }
+  }
+
+  @override
   void dispose() {
+    _focusSubscription?.cancel();
     _transitionController.dispose();
     super.dispose();
   }

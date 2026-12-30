@@ -31,6 +31,19 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Android AppFunctions service exposing metronome & preset tools to Gemini (API 36+) -->
+        <service
+            android:name=".GeneratedMetronomeAppFunctionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_APP_FUNCTION_SERVICE">
+            <property
+                android:name="android.app.appfunctions.v2"
+                android:value="metronome_app_functions.xml" />
+            <intent-filter>
+                <action android:name="android.app.appfunctions.AppFunctionService" />
+            </intent-filter>
+        </service>
+
         <!-- Custom metronome notification foreground service -->
         <service
             android:name=".MetronomeNotificationService"

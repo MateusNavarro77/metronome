@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:checks/checks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -74,7 +76,7 @@ class _ShellTestHarness {
   final PresetsViewModel presetsViewModel;
   final SetlistsViewModel setlistsViewModel;
 
-  Widget buildApp() {
+  Widget buildApp({Stream<void>? focusMetronomeRequests}) {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider<MetronomeViewModel>.value(
@@ -92,7 +94,10 @@ class _ShellTestHarness {
         theme: AppTheme.darkTheme,
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: AdaptiveNavigationShell(metronomeViewModel: metronomeViewModel),
+        home: AdaptiveNavigationShell(
+          metronomeViewModel: metronomeViewModel,
+          focusMetronomeRequests: focusMetronomeRequests,
+        ),
       ),
     );
   }
@@ -447,6 +452,40 @@ void main() {
         );
         check(lastCardRect.bottom <= toolbarRect.top).isTrue;
         check(lastCardRect.bottom >= toolbarRect.top - 40.0).isTrue;
+      },
+    );
+
+    testWidgets(
+      'switches back to metronome destination when focusMetronomeRequests emits',
+      (WidgetTester tester) async {
+        final harness = _ShellTestHarness.create();
+        final focusController = StreamController<void>.broadcast();
+        addTearDown(() async {
+          await focusController.close();
+          await harness.dispose();
+        });
+
+        await tester.pumpWidget(
+          harness.buildApp(focusMetronomeRequests: focusController.stream),
+        );
+        await tester.pumpAndSettle();
+
+        // Navigate away to Settings
+        await tester.tap(find.byKey(const Key('rail_destination_settings')));
+        await tester.pumpAndSettle();
+        final stackAfterTap = tester.widget<IndexedStack>(
+          find.byType(IndexedStack),
+        );
+        check(stackAfterTap.index).equals(3);
+
+        // Emit focus request
+        focusController.add(null);
+        await tester.pumpAndSettle();
+
+        final stackAfterFocus = tester.widget<IndexedStack>(
+          find.byType(IndexedStack),
+        );
+        check(stackAfterFocus.index).equals(0);
       },
     );
   });

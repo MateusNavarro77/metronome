@@ -17,6 +17,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : AudioServiceActivity() {
     private var notificationsChannel: MethodChannel? = null
+    private var appFunctionsChannel: MethodChannel? = null
     private var pendingPermissionResult: MethodChannel.Result? = null
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -27,6 +28,29 @@ class MainActivity : AudioServiceActivity() {
             CHANNEL_NAME,
         )
         notificationsChannel = channel
+
+        val afChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            AppFunctionBridge.CHANNEL_NAME,
+        )
+        appFunctionsChannel = afChannel
+        AppFunctionBridge.activeListener = { payload ->
+            mainHandler.post {
+                appFunctionsChannel?.invokeMethod("onCommand", payload)
+            }
+        }
+        AppFunctionBridge.extractPayloadAndClear(intent)?.let { payload ->
+            AppFunctionBridge.pendingCommand = payload
+        }
+        afChannel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "consumePendingCommand" -> {
+                    result.success(AppFunctionBridge.consumePendingCommand())
+                }
+
+                else -> result.notImplemented()
+            }
+        }
 
         MetronomeNotificationService.actionListener = { command ->
             mainHandler.post {
@@ -161,11 +185,29 @@ class MainActivity : AudioServiceActivity() {
         startActivity(intent)
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        AppFunctionBridge.extractPayloadAndClear(intent)?.let { payload ->
+            val channel = appFunctionsChannel
+            if (channel != null) {
+                mainHandler.post {
+                    channel.invokeMethod("onCommand", payload)
+                }
+            } else {
+                AppFunctionBridge.pendingCommand = payload
+            }
+        }
+    }
+
     override fun onDestroy() {
         MetronomeNotificationService.actionListener = null
         MetronomeNotificationService.closeAppHandler = null
+        AppFunctionBridge.activeListener = null
         notificationsChannel?.setMethodCallHandler(null)
         notificationsChannel = null
+        appFunctionsChannel?.setMethodCallHandler(null)
+        appFunctionsChannel = null
         pendingPermissionResult = null
         super.onDestroy()
     }

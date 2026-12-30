@@ -7,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'data/repositories/metronome_repository.dart';
 import 'data/repositories/preferences_repository.dart';
 import 'data/repositories/preset_library_repository.dart';
+import 'data/services/app_function_bridge_service.dart';
+import 'data/services/app_function_coordinator.dart';
 import 'data/services/app_info_service.dart';
 import 'data/services/audio_service_background_playback_service.dart';
 import 'data/services/background_playback_coordinator.dart';
@@ -52,6 +54,7 @@ class MetronomeApp extends StatelessWidget {
     this.presetLibraryRepositoryOverride,
     this.backgroundPlaybackServiceOverride,
     this.wakelockServiceOverride,
+    this.appFunctionBridgeServiceOverride,
     this.appInfoServiceOverride,
     this.urlLauncherServiceOverride,
     this.preferences,
@@ -72,6 +75,9 @@ class MetronomeApp extends StatelessWidget {
 
   /// Optional [WakelockService] override for testing.
   final WakelockService? wakelockServiceOverride;
+
+  /// Optional [AppFunctionBridgeService] override for testing.
+  final AppFunctionBridgeService? appFunctionBridgeServiceOverride;
 
   /// Optional [AppInfoService] override for testing.
   final AppInfoService? appInfoServiceOverride;
@@ -151,6 +157,40 @@ class MetronomeApp extends StatelessWidget {
                       preferencesRepository: preferencesRepository,
                       wakelockService: wakelockService,
                     );
+              },
+          dispose: (_, coordinator) => coordinator.dispose(),
+        ),
+        Provider<AppFunctionBridgeService>(
+          create: (_) =>
+              appFunctionBridgeServiceOverride ??
+              (engineOverride != null
+                  ? const NoopAppFunctionBridgeService()
+                  : MethodChannelAppFunctionBridgeService()),
+          dispose: (_, service) => service.dispose(),
+        ),
+        ProxyProvider3<
+          MetronomeRepository,
+          PresetLibraryRepository,
+          AppFunctionBridgeService,
+          AppFunctionCoordinator
+        >(
+          lazy: false,
+          update:
+              (
+                _,
+                metronomeRepository,
+                presetLibraryRepository,
+                bridgeService,
+                previous,
+              ) {
+                if (previous != null) return previous;
+                final coordinator = AppFunctionCoordinator(
+                  metronomeRepository: metronomeRepository,
+                  presetLibraryRepository: presetLibraryRepository,
+                  bridgeService: bridgeService,
+                );
+                unawaited(coordinator.initialize());
+                return coordinator;
               },
           dispose: (_, coordinator) => coordinator.dispose(),
         ),
@@ -317,6 +357,9 @@ class MetronomeApp extends StatelessWidget {
               builder: (context) {
                 return AdaptiveNavigationShell(
                   metronomeViewModel: context.read<MetronomeViewModel>(),
+                  focusMetronomeRequests: context
+                      .read<AppFunctionCoordinator>()
+                      .focusMetronomeRequests,
                 );
               },
             ),

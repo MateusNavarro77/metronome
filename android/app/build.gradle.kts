@@ -3,6 +3,7 @@ import java.io.FileInputStream
 
 plugins {
     id("com.android.application")
+    id("com.google.devtools.ksp")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
@@ -48,7 +49,7 @@ android {
     defaultConfig {
         applicationId = "com.mateusnavarro77.metronome"
         minSdk = 24
-        targetSdk = flutter.targetSdkVersion
+        targetSdk = maxOf(flutter.targetSdkVersion, 36)
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
@@ -147,4 +148,13 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    val appFunctionsVersion = "1.0.0"
+    implementation("androidx.appfunctions:appfunctions:$appFunctionsVersion")
+    ksp("androidx.appfunctions:appfunctions-compiler:$appFunctionsVersion")
+
+    testImplementation("androidx.appfunctions:appfunctions-testing:$appFunctionsVersion")
+    kspTest("androidx.appfunctions:appfunctions-compiler:$appFunctionsVersion")
 }
