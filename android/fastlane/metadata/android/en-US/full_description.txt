@@ -1,33 +1,38 @@
 Simple. Clean. Precise.
 
-Metronome was created to give musicians an uninterrupted, ad-free practice and stage experience. Open the app, set your tempo, and play — with zero ads, no in-app purchases, and no pop-ups.
+Metronome is a distraction-free tempo tool built for musicians who want reliable timing during daily practice and live gigs. Set your BPM, lock in your groove, and stay focused — with zero ads, no in-app purchases, and no pop-ups.
 
 TEMPO & PRECISION
-• Wide tempo range from 30 to 300 BPM with quick slider and fine +/- 1 BPM controls
-• Dynamic Italian tempo markings (from Largo to Prestissimo)
-• Accurate Tap Tempo to lock in any groove on the fly
-• Clear visual beat indicator that stays in sync with every pulse
+• Wide Tempo Range (30 to 300 BPM): Dial in any speed quickly with the slider or fine +/- 1 BPM controls.
+• Physical Metronome Style: Switch to a vertical tempo slider with left- or right-handed placement for comfortable one-handed control.
+• Italian Tempo Markings: See live classical markings from Largo to Prestissimo as you adjust speed.
+• Accurate Tap Tempo: Measure and lock in any song's pulse on the fly.
+• Clear Visual Beat Indicator: Follow every pulse with synchronized visual feedback.
 
 TIME SIGNATURES & SUBDIVISIONS
-• Standard meters (2/4, 3/4, 4/4, 6/8) plus custom time signatures (1–16 beats per bar, denominators 2, 4, 8, and 16)
-• Toggleable Beat 1 accent and natural compound-meter accents
-• Four subdivisions: Quarter, Eighths, Triplets, and Sixteenths
+• Standard & Custom Meters: Practice in 2/4, 3/4, 4/4, and 6/8, or create custom time signatures (1 to 16 beats per bar, denominators 2, 4, 8, and 16).
+• Smart Accents: Toggle the Beat 1 accent on or off and rely on natural accents in compound meters.
+• Four Subdivisions: Train rhythmic accuracy with Quarter, Eighths, Triplets, and Sixteenths.
 
 SOUNDS & MIXER
-• Four distinct timbres: Click, Wood Block, Beep, and Drums
-• Independent volume sliders for Strong Beat, Weak Beats, and Subdivisions
-• Visual-only mute mode to silence audio while keeping the visual pulse active
+• Four Distinct Timbres: Choose between Click, Wood Block, Beep, and Drums to cut through any room.
+• Independent Volume Controls: Balance Strong Beat, Weak Beats, and Subdivisions with dedicated sliders.
+• Visual-Only Mute Mode: Silence audio while keeping the visual beat pulse active.
 
 PRESETS & SETLISTS
-• Save tempos, meters, subdivisions, and rehearsal notes as reusable presets
-• Search, favorite, duplicate, and organize presets in one tap
-• Build ordered setlists for gigs and rehearsals with drag-to-reorder and bar-synced transitions ("Next Bar")
+• Reusable Presets: Save tempo, meter, subdivision, and rehearsal notes for instant recall.
+• Fast Organization: Search, favorite, and duplicate presets in a single tap.
+• Live Setlists: Build ordered gig and rehearsal lists with drag-to-reorder and bar-synced transitions ("Next Bar").
 
-BUILT FOR REAL PRACTICE & STAGE USE
-• Background playback with media notification and lock screen controls
-• Always-accessible Play/Stop action from any screen
-• Light, Dark, and System themes for phones and tablets
-• Available in English and Portuguese
+BUILT FOR REHEARSAL & STAGE
+• Background Playback: Keep your click running with a media notification and lock screen controls.
+• Always-Accessible Transport: Start or stop from any screen in the app.
+• Flexible Themes & Layouts: Choose Light, Dark, or System themes designed for phones and tablets.
+• Bilingual Interface: Available in English and Portuguese.
 
-NO ADS. NO DISTRACTIONS.
-Metronome is 100% free, ad-free, and open source — built only with what you need to master your rhythm.
+PRIVACY-FIRST & OPEN SOURCE
+Metronome works 100% offline with zero data collection. It is completely free, ad-free, and open source — engineered purely to help you keep solid time.
+
+Download Metronome today and bring calm, dependable precision to every practice session and performance.
+
+Whether you play drums, guitar, acoustic guitar, bass, piano, keys, strings, or practice vocals, this metronome adapts to your workflow. Ideal for solo rehearsal, rhythm training, music theory study, studio tracking, and live stage setlists across any BPM, time signature, or subdivision.

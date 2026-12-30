@@ -351,15 +351,46 @@ Future<Uint8List> _renderFeatureGraphicPng({
     height: 500,
     opaqueRgb: true,
     onPaint: (canvas, size) {
-      // Background.
+      // Minimalist light brand background.
       canvas.drawRect(
         Offset.zero & size,
         Paint()..color = brandColors.backgroundColor!,
       );
 
-      // Left squircle icon card.
-      const cardRect = Rect.fromLTWH(72, 142, 216, 216);
-      const cardRadius = ui.Radius.circular(46);
+      // Subtle edge-to-edge organic pulse waves along the lower horizon to
+      // convey rhythm and motion while preserving a clean light aesthetic.
+      _paintHorizonPulseWave(
+        canvas: canvas,
+        size: size,
+        baselineRatio: 0.90,
+        maxAmplitude: 76,
+        phaseShift: 0.14,
+        color: colorScheme.primary.withValues(alpha: 0.08),
+      );
+      _paintHorizonPulseWave(
+        canvas: canvas,
+        size: size,
+        baselineRatio: 0.95,
+        maxAmplitude: 46,
+        phaseShift: 0.56,
+        color: colorScheme.primary.withValues(alpha: 0.12),
+      );
+
+      // Left squircle icon card with subtle concentric acoustic pulse halos.
+      const cardRect = Rect.fromLTWH(88, 122, 220, 220);
+      const cardRadius = ui.Radius.circular(48);
+      final cardCenter = cardRect.center;
+      canvas.drawCircle(
+        cardCenter,
+        154,
+        Paint()..color = colorScheme.primary.withValues(alpha: 0.045),
+      );
+      canvas.drawCircle(
+        cardCenter,
+        132,
+        Paint()..color = colorScheme.primary.withValues(alpha: 0.065),
+      );
+
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           cardRect.shift(const Offset(0, 14)),
@@ -392,37 +423,53 @@ Future<Uint8List> _renderFeatureGraphicPng({
       ).paint(canvas, cardRect.size);
       canvas.restore();
 
-      // Frameless 4-beat organic wave ribbon matching the in-app beat
-      // indicator with the 2nd beat active.
+      // Subtle vertical beat subdivision hairlines behind the expressive wave
+      // ribbon to anchor the 4-beat cadence without adding badges or clutter.
+      const waveBounds = Rect.fromLTWH(364, 120, 560, 62);
+      final hairlinePaint = Paint()
+        ..color = colorScheme.outlineVariant.withValues(alpha: 0.35)
+        ..strokeWidth = 1.5
+        ..strokeCap = StrokeCap.round;
+      for (var i = 0; i < 4; i++) {
+        final tickX = waveBounds.left + (i + 0.5) * (waveBounds.width / 4);
+        canvas.drawLine(
+          Offset(tickX, waveBounds.bottom - 14),
+          Offset(tickX, waveBounds.bottom + 2),
+          hairlinePaint,
+        );
+      }
+
+      // Expanded 4-beat organic wave ribbon with primary and secondary pulses.
       _paintBeatWaveMotif(
         canvas: canvas,
-        bounds: const Rect.fromLTWH(348, 146, 236, 44),
-        baseThickness: 5.0,
+        bounds: waveBounds,
+        baseThickness: 5.5,
+        waveAmplitudes: const [0.16, 1.0, 0.24, 0.52],
         colorScheme: colorScheme,
       );
 
-      // Localized title & subtitle.
+      // Localized title & subtitle using Comfortaa.
       final titlePainter = TextPainter(
         text: TextSpan(
           text: title,
           style: TextStyle(
             fontFamily: 'ComfortaaBrand',
-            fontSize: 66,
-            fontWeight: FontWeight.w600,
+            fontSize: 70,
+            fontWeight: FontWeight.w700,
             color: colorScheme.onSurface,
-            height: 1.1,
+            height: 1.08,
           ),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
-      titlePainter.paint(canvas, const Offset(348, 214));
+      titlePainter.paint(canvas, const Offset(364, 198));
 
       final subtitlePainter = TextPainter(
         text: TextSpan(
           text: subtitle,
           style: TextStyle(
             fontFamily: 'ComfortaaBrand',
-            fontSize: 30,
+            fontSize: 32,
             fontWeight: FontWeight.w400,
             color: colorScheme.onSurfaceVariant,
             height: 1.2,
@@ -430,22 +477,63 @@ Future<Uint8List> _renderFeatureGraphicPng({
         ),
         textDirection: TextDirection.ltr,
       )..layout();
-      subtitlePainter.paint(canvas, const Offset(348, 298));
+      subtitlePainter.paint(canvas, const Offset(364, 286));
     },
   );
+}
+
+void _paintHorizonPulseWave({
+  required Canvas canvas,
+  required Size size,
+  required double baselineRatio,
+  required double maxAmplitude,
+  required double phaseShift,
+  required Color color,
+}) {
+  final width = size.width;
+  final height = size.height;
+  final baselineY = height * baselineRatio;
+  final path = Path()..moveTo(0, height);
+
+  const steps = 160;
+  for (var i = 0; i <= steps; i++) {
+    final t = i / steps;
+    final x = width * t;
+
+    // Combine gentle Gaussian beat peaks for a calm, organic metronome pulse.
+    var lift = 0.0;
+    const peakCenters = [0.18, 0.44, 0.72, 0.90];
+    const peakWeights = [0.36, 0.88, 0.52, 0.30];
+    for (var p = 0; p < peakCenters.length; p++) {
+      final center = (peakCenters[p] + phaseShift) % 1.0;
+      final dx = t - center;
+      final wrappedDx = dx > 0.5 ? dx - 1.0 : (dx < -0.5 ? dx + 1.0 : dx);
+      lift +=
+          peakWeights[p] * math.exp(-(wrappedDx * wrappedDx) / (2 * 0.0045));
+    }
+    final subtleSwell = math.sin(t * math.pi * 2 + phaseShift * math.pi) * 6.0;
+    final y = baselineY - (lift.clamp(0.0, 1.0) * maxAmplitude) - subtleSwell;
+    path.lineTo(x, y);
+  }
+
+  path
+    ..lineTo(width, height)
+    ..close();
+
+  canvas.drawPath(path, Paint()..color = color);
 }
 
 void _paintBeatWaveMotif({
   required Canvas canvas,
   required Rect bounds,
   required double baseThickness,
+  required List<double> waveAmplitudes,
   required ColorScheme colorScheme,
 }) {
-  const beatCount = 4;
-  const waveAmplitudes = [0.0, 1.0, 0.0, 0.0];
+  final beatCount = waveAmplitudes.length;
   final width = bounds.width;
   final height = bounds.height;
-  if (width <= 0 || height <= 0) return;
+  if (width <= 0 || height <= 0 || beatCount == 0) return;
 
   canvas.save();
   canvas.translate(bounds.left, bounds.top);
@@ -457,7 +545,7 @@ void _paintBeatWaveMotif({
   final maxLift = math.max(0.0, baselineTop - topPadding);
 
   final slotWidth = width / beatCount;
-  final sigmaTop = math.min(slotWidth * 0.34, maxLift * 0.72).clamp(7.0, 32.0);
+  final sigmaTop = math.min(slotWidth * 0.30, maxLift * 0.80).clamp(7.0, 38.0);
   final sigmaBottom = sigmaTop * 0.66;
   final invTwoSigmaTopSq = 1.0 / (2.0 * sigmaTop * sigmaTop);
   final invTwoSigmaBottomSq = 1.0 / (2.0 * sigmaBottom * sigmaBottom);
